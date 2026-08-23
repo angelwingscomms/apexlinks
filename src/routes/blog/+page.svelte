@@ -71,7 +71,7 @@
 	</div>
 
 	<p class="mt-10 text-[13px] text-mute">
-		Prefer talking to reading? <a href="/" class="text-accent underline underline-offset-2"
+		Prefer talking to reading? <a href="/talk" class="text-accent underline underline-offset-2"
 			>search rooms on x2</a
 		> right now — no account to look.
 	</p>

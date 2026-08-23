@@ -3,69 +3,49 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/svelte';
 import Page from '../+page.svelte';
 
-describe('/ (voice match home)', () => {
-	beforeEach(() => {
-		vi.restoreAllMocks();
+const post = { id: 'p1', x: 'first blood', d: Date.now() - 60_000, rc: 2 };
+
+describe('/ (the board)', () => {
+	beforeEach(() => vi.restoreAllMocks());
+
+	it('leads with the composer and shows the newest posts', () => {
+		render(Page, { props: { data: { posts: [post] } } });
+		expect(screen.getByPlaceholderText(/anything, to everyone/)).toBeInTheDocument();
+		expect(screen.getByText('first blood')).toBeInTheDocument();
+		expect(screen.getByText(/2 replies/)).toBeInTheDocument();
+		expect(screen.getByRole('link', { name: /first blood/ })).toHaveAttribute('href', '/p/p1');
 	});
 
-	it('leads with the one button that starts a match', () => {
-		render(Page, { props: { data: { user: null } } });
-		expect(screen.getByRole('button', { name: /start talking/ })).toBeInTheDocument();
-		expect(screen.getByText(/who gets it/)).toBeInTheDocument();
+	it('shows the empty state when nothing has been posted yet', () => {
+		render(Page, { props: { data: { posts: [] } } });
+		expect(screen.getByText(/be the first/)).toBeInTheDocument();
 	});
 
-	it('offers two doors under the voice match, rooms first', () => {
-		render(Page, { props: { data: { user: null } } });
-		const doors = screen.getAllByRole('link');
-		const hrefs = doors.map((a) => a.getAttribute('href'));
-		expect(hrefs.indexOf('/rooms')).toBeGreaterThan(-1);
-		expect(hrefs.indexOf('/find')).toBeGreaterThan(hrefs.indexOf('/rooms'));
-	});
-
-	it('tells a stranger the rooms door needs no account, which is the whole offer', () => {
-		render(Page, { props: { data: { user: null } } });
-		expect(screen.getByText(/without an account/)).toBeInTheDocument();
-	});
-
-	it('mints a session and opens the lobby socket when you press start', async () => {
-		const sockets: string[] = [];
-		vi.stubGlobal(
-			'WebSocket',
-			class {
-				onmessage: unknown;
-				onclose: unknown;
-				onerror: unknown;
-				constructor(url: string) {
-					sockets.push(url);
-				}
-				send() {}
-				close() {}
-			}
-		);
-		const fetchMock = vi.fn(async (_url: string, _init?: RequestInit) =>
-			Response.json({ uid: 'me', match: 'ws://x/match?uid=me&t=a&exp=1' })
-		);
+	it('posts through the api and clears the box', async () => {
+		const fetchMock = vi.fn(async () => Response.json({ p: post }));
 		vi.stubGlobal('fetch', fetchMock);
-
-		render(Page, { props: { data: { user: { id: 'me', username: 'me' } } } });
-		await fireEvent.click(screen.getByRole('button', { name: /start talking/ }));
-		// the signalling socket opens alongside the lobby one, so match on the lobby url
-		await vi.waitFor(() => expect(sockets).toContain('ws://x/match?uid=me&t=a&exp=1'));
-
-		expect(fetchMock.mock.calls[0][0]).toBe('/api/wstoken');
+		render(Page, { props: { data: { posts: [] } } });
+		await fireEvent.input(screen.getByPlaceholderText(/anything, to everyone/), {
+			target: { value: 'hello board' }
+		});
+		await fireEvent.click(screen.getByRole('button', { name: 'post' }));
+		await vi.waitFor(() => expect(fetchMock.mock.calls[0][0]).toBe('/api/posts'));
 		expect(fetchMock.mock.calls[0][1]).toMatchObject({ method: 'POST' });
-		expect(screen.getByText(/finding someone/)).toBeInTheDocument();
+		expect(JSON.parse((fetchMock.mock.calls[0][1] as RequestInit).body as string)).toMatchObject({
+			x: 'hello board'
+		});
 	});
 
-	it('says the matching service failed instead of hanging on the spinner', async () => {
+	it('says so instead of failing silently when the post is rejected', async () => {
 		vi.stubGlobal(
 			'fetch',
-			vi.fn(async () => new Response('no', { status: 503 }))
+			vi.fn(async () => new Response('no', { status: 429 }))
 		);
-		render(Page, { props: { data: { user: { id: 'me', username: 'me' } } } });
-		await fireEvent.click(screen.getByRole('button', { name: /start talking/ }));
-		await vi.waitFor(() =>
-			expect(screen.getByText(/could not reach the matching service/)).toBeInTheDocument()
-		);
+		render(Page, { props: { data: { posts: [] } } });
+		await fireEvent.input(screen.getByPlaceholderText(/anything, to everyone/), {
+			target: { value: 'hello board' }
+		});
+		await fireEvent.click(screen.getByRole('button', { name: 'post' }));
+		await vi.waitFor(() => expect(screen.getByText(/too fast/)).toBeInTheDocument());
 	});
 });

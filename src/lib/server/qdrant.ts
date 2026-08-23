@@ -123,9 +123,13 @@ const KEYWORD_KEYS = [
 	'rs',
 	'm',
 	'gl',
-	'pr'
+	'pr',
+	'pt',
+	'rt',
+	'x',
+	'au'
 ] as const;
-const INT_KEYS = ['ag', 'at', 'sent', 'd'] as const;
+const INT_KEYS = ['ag', 'at', 'sent', 'd', 'rc'] as const;
 
 export function ensure(env: QEnv): Promise<void> {
 	return (ensuring ??= provision(env).catch(() => {

@@ -68,9 +68,7 @@ describe('bottom nav', () => {
 		render(Layout, { props: { data: { user: null, pin_on: true }, children: () => '' } });
 		const links = screen.queryAllByRole('link');
 		const navLabels = links.filter((l) =>
-			['talk', 'chats', 'rooms', 'find', 'me'].includes(
-				l.textContent?.toLowerCase().trim() ?? ''
-			)
+			['talk', 'chats', 'rooms', 'find', 'me'].includes(l.textContent?.toLowerCase().trim() ?? '')
 		);
 		expect(navLabels.length).toBe(0);
 	});
@@ -81,12 +79,14 @@ describe('bottom nav', () => {
 		});
 		const links = screen.getAllByRole('link').filter((l) => l.textContent?.toLowerCase().trim());
 		const navLinks = links.filter((l) =>
-			['talk', 'chats', 'rooms', 'find', 'me'].includes(
+			['board', 'talk', 'chats', 'rooms', 'find', 'me'].includes(
 				l.textContent?.toLowerCase().trim() ?? ''
 			)
 		);
-		expect(navLinks[0]).toHaveTextContent('talk');
+		expect(navLinks[0]).toHaveTextContent('board');
 		expect(navLinks[0]).toHaveAttribute('href', '/');
+		expect(navLinks[1]).toHaveTextContent('talk');
+		expect(navLinks[1]).toHaveAttribute('href', '/talk');
 	});
 
 	it('logo links to the homepage', () => {

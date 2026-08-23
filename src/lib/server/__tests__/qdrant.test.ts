@@ -87,10 +87,15 @@ describe('ensure', () => {
 				m: {},
 				gl: {},
 				pr: {},
+				pt: {},
+				rt: {},
+				x: {},
+				au: {},
 				ag: {},
 				at: {},
 				sent: {},
-				d: {}
+				d: {},
+				rc: {}
 			}
 		});
 

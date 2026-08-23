@@ -42,7 +42,8 @@
 	});
 
 	const nav = [
-		{ href: '/', label: 'talk', icon: Radio },
+		{ href: '/', label: 'board', icon: MessagesSquare },
+		{ href: '/talk', label: 'talk', icon: Radio },
 		{ href: '/rooms', label: 'rooms', icon: DoorOpen },
 		{ href: '/chats', label: 'chats', icon: MessagesSquare },
 		{ href: '/find', label: 'find', icon: Search },
