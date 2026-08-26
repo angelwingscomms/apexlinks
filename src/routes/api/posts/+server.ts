@@ -15,9 +15,9 @@ export const POST: RequestHandler = async ({
 	const user = await ensure_device_session(env, platform, locals, cookies, getClientAddress);
 	if (!user) throw error(401, 'auth');
 	await guard(platform, 'RL_POST', user.id);
-	const body = (await request.json().catch(() => null)) as { x?: string; pid?: string } | null;
+	const body = (await request.json().catch(() => null)) as { x?: string; pid?: string; anon?: boolean } | null;
 	try {
-		const p = await create_post(env, user.id, body?.x ?? '', body?.pid || undefined);
+		const p = await create_post(env, user.id, body?.x ?? '', body?.pid || undefined, !!body?.anon);
 		return json({ p });
 	} catch (e) {
 		if (e instanceof PostError) throw error(e.c, e.message);

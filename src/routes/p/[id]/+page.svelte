@@ -7,15 +7,16 @@
 	let { data }: { data: { t: PostNode } } = $props();
 
 	let x = $state('');
+	let anon = $state(false);
 	let busy = $state(false);
 	let err = $state('');
 
-	async function send_reply(pid: string, text: string): Promise<boolean> {
+	async function send_reply(pid: string, text: string, anon_flag = false): Promise<boolean> {
 		err = '';
 		const r = await fetch('/api/posts', {
 			method: 'POST',
 			headers: { 'content-type': 'application/json' },
-			body: JSON.stringify({ x: text, pid })
+			body: JSON.stringify({ x: text, pid, anon: anon_flag })
 		}).catch(() => null);
 		if (!r?.ok) {
 			err = r?.status === 429 ? 'too fast — wait a moment' : 'could not post, try again';
@@ -28,9 +29,12 @@
 	async function reply_to_root() {
 		if (!x.trim() || busy) return;
 		busy = true;
-		const ok = await send_reply(data.t.p.id, x);
+		const ok = await send_reply(data.t.p.id, x, anon);
 		busy = false;
-		if (ok) x = '';
+		if (ok) {
+			x = '';
+			anon = false;
+		}
 	}
 </script>
 
@@ -46,9 +50,14 @@
 		<p class="whitespace-pre-wrap break-words text-[16px] leading-relaxed text-ink">
 			{data.t.p.x}
 		</p>
-		<p class="mt-2 text-[11px] text-mute">
-			{ago(data.t.p.d)} · {data.t.p.rc}
-			{data.t.p.rc === 1 ? 'reply' : 'replies'}
+		<p class="mt-2 flex items-center gap-2 text-[11px] text-mute">
+			{#if data.t.p.an}
+				<span>anonymous</span>
+			{:else if data.t.p.u}
+				<a href="/@{data.t.p.u}" class="text-ink hover:underline">@{data.t.p.u}</a>
+			{/if}
+			<span>· {ago(data.t.p.d)} · {data.t.p.rc}
+				{data.t.p.rc === 1 ? 'reply' : 'replies'}</span>
 		</p>
 	</div>
 
@@ -66,12 +75,18 @@
 			placeholder="write a reply…"
 			bind:value={x}></textarea>
 		<div class="mt-1 flex items-center justify-between">
-			<span class="text-[11px] {err ? 'text-danger' : 'text-mute'}">
-				{err || `${1000 - x.length}`}
-			</span>
-			<button class="btn btn-amber" disabled={!x.trim() || busy}>
-				{busy ? 'posting…' : 'reply'}
-			</button>
+			<label class="flex items-center gap-1.5 text-[11px] text-mute">
+				<input type="checkbox" bind:checked={anon} />
+				post anonymously
+			</label>
+			<div class="flex items-center gap-2">
+				<span class="text-[11px] {err ? 'text-danger' : 'text-mute'}">
+					{err || `${1000 - x.length}`}
+				</span>
+				<button class="btn btn-amber" disabled={!x.trim() || busy}>
+					{busy ? 'posting…' : 'reply'}
+				</button>
+			</div>
 		</div>
 	</form>
 

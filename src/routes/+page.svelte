@@ -6,6 +6,7 @@
 	let { data }: { data: { posts: PostView[]; next?: number } } = $props();
 
 	let x = $state('');
+	let anon = $state(false);
 	let posting = $state(false);
 	let err = $state('');
 
@@ -16,7 +17,7 @@
 		const r = await fetch('/api/posts', {
 			method: 'POST',
 			headers: { 'content-type': 'application/json' },
-			body: JSON.stringify({ x })
+			body: JSON.stringify({ x, anon })
 		}).catch(() => null);
 		posting = false;
 		if (!r?.ok) {
@@ -24,6 +25,7 @@
 			return;
 		}
 		x = '';
+		anon = false;
 		await invalidateAll();
 	}
 </script>
@@ -32,13 +34,13 @@
 	<title>x2 — the board</title>
 	<meta
 		name="description"
-		content="an anonymous board. say anything, reply to anyone, threads as deep as they go."
+		content="the board — posts are yours by default, or anonymous when you choose."
 	/>
 </svelte:head>
 
 <div class="mx-auto w-full max-w-[640px]">
 	<p class="eyebrow mb-1">the board</p>
-	<h1 class="h1 mb-5">say it. sign nothing.</h1>
+	<h1 class="h1 mb-5">say it. your name on it.</h1>
 
 	<form
 		onsubmit={(e) => {
@@ -53,13 +55,19 @@
 				maxlength={1000}
 				placeholder="anything, to everyone…"
 				bind:value={x}></textarea>
-			<div class="mt-1 flex items-center justify-between">
-				<span class="text-[11px] {err ? 'text-danger' : 'text-mute'}">
-					{err || `${1000 - x.length}`}
-				</span>
-				<button class="btn btn-amber" disabled={!x.trim() || posting}>
-					{posting ? 'posting…' : 'post'}
-				</button>
+			<div class="mt-2 flex items-center justify-between">
+				<label class="flex items-center gap-1.5 text-[11px] text-mute">
+					<input type="checkbox" bind:checked={anon} class="accent-amber-500" />
+					post anonymously
+				</label>
+				<div class="flex items-center gap-2">
+					<span class="text-[11px] {err ? 'text-danger' : 'text-mute'}">
+						{err || `${1000 - x.length}`}
+					</span>
+					<button class="btn btn-amber" disabled={!x.trim() || posting}>
+						{posting ? 'posting…' : 'post'}
+					</button>
+				</div>
 			</div>
 		</div>
 	</form>
@@ -74,8 +82,13 @@
 				<p class="whitespace-pre-wrap break-words text-[14.5px] leading-relaxed text-ink">
 					{p.x}
 				</p>
-				<p class="mt-1.5 flex items-center gap-3 text-[11px] text-mute">
-					<span>{ago(p.d)}</span>
+				<p class="mt-1.5 flex items-center gap-2 text-[11px] text-mute">
+					{#if p.an}
+						<span>anonymous</span>
+					{:else if p.u}
+						<span class="text-ink">@{p.u}</span>
+					{/if}
+					<span>· {ago(p.d)}</span>
 					<span class={p.rc ? 'text-accent' : ''}>
 						{p.rc}
 						{p.rc === 1 ? 'reply' : 'replies'}
