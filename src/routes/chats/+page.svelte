@@ -5,7 +5,7 @@
 	import { clock, day_label } from '$lib/time';
 	let { data } = $props();
 
-	type Conv = { peer: string; last: number; preview: string; name: string; muted?: boolean };
+	type Conv = { peer?: string; group?: string; last: number; preview: string; name: string; muted?: boolean; href?: string };
 	type Folder = { id: string; name: string; convs: string[] };
 	let convs = $state(data.convs as Conv[]);
 	let folders = $state(data.folders as Folder[]);
@@ -13,28 +13,39 @@
 	let activeFolder = $state<string | null>(null);
 	let visibleConvs = $derived(
 		activeFolder
-			? convs.filter((c) => folders.find((fo) => fo.id === activeFolder)?.convs.includes(c.peer))
+			? convs.filter((c) => folders.find((fo) => fo.id === activeFolder)?.convs.includes((c.peer ?? c.group ?? '') as string))
 			: convs
 	);
 
 	const when = (ts: number) => (day_label(ts) === 'today' ? clock(ts) : day_label(ts));
+	const key_of = (c: Conv) => c.peer ?? c.group ?? c.name;
 
 	onMount(() => {
 		return ws_on((m) => {
 			if (m.type !== 'msg') return;
-			const peer = m.from as string;
-			const rest = convs.filter((c) => c.peer !== peer);
-			const prev = convs.find((c) => c.peer === peer);
-			convs = [
-				{
-					peer,
-					last: m.ts as number,
-					preview: data.previews ? ((m.text as string) ?? '') : '',
-					name: prev?.name ?? (m.from_name as string) ?? peer
-				},
-				...rest
-			];
-			unread = { ...unread, [peer]: (unread[peer] ?? 0) + 1 };
+			// group messages carry `group`, DMs carry `from` as peer
+			const is_group = !!m.group;
+			const id = (is_group ? (m.group as string) : (m.from as string)) ?? '';
+			if (!id) return;
+			const rest = convs.filter((c) => (c.peer ?? c.group) !== id);
+			const prev = convs.find((c) => (c.peer ?? c.group) === id);
+			const entry: Conv = is_group
+				? {
+						group: id,
+						last: m.ts as number,
+						preview: data.previews ? ((m.text as string) ?? '') : '',
+						name: prev?.name ?? (m.group as string) ?? id,
+						href: `/~${id}`
+					}
+				: {
+						peer: id,
+						last: m.ts as number,
+						preview: data.previews ? ((m.text as string) ?? '') : '',
+						name: prev?.name ?? (m.from_name as string) ?? id,
+						href: `/chat/${id}`
+					};
+			convs = [entry, ...rest];
+			unread = { ...unread, [id]: (unread[id] ?? 0) + 1 };
 		});
 	});
 </script>
@@ -46,7 +57,7 @@
 		<FolderBar
 			bind:folders
 			bind:active={activeFolder}
-			items={convs.map((c) => ({ id: c.peer, name: c.name }))}
+			items={convs.map((c) => ({ id: (c.peer ?? c.group ?? c.name) as string, name: c.name }))}
 			kind="c"
 		/>
 	</div>
@@ -57,9 +68,9 @@
 		</p>
 	{:else if visibleConvs.length}
 		<ul class="results mt-4 grid gap-2">
-			{#each visibleConvs as c, i (c.peer)}
+			{#each visibleConvs as c, i (key_of(c))}
 				<li>
-					<a class="card person reveal" style="--i:{i}" href="/chat/{c.peer}">
+					<a class="card person reveal" style="--i:{i}" href={c.href ?? (c.group ? `/~${c.group}` : `/chat/${c.peer}`)}>
 						<div class="flex items-center gap-2">
 							<span class="min-w-0 truncate font-display text-[15px] font-medium tracking-[-0.01em]"
 								>{c.name}</span
@@ -67,10 +78,10 @@
 							{#if c.muted}<span class="text-[10px] text-mute">muted</span>{/if}
 							<span class="ml-auto shrink-0 text-[10px] tabular-nums text-mute">{when(c.last)}</span
 							>
-							{#if unread[c.peer]}
+							{#if unread[(c.peer ?? c.group ?? '') as string]}
 								<span
 									class="flex h-[17px] min-w-[17px] shrink-0 items-center justify-center rounded-full bg-accent px-1 text-[10px] font-semibold text-accent-ink"
-									>{unread[c.peer]}</span
+									>{unread[(c.peer ?? c.group ?? '') as string]}</span
 								>
 							{/if}
 						</div>

@@ -6,6 +6,7 @@ import { get_user } from '$lib/server/user';
 import { list_folders } from '$lib/server/folders';
 import { hub_convs, ChatHubError } from '$lib/server/hub_client';
 import { list_mutes } from '$lib/server/mute';
+import { get_group } from '$lib/server/group';
 
 export const load: PageServerLoad = async ({ locals }) => {
 	if (!locals.user) throw error(401, 'auth');
@@ -27,20 +28,44 @@ export const load: PageServerLoad = async ({ locals }) => {
 		// the misleading "no conversations yet" empty state
 		hub_error = e instanceof ChatHubError ? e.reason : 'unknown';
 	}
-	const peers = convs.map((c) => c.peer ?? c.group ?? '').filter(Boolean);
-	const names = await get_user_names(env, peers);
-	const muted = new Set(mutes.filter((m) => m.k === 'u').map((m) => m.tg));
-	const r = convs.map((c) => ({
-		...c,
-		preview: previews ? c.preview : '',
-		name: names[c.peer ?? c.group ?? ''] ?? c.peer ?? c.group ?? '',
-		muted: muted.has(c.peer ?? '')
-	}));
+	const peer_ids = convs.filter((c) => c.peer).map((c) => c.peer as string);
+	const group_ids = convs.filter((c) => c.group).map((c) => c.group as string);
+	const [names, groups] = await Promise.all([
+		peer_ids.length ? get_user_names(env, peer_ids) : Promise.resolve({} as Record<string, string>),
+		group_ids.length
+			? Promise.all(group_ids.map((id) => get_group(env, id).catch(() => null)))
+			: Promise.resolve([] as unknown[])
+	]);
+	const group_map = new Map<string, string>();
+	group_ids.forEach((id, i) => {
+		const g = (groups as unknown as { id: string; name: string }[])[i];
+		if (g) group_map.set(id, g.name);
+	});
+	const muted_u = new Set(mutes.filter((m) => m.k === 'u').map((m) => m.tg));
+	const muted_r = new Set(mutes.filter((m) => m.k === 'r').map((m) => m.tg));
+	const r = convs.map((c) => {
+		if (c.group) {
+			return {
+				...c,
+				preview: previews ? c.preview : '',
+				name: group_map.get(c.group) ?? c.group,
+				muted: muted_r.has(c.group),
+				href: `/~${c.group}`
+			};
+		}
+		return {
+			...c,
+			preview: previews ? c.preview : '',
+			name: names[c.peer ?? ''] ?? c.peer ?? '',
+			muted: muted_u.has(c.peer ?? ''),
+			href: `/chat/${c.peer}`
+		};
+	});
 	const by_conv: Record<string, number> = {};
 	for (const c of convs) {
 		if (c.unread) {
-			const peer = c.peer ?? c.group ?? '';
-			if (peer) by_conv[peer] = c.unread;
+			const key = c.peer ?? c.group ?? '';
+			if (key) by_conv[key] = c.unread;
 		}
 	}
 	return { convs: r, folders, unread: by_conv, hub_error, previews };
