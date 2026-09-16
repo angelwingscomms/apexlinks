@@ -1,4 +1,4 @@
-import { json, error } from '@sveltejs/kit';
+import { error } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { env } from '$env/dynamic/private';
 
@@ -27,13 +27,16 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 		body: JSON.stringify(body)
 	}).catch(() => null);
 	if (!r) throw error(502, 'min down');
-	const t = await r.text();
-	let v: { session?: string; out?: string; error?: string } = {};
-	try {
-		v = JSON.parse(t) as typeof v;
-	} catch {
+	const ct = r.headers.get('content-type') || '';
+	if (!r.ok && !ct.includes('ndjson')) {
+		const t = await r.text();
 		throw error(502, t || 'min bad');
 	}
-	if (!r.ok) throw error(502, v.error || 'min bad');
-	return json({ s: v.session || '', o: v.out || '' });
+	return new Response(r.body, {
+		status: r.status,
+		headers: {
+			'content-type': ct.includes('ndjson') ? 'application/x-ndjson' : 'application/json',
+			'cache-control': 'no-cache'
+		}
+	});
 };
