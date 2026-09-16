@@ -14,8 +14,13 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 	if (!prompt) throw error(400, 'need prompt');
 	const session = typeof b?.session === 'string' ? b.session : '';
 	const cookie = request.headers.get('cookie') || '';
-	const body: { prompt: string; session?: string; cookie: string } = { prompt, cookie };
+	const body: {
+		prompt: string;
+		session?: string;
+		headers?: Record<string, string>;
+	} = { prompt };
 	if (session) body.session = session;
+	if (cookie) body.headers = { Cookie: cookie };
 	const r = await fetch(min_url.replace(/\/$/, ''), {
 		method: 'POST',
 		headers: { 'content-type': 'application/json' },
