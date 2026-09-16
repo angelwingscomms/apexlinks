@@ -108,7 +108,10 @@
 	// whatever wrangler.jsonc says on every deploy — a blank value here silently re-breaks
 	// realtime delivery (client never opens a websocket, /api/wstoken 503s) on the next push.
 	// Local dev falls back to ws://localhost:8787 (see ws/wrangler.jsonc dev port) when unset.
-	"vars": { "WS_ORIGIN": "wss://x2-ws.apexlinks.workers.dev" },
+	"vars": {
+		"WS_ORIGIN": "wss://x2-ws.apexlinks.workers.dev",
+		"MIN_URL": ""
+	},
 	"services": [{ "binding": "X2_WS", "service": "x2-ws" }],
 	// per-user quotas on paid/heavy endpoints — keyed on uid in src/lib/server/rl.ts, never IP
 	// (everything below is authenticated, and IP buckets punish shared NAT). period is Cloudflare's

@@ -9,7 +9,7 @@
 	import { sync_badge } from '$lib/badge';
 	import { sync_subscription } from '$lib/push-client';
 	import { arm_lock } from '$lib/pin-client';
-	import { Search, MessagesSquare, DoorOpen, UserRound, LogOut, Radio } from '@lucide/svelte';
+	import { Search, MessagesSquare, DoorOpen, UserRound, LogOut, Radio, Bot } from '@lucide/svelte';
 
 	let { children, data } = $props();
 	let vapid_key = $state('');
@@ -47,6 +47,7 @@
 		{ href: '/rooms', label: 'rooms', icon: DoorOpen },
 		{ href: '/chats', label: 'chats', icon: MessagesSquare },
 		{ href: '/find', label: 'find', icon: Search },
+		{ href: '/chatbot', label: 'bot', icon: Bot },
 		{ href: '/me', label: 'me', icon: UserRound }
 	];
 	let here = $derived($page.url.pathname);

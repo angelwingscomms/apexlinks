@@ -29,9 +29,14 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 		city?: string;
 		whatsapp?: string;
 		previews?: boolean;
+		picture?: string;
 	};
 	if (typeof b.previews === 'boolean') {
 		await patch_user(env, locals.user.id, b.previews ? { mp: 1 } : { mp: undefined });
+		return json({ ok: true });
+	}
+	if (typeof b.picture === 'string' && b.picture.trim()) {
+		await patch_user(env, locals.user.id, { p: b.picture.trim() });
 		return json({ ok: true });
 	}
 
