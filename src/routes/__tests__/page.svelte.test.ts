@@ -1,51 +1,34 @@
 // @vitest-environment jsdom
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/svelte';
+import { describe, it, expect } from 'vitest';
+import { render, screen } from '@testing-library/svelte';
 import Page from '../+page.svelte';
 
-const post = { id: 'p1', x: 'first blood', d: Date.now() - 60_000, rc: 2 };
-
-describe('/ (the board)', () => {
-	beforeEach(() => vi.restoreAllMocks());
-
-	it('leads with the composer and shows the newest posts', () => {
-		render(Page, { props: { data: { posts: [post] } } });
-		expect(screen.getByPlaceholderText(/anything, to everyone/)).toBeInTheDocument();
-		expect(screen.getByText('first blood')).toBeInTheDocument();
-		expect(screen.getByText(/2 replies/)).toBeInTheDocument();
-		expect(screen.getByRole('link', { name: /first blood/ })).toHaveAttribute('href', '/p/p1');
+describe('/ (landing)', () => {
+	it('opens with the one thing to do, then a way in that needs no account', () => {
+		render(Page, { props: { data: { o: 'https://x', g: false } } });
+		const talk = screen.getAllByRole('link', { name: /start talking/ });
+		expect(talk[0]).toHaveAttribute('href', '/talk');
+		expect(screen.getByRole('link', { name: 'browse rooms' })).toHaveAttribute('href', '/rooms');
 	});
 
-	it('shows the empty state when nothing has been posted yet', () => {
-		render(Page, { props: { data: { posts: [] } } });
-		expect(screen.getByText(/be the first/)).toBeInTheDocument();
+	it('links every part of the site', () => {
+		render(Page, { props: { data: { o: 'https://x', g: false } } });
+		const hrefs = screen.getAllByRole('link').map((a) => a.getAttribute('href'));
+		for (const h of ['/talk', '/rooms', '/find', '/board', '/chats', '/me', '/chatbot']) {
+			expect(hrefs).toContain(h);
+		}
 	});
 
-	it('posts through the api and clears the box', async () => {
-		const fetchMock = vi.fn(async () => Response.json({ p: post }));
-		vi.stubGlobal('fetch', fetchMock);
-		render(Page, { props: { data: { posts: [] } } });
-		await fireEvent.input(screen.getByPlaceholderText(/anything, to everyone/), {
-			target: { value: 'hello board' }
-		});
-		await fireEvent.click(screen.getByRole('button', { name: 'post' }));
-		await vi.waitFor(() => expect(fetchMock.mock.calls[0][0]).toBe('/api/posts'));
-		expect(fetchMock.mock.calls[0][1]).toMatchObject({ method: 'POST' });
-		expect(JSON.parse((fetchMock.mock.calls[0][1] as RequestInit).body as string)).toMatchObject({
-			x: 'hello board'
-		});
+	it('only offers the guides when the build shipped some', () => {
+		const { unmount } = render(Page, { props: { data: { o: 'https://x', g: false } } });
+		expect(screen.queryByRole('link', { name: /read the guides/ })).toBeNull();
+		unmount();
+		render(Page, { props: { data: { o: 'https://x', g: true } } });
+		expect(screen.getByRole('link', { name: /read the guides/ })).toHaveAttribute('href', '/blog');
 	});
 
-	it('says so instead of failing silently when the post is rejected', async () => {
-		vi.stubGlobal(
-			'fetch',
-			vi.fn(async () => new Response('no', { status: 429 }))
-		);
-		render(Page, { props: { data: { posts: [] } } });
-		await fireEvent.input(screen.getByPlaceholderText(/anything, to everyone/), {
-			target: { value: 'hello board' }
-		});
-		await fireEvent.click(screen.getByRole('button', { name: 'post' }));
-		await vi.waitFor(() => expect(screen.getByText(/too fast/)).toBeInTheDocument());
+	it('never calls the people on the other end strangers, or the match random', () => {
+		const { container } = render(Page, { props: { data: { o: 'https://x', g: true } } });
+		expect(container.textContent).not.toMatch(/stranger|random/i);
 	});
 });

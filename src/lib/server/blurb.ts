@@ -71,7 +71,7 @@ export async function match_blurb(env: BlurbEnv, conv: string, a: User, b: User)
 			// answer is deliberately never cached, so the next pairing just tries again.
 			maxOutputTokens: 400,
 			providerOptions: { groq: { reasoning_effort: 'low' } },
-			system: `You introduce two strangers who are about to talk. Reply with ONE line of at most ${MAX_WORDS} words, lowercase, no greeting, no quotes, no emoji. Name the real thing they share, in plain words. If they share nothing obvious, name the one thing that would make their conversation interesting anyway. Never invent a fact that is not in the profiles.`,
+			system: `You introduce two people who have never met and are about to talk. Reply with ONE line of at most ${MAX_WORDS} words, lowercase, no greeting, no quotes, no emoji. Name the real thing they share, in plain words. If they share nothing obvious, name the one thing that would make their conversation interesting anyway. Never invent a fact that is not in the profiles.`,
 			prompt: `person a: ${pa}\nperson b: ${pb}`
 		});
 		// split before unquoting: a model that answers with a quoted line and then keeps

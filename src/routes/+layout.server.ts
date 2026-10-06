@@ -8,9 +8,9 @@ type Data = { user: App.Locals['user']; pin_on?: boolean };
 export const load: LayoutServerLoad = async ({ locals, url }): Promise<Data> => {
 	// watching is free; talking is what needs an account. Rooms, profiles and both searches
 	// are readable signed out, so a link shared with a stranger always lands somewhere real
-	// the board and the talk lobby are the two signed-out front doors
+	// the landing page, the board and the talk lobby are the signed-out front doors
 	const open =
-		['/', '/login', '/rooms', '/find', '/talk'].includes(url.pathname) ||
+		['/', '/board', '/login', '/rooms', '/find', '/talk'].includes(url.pathname) ||
 		url.pathname.startsWith('/p/') ||
 		url.pathname.startsWith('/blog') ||
 		url.pathname.startsWith('/~') ||

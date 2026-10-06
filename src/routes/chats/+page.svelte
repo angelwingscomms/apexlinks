@@ -5,7 +5,15 @@
 	import { clock, day_label } from '$lib/time';
 	let { data } = $props();
 
-	type Conv = { peer?: string; group?: string; last: number; preview: string; name: string; muted?: boolean; href?: string };
+	type Conv = {
+		peer?: string;
+		group?: string;
+		last: number;
+		preview: string;
+		name: string;
+		muted?: boolean;
+		href?: string;
+	};
 	type Folder = { id: string; name: string; convs: string[] };
 	let convs = $state(data.convs as Conv[]);
 	let folders = $state(data.folders as Folder[]);
@@ -13,7 +21,11 @@
 	let activeFolder = $state<string | null>(null);
 	let visibleConvs = $derived(
 		activeFolder
-			? convs.filter((c) => folders.find((fo) => fo.id === activeFolder)?.convs.includes((c.peer ?? c.group ?? '') as string))
+			? convs.filter((c) =>
+					folders
+						.find((fo) => fo.id === activeFolder)
+						?.convs.includes((c.peer ?? c.group ?? '') as string)
+				)
 			: convs
 	);
 
@@ -70,7 +82,11 @@
 		<ul class="results mt-4 grid gap-2">
 			{#each visibleConvs as c, i (key_of(c))}
 				<li>
-					<a class="card person reveal" style="--i:{i}" href={c.href ?? (c.group ? `/~${c.group}` : `/chat/${c.peer}`)}>
+					<a
+						class="card person reveal"
+						style="--i:{i}"
+						href={c.href ?? (c.group ? `/~${c.group}` : `/chat/${c.peer}`)}
+					>
 						<div class="flex items-center gap-2">
 							<span class="min-w-0 truncate font-display text-[15px] font-medium tracking-[-0.01em]"
 								>{c.name}</span
@@ -94,8 +110,8 @@
 		</ul>
 	{:else}
 		<p class="mt-4 text-[13px] text-faint">
-			no conversations yet. talk to a stranger on the homepage, or search someone with the same
-			vibe.
+			no conversations yet. <a href="/talk" class="text-accent">start talking</a>, or search someone
+			with the same vibe.
 		</p>
 	{/if}
 </section>

@@ -7,32 +7,35 @@
 			name: 'x2 reads',
 			url: `${data.origin}/blog`,
 			description:
-				'Guides on random chat, omegle alternatives, making friends online, and staying safe.'
+				'Guides on omegle alternatives, meeting people online, making friends, and staying safe.'
 		}
 	]);
 </script>
 
 <svelte:head>
-	<title>omegle alternatives and random chat guides — x2 reads</title>
+	<title>omegle alternatives and guides to meeting people — x2 reads</title>
 	<meta
 		name="description"
-		content="Honest guides on omegle alternatives, random text and video chat, making friends online, no-login chat apps, and staying safe while you talk to strangers."
+		content="Honest guides on omegle alternatives, text and video chat with new people, making friends online, no-login chat apps, and staying safe while you do it."
 	/>
 	<link rel="canonical" href="{data.origin}/blog" />
 	<meta property="og:type" content="website" />
 	<meta property="og:site_name" content="x2" />
-	<meta property="og:title" content="omegle alternatives and random chat guides — x2 reads" />
+	<meta property="og:title" content="omegle alternatives and guides to meeting people — x2 reads" />
 	<meta
 		property="og:description"
-		content="Honest guides on omegle alternatives, random text and video chat, making friends online, no-login chat apps, and staying safe while you talk to strangers."
+		content="Honest guides on omegle alternatives, text and video chat with new people, making friends online, no-login chat apps, and staying safe while you do it."
 	/>
 	<meta property="og:url" content="{data.origin}/blog" />
 	<meta property="og:image" content="{data.origin}/icons/icon-512-maskable.png" />
 	<meta name="twitter:card" content="summary" />
-	<meta name="twitter:title" content="omegle alternatives and random chat guides — x2 reads" />
+	<meta
+		name="twitter:title"
+		content="omegle alternatives and guides to meeting people — x2 reads"
+	/>
 	<meta
 		name="twitter:description"
-		content="Honest guides on omegle alternatives, random chat, making friends online, and staying safe."
+		content="Honest guides on omegle alternatives, meeting people online, making friends, and staying safe."
 	/>
 	{@html '<script type="application/ld+json">' + ld + '</script>'}
 </svelte:head>
@@ -44,7 +47,7 @@
 	</h1>
 	<p class="mt-4 max-w-[620px] leading-[1.7] text-ink-soft">
 		Honest guides on replacing omegle, choosing between text, video, and group chat, making friends
-		online, and staying safe while you talk to a stranger. No forced signup, no fluff — the same
+		online, and staying safe while you talk to someone new. No forced signup, no fluff — the same
 		rules x2 is built on.
 	</p>
 

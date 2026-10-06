@@ -84,7 +84,7 @@ describe('bottom nav', () => {
 			)
 		);
 		expect(navLinks[0]).toHaveTextContent('board');
-		expect(navLinks[0]).toHaveAttribute('href', '/');
+		expect(navLinks[0]).toHaveAttribute('href', '/board');
 		expect(navLinks[1]).toHaveTextContent('talk');
 		expect(navLinks[1]).toHaveAttribute('href', '/talk');
 	});

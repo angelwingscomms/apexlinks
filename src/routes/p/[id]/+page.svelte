@@ -44,7 +44,7 @@
 </svelte:head>
 
 <div class="mx-auto w-full max-w-[640px]">
-	<a href="/" class="eyebrow inline-block transition-colors hover:text-ink">← the board</a>
+	<a href="/board" class="eyebrow inline-block transition-colors hover:text-ink">← the board</a>
 
 	<div class="card mt-3">
 		<p class="whitespace-pre-wrap break-words text-[16px] leading-relaxed text-ink">
@@ -56,8 +56,10 @@
 			{:else if data.t.p.u}
 				<a href="/@{data.t.p.u}" class="text-ink hover:underline">@{data.t.p.u}</a>
 			{/if}
-			<span>· {ago(data.t.p.d)} · {data.t.p.rc}
-				{data.t.p.rc === 1 ? 'reply' : 'replies'}</span>
+			<span
+				>· {ago(data.t.p.d)} · {data.t.p.rc}
+				{data.t.p.rc === 1 ? 'reply' : 'replies'}</span
+			>
 		</p>
 	</div>
 

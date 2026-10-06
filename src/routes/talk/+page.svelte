@@ -15,26 +15,6 @@
 
 	let origin = $derived($page.url?.origin ?? '');
 
-	const ld = JSON.stringify([
-		{
-			'@context': 'https://schema.org',
-			'@type': 'WebSite',
-			name: 'x2',
-			url: origin + '/',
-			description:
-				'omegle alternative that matches you by what you are into — voice, rooms, and threads.'
-		},
-		{
-			'@context': 'https://schema.org',
-			'@type': 'WebApplication',
-			name: 'x2',
-			url: origin + '/',
-			applicationCategory: 'SocialApplication',
-			operatingSystem: 'Any',
-			offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' }
-		}
-	]);
-
 	type Peer = { id: string; name: string; shared: string[]; conv: string };
 
 	let phase = $state<'idle' | 'searching' | 'call' | 'ended'>('idle');
@@ -254,9 +234,9 @@
 	<title>x2 — talk to someone who gets it</title>
 	<meta
 		name="description"
-		content="press one button and you are talking to a stranger picked by what you are into, not by luck. voice only, no profile to perform for."
+		content="press one button and you are talking to someone picked by what you are into, not by luck. voice only, no profile to perform for."
 	/>
-	<link rel="canonical" href="{origin}/" />
+	<link rel="canonical" href="{origin}/talk" />
 	<meta property="og:type" content="website" />
 	<meta property="og:site_name" content="x2" />
 	<meta property="og:title" content="x2 — talk to someone who gets it" />
@@ -264,7 +244,7 @@
 		property="og:description"
 		content="an omegle alternative that matches you by what you are into, not by luck. voice first, no signup wall before you talk."
 	/>
-	<meta property="og:url" content="{origin}/" />
+	<meta property="og:url" content="{origin}/talk" />
 	<meta property="og:image" content="{origin}/icons/icon-512-maskable.png" />
 	<meta name="twitter:card" content="summary" />
 	<meta name="twitter:title" content="x2 — talk to someone who gets it" />
@@ -272,7 +252,6 @@
 		name="twitter:description"
 		content="an omegle alternative that matches you by what you are into — voice first, no signup wall."
 	/>
-	{@html '<script type="application/ld+json">' + ld + '</script>'}
 </svelte:head>
 
 <section class="flex h-full flex-col items-center justify-center py-6 text-center">
@@ -311,13 +290,13 @@
 		</div>
 	{:else}
 		<div class="reveal flex max-w-[520px] flex-col items-center gap-5">
-			<div class="eyebrow">x2 · voice roulette</div>
+			<div class="eyebrow">x2 · voice match</div>
 			<h1 class="display text-[clamp(30px,6vw,54px)]">
 				talk to someone<br /><em class="italic text-accent">who gets it</em>.
 			</h1>
 			<p class="text-[14px] leading-[1.6] text-ink-soft">
-				one button, one stranger, voice only. we pick by what you are into, not by luck — so the
-				first thirty seconds are not small talk.
+				one button, one person, voice only. we pick by what you are into, not by luck — so the first
+				thirty seconds are not small talk.
 			</p>
 			{#if phase === 'ended' && peer}
 				<div class="card flex w-full items-center gap-3 text-left">
@@ -363,7 +342,7 @@
 					>read the guides</span
 				>
 				<p class="mt-1 text-[12.5px] leading-[1.5] text-ink-soft">
-					how random chat, omegle alternatives, and staying safe actually work.
+					how meeting people online, omegle alternatives, and staying safe actually work.
 				</p>
 			</a>
 		</div>
