@@ -6,7 +6,6 @@
 	let { data }: { data: { posts: PostView[]; next?: number } } = $props();
 
 	let x = $state('');
-	let anon = $state(false);
 	let posting = $state(false);
 	let err = $state('');
 
@@ -17,7 +16,7 @@
 		const r = await fetch('/api/posts', {
 			method: 'POST',
 			headers: { 'content-type': 'application/json' },
-			body: JSON.stringify({ x, anon })
+			body: JSON.stringify({ x })
 		}).catch(() => null);
 		posting = false;
 		if (!r?.ok) {
@@ -25,17 +24,13 @@
 			return;
 		}
 		x = '';
-		anon = false;
 		await invalidateAll();
 	}
 </script>
 
 <svelte:head>
-	<title>x2 — the board</title>
-	<meta
-		name="description"
-		content="the board — posts are yours by default, or anonymous when you choose."
-	/>
+	<title>y2 — the board</title>
+	<meta name="description" content="the board — say it to everyone, your name on it." />
 </svelte:head>
 
 <div class="mx-auto w-full max-w-[640px]">
@@ -55,11 +50,7 @@
 				maxlength={1000}
 				placeholder="anything, to everyone…"
 				bind:value={x}></textarea>
-			<div class="mt-2 flex items-center justify-between">
-				<label class="flex items-center gap-1.5 text-[11px] text-mute">
-					<input type="checkbox" bind:checked={anon} class="accent-amber-500" />
-					post anonymously
-				</label>
+			<div class="mt-2 flex items-center justify-end">
 				<div class="flex items-center gap-2">
 					<span class="text-[11px] {err ? 'text-danger' : 'text-mute'}">
 						{err || `${1000 - x.length}`}
@@ -83,9 +74,7 @@
 					{p.x}
 				</p>
 				<p class="mt-1.5 flex items-center gap-2 text-[11px] text-mute">
-					{#if p.an}
-						<span>anonymous</span>
-					{:else if p.u}
+					{#if p.u && !p.an}
 						<span class="text-ink">@{p.u}</span>
 					{/if}
 					<span>· {ago(p.d)}</span>

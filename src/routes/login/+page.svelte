@@ -50,15 +50,15 @@
 </script>
 
 <svelte:head>
-	<title>x2 — sign in or join</title>
+	<title>y2 — sign in or join</title>
 	<meta
 		name="description"
-		content="sign in to x2 to keep your rooms and conversations across devices. you can start chatting without an account — link one any time."
+		content="sign in to y2 to keep your rooms and conversations across devices. you can start chatting without an account — link one any time."
 	/>
 </svelte:head>
 
 <section class="reveal mx-auto mt-[8vh] max-w-[380px]">
-	<div class="eyebrow">x2 · {mode === 'login' ? 'sign in' : 'join'}</div>
+	<div class="eyebrow">y2 · {mode === 'login' ? 'sign in' : 'join'}</div>
 	<h1 class="display mt-4 whitespace-pre-line text-[clamp(26px,5vw,38px)] leading-[0.96]">
 		{mode === 'login' ? 'welcome\nback' : 'begin\nhere'}
 	</h1>
@@ -89,7 +89,7 @@
 	{#if msg}<p class="mt-2 text-[13px] text-[#e2674c]">{msg}</p>{/if}
 
 	<p class="mt-4 text-[13.5px] text-mute">
-		{mode === 'login' ? 'new to x2?' : 'already a member?'}
+		{mode === 'login' ? 'new to y2?' : 'already a member?'}
 		<button
 			class="bg-none p-0 text-accent underline-offset-[3px] hover:underline"
 			onclick={() => (mode = mode === 'login' ? 'register' : 'login')}

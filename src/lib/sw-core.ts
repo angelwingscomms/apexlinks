@@ -71,7 +71,7 @@ export function may_cache(url: string, ctx: SwContext, pin: boolean): boolean {
  */
 export function redact(data: NotifyPayload): NotifyPayload {
 	if (!data) return data;
-	return { title: 'x2', body: 'new message', url: data.url, unread: data.unread };
+	return { title: 'y2', body: 'new message', url: data.url, unread: data.unread };
 }
 
 export function stale_caches(names: string[], current: string): string[] {
@@ -113,7 +113,7 @@ export function notification_from(data: NotifyPayload): {
 	};
 } {
 	const p = data ?? {};
-	const title = p.title || 'x2';
+	const title = p.title || 'y2';
 	const has_image = !!p.image;
 	const body = p.body || (has_image ? 'sent a photo' : 'new message');
 	const url = target_url(p);

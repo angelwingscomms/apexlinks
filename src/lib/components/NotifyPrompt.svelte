@@ -50,12 +50,12 @@
 		{#if android_battery_hint}
 			<p class="text-ink-soft">
 				Notifications are on. Some phones aggressively limit background apps to save battery — if
-				messages stop arriving, check your phone's battery settings and allow x2 (or your browser)
+				messages stop arriving, check your phone's battery settings and allow y2 (or your browser)
 				to run in the background.
 			</p>
 		{:else if ios_hint}
 			<p class="text-ink-soft">
-				To get notified of new messages, add x2 to your home screen: tap
+				To get notified of new messages, add y2 to your home screen: tap
 				<strong>Share</strong> → <strong>Add to Home Screen</strong>.
 			</p>
 		{:else}

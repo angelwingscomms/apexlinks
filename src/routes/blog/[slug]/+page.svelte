@@ -11,8 +11,8 @@
 			description: post.description,
 			datePublished: post.published,
 			mainEntityOfPage: url,
-			author: { '@type': 'Organization', name: 'x2', url: data.origin },
-			publisher: { '@type': 'Organization', name: 'x2', url: data.origin }
+			author: { '@type': 'Organization', name: 'y2', url: data.origin },
+			publisher: { '@type': 'Organization', name: 'y2', url: data.origin }
 		},
 		...(post.faq.length
 			? [
@@ -31,8 +31,8 @@
 			'@context': 'https://schema.org',
 			'@type': 'BreadcrumbList',
 			itemListElement: [
-				{ '@type': 'ListItem', position: 1, name: 'x2', item: data.origin },
-				{ '@type': 'ListItem', position: 2, name: 'x2 reads', item: `${data.origin}/blog` },
+				{ '@type': 'ListItem', position: 1, name: 'y2', item: data.origin },
+				{ '@type': 'ListItem', position: 2, name: 'y2 reads', item: `${data.origin}/blog` },
 				{ '@type': 'ListItem', position: 3, name: post.title, item: url }
 			]
 		}
@@ -44,7 +44,7 @@
 	<meta name="description" content={post.description} />
 	<link rel="canonical" href={url} />
 	<meta property="og:type" content="article" />
-	<meta property="og:site_name" content="x2" />
+	<meta property="og:site_name" content="y2" />
 	<meta property="og:title" content={post.title} />
 	<meta property="og:description" content={post.description} />
 	<meta property="og:url" content={url} />
@@ -60,7 +60,7 @@
 
 <article class="mx-auto w-full max-w-[720px] py-10">
 	<nav class="text-[12px] text-mute">
-		<a href="/talk" class="hover:text-ink">x2</a>
+		<a href="/talk" class="hover:text-ink">y2</a>
 		<span aria-hidden="true"> · </span>
 		<a href="/blog" class="hover:text-ink">reads</a>
 	</nav>
@@ -81,7 +81,7 @@
 	<footer class="mt-10 border-t border-line pt-6">
 		<p class="text-[14px] leading-[1.6] text-ink-soft">
 			Prefer talking to reading? <a href="/talk" class="text-accent underline underline-offset-2"
-				>search rooms on x2</a
+				>search rooms on y2</a
 			> built around whatever you're into — no account to look.
 		</p>
 	</footer>
