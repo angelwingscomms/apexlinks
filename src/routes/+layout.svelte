@@ -126,7 +126,7 @@
 		</div>
 	</main>
 
-	{#if data.user || !data.pin_on}
+	{#if !bare}
 		<nav
 			class="grid shrink-0 border-t border-line bg-base/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md sm:hidden"
 			style="grid-template-columns: repeat({nav.length}, minmax(0, 1fr))"
