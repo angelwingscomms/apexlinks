@@ -65,10 +65,11 @@
 			},
 			"race_proof": {
 				"s": "race proof, in three similarly sized sessions",
+				"d": 0,
 				"c": {
 					"qa_pair_setup": {
 						"s": "1. Establish reusable isolated QA users, two independent authenticated contexts and one additional tab using src/routes/api/auth/register/+server.ts and the existing login flow. Headless sessions must not share auth cookies.\n2. Inspect .dev-logs/tod-server.log and src/routes/api/wstoken/+server.ts; confirm app7227 and local worker8787, with local-only WS_ORIGIN override when needed. Reuse an existing server.\n3. Record sanitized context names, stable QA ids, origins, restart/restore procedure and invitation/acceptance smoke in docs/tod-qa-context.md. Keep credentials out of docs; no real accounts or global browser changes.",
-						"d": 0,
+						"d": 1,
 						"v": "test -f src/routes/api/auth/register/+server.ts",
 						"t": "test -f docs/tod-qa-context.md && rg -q '^## qa setup' docs/tod-qa-context.md && mkdir -p .dev-logs && pnpm run build > .dev-logs/tod-gate-build.log 2>&1"
 					},
@@ -104,6 +105,7 @@
 			},
 			"all_device_deletion": {
 				"s": "canonical edits and deletion, implementation then device proof",
+				"d": 0,
 				"c": {
 					"mutation_visibility": {
 						"s": "1. In src/routes/api/messages/[id]/delete/+server.ts broadcast game delete-for-all to both participants, including the initiating uid's other devices; retain owner-only delete-for-me.\n2. Bound game-answer edits to answer_max through src/lib/server/chat.ts edit_msg and the edit route. Reject tombstone/non-answer edits without regrading.\n3. Reconcile edited/delete/hide rows, canonical recap and cached quotes in ChatThread.svelte. Existing same-device behavior stays in the shared owner. Inspect the changed UI and record its local behavior in docs/tod-history-review.md; the full cross-device matrix belongs to the next child.",
@@ -121,6 +123,7 @@
 			},
 			"archive_recovery": {
 				"s": "archive recovery, server signal then client and outage proof",
+				"d": 0,
 				"c": {
 					"history_ready_delivery": {
 						"s": "In ws/src/tod_store.ts flush_tod add a dedicated history-ready hint carrying only pair/game/revision/time and canonical message ids after a successful archive. Persist its per-hub delivery progress independently of the existing game hint so a delayed archive still signals availability; do not replay attention labels. ChatHub's protected /tod-deliver validates/authenticates and relays this hint to both hubs, including after a newer game revision. Validate bounded outbox records and retain deterministic ids/alarm recovery. Preserve the ordinary t hint contract. This child completes server delivery, not browser reaction.",
@@ -160,6 +163,7 @@
 			},
 			"offline_and_stale_drafts": {
 				"s": "connection state and stale drafts, separate implementations",
+				"d": 0,
 				"c": {
 					"connection_freshness": {
 						"s": "In TodClient.start/refresh/send track connection freshness using navigator.onLine, websocket close/open notification and snapshot success/failure; add only the needed connection notification to src/lib/ws.ts. Preserve the known snapshot during failures. TodPanel and ChatThread must explain offline/stale state, disable shared-state mutations while disconnected, and still allow drafting. An uncertain mutation keeps its exact UUID/body and exposes an explicit retry after reconnect. Inspect offline/online UI using the QA contexts and record under connection freshness in docs/tod-realtime-review.md. Draft transfer after another device advances belongs to the next child.",
@@ -177,6 +181,7 @@
 			},
 			"two_session_recovery": {
 				"s": "live agreement and reconnect, bounded browser passes",
+				"d": 0,
 				"c": {
 					"live_state_and_navigation": {
 						"s": "Use two QA contexts plus the additional tab to inspect choice, locked prompt, shared review candidate, accepted answer and final result. Both users must agree immediately on game id/revision/scores without reload. Navigate one context to a different peer and back; no prior-peer state, draft or subscription leaks. Switch normal/game view locally without forcing the peer's view. Record these seven cases and sanitized observations under live state and navigation in docs/tod-realtime-review.md. Reuse existing setup and evidence; no model evaluation or long offline matrix in this child.",
@@ -210,6 +215,7 @@
 			},
 			"resource_cleanup": {
 				"s": "worker resource cleanup and usable failure recovery",
+				"d": 0,
 				"c": {
 					"worker_resources": {
 						"s": "In src/lib/tod_judge.worker.ts download/load/decide throttle progress to twice per second plus final state, release chunk arrays promptly and dispose every input/output tensor in finally, including inference/read failures. Release encoder/session resources on supported cancellation paths, leaving worker termination as the final cleanup. Preserve SHA256 validation, strict nontruncating1024-token input and pinned assets. src/lib/tod_judge.ts TodJudge must settle outstanding requests when the worker is terminated; no overlapping load/grade or remote fallback. Inspect cancellation handling without downloading the model again merely to repeat later runtime proof.",
@@ -233,6 +239,7 @@
 			},
 			"runtime_and_accuracy": {
 				"s": "model runtime and two small labeled evaluations",
+				"d": 0,
 				"c": {
 					"adapter_load_and_fallback": {
 						"s": "Using the established QA browser environment, verify supported WebGPU adapter, optional first load and one real warmup/grade with the pinned model; record actual download, latency and memory observations. Then inspect unsupported adapter/manual-only play, cancellation and retry. Record under adapter load and fallback in docs/tod-judge-review.md. No remote inference request or prompt/answer upload may occur. Reuse the successfully loaded worker for the following evaluation children. If no supported adapter is available, record the exact limitation and block for planner correction; do not falsely complete runtime proof from a build.",
@@ -267,6 +274,7 @@
 			},
 			"canonical_lookup_and_links": {
 				"s": "strict lookup and canonical entry links",
+				"d": 0,
 				"c": {
 					"strict_username_lookup": {
 						"s": "Add an optional strict failure mode as the final argument of src/lib/server/qdrant.ts scroll, preserving existing callers. src/lib/server/username.ts uid_by_username takes optional strict mode and forwards it; the canonical chat loader requests it. src/routes/@chat/[username]/+page.server.ts must return503 for lookup failure,404 only for genuine absence/self, with private/no-store/noindex. Legacy chat loader keeps authenticated redirects and full query. Inspect absent username and locally failed dependency responses, recording under strict username lookup in docs/tod-browser-review.md. No duplicated Qdrant client or guessed peer id.",
@@ -284,6 +292,7 @@
 			},
 			"normal_chat_regression": {
 				"s": "normal chat reviewed in three bounded passes",
+				"d": 0,
 				"c": {
 					"text_and_navigation": {
 						"s": "Inspect six normal-chat cases after ChatThread extraction: send text, independent normal/game drafts through toggles, canonical versus legacy navigation with query, scroll/pagination, reload, and peer change cleanup. Switching view must neither send text nor reset game state. Reuse docs/tod-qa-context.md and earlier canonical-link evidence; do not repeat the entire realtime matrix. Record actual observations/screenshots under normal chat text and navigation in docs/tod-browser-review.md. Fix only an extraction regression exposed here in ChatThread or its existing owners.",
@@ -318,6 +327,7 @@
 			},
 			"accessibility_and_layout": {
 				"s": "mobile layout and desktop keyboard review",
+				"d": 0,
 				"c": {
 					"mobile_phase_layout": {
 						"s": "At390px inspect seven game phases: invitation, truth/dare choice, long prompt, multiline answer, shared review, final chance to tie and finished/rematch. Names/scores/status and composer must fit without horizontal overflow; text wraps, touch controls are usable, skip visibly costs1 and loading/error text is readable. Inspect soft-keyboard space and one normal-chat comparison. Save screenshots and observed fixes under mobile phase layout in docs/tod-browser-review.md. Use Tailwind tokens in TodPanel/ChatThread; no redesign or business logic in templates.",
@@ -346,6 +356,7 @@
 			},
 			"attention_reliability": {
 				"s": "durable attention records and explicit retry outcomes",
+				"d": 0,
 				"c": {
 					"attention_commit": {
 						"s": "In ChatHub /tod-deliver persist a bounded tod-attention job keyed by game/revision/user alongside the seen marker and once-only unread change. Store only generic label, peer/conv, event identity/time and pending subscription references; no prompt/answer. Recheck watcher/mute state before deciding attention. Keep immediate legacy push as interim delivery, recording success only when confirmed; job creation, idempotent receipts and older-rematch pruning are this child's outcome. Record transaction/dedup inspection under attention commit in docs/tod-notification-review.md. Keep ownership in ws/src/hub.ts; the next child replaces swallowed push outcomes with durable per-subscription retry.",
@@ -363,6 +374,7 @@
 			},
 			"notification_browser_pass": {
 				"s": "foreground/mute review and background/click review",
+				"d": 0,
 				"c": {
 					"foreground_and_muting": {
 						"s": "Inspect four QA attention cases: invitation while recipient watches the conversation, actionable turn while looking elsewhere, review request while muted, and duplicate/replayed committed event. Confirm generic in-chat/chat-list notice and unread behavior, no forced mode switch, no content preview and no redundant attention for the active conversation. Record observations and sanitized payloads under foreground and muting in docs/tod-notification-review.md. Reuse stable QA contexts and completed retry inspection; this pass does not certify an unobserved background push delivery.",
@@ -386,6 +398,7 @@
 		"c": {
 			"manual_game_matrix": {
 				"s": "acceptance matrix, three bounded outcome groups",
+				"d": 0,
 				"c": {
 					"lifecycle_and_turns": {
 						"s": "Consolidate prior evidence and manually inspect seven integrated game cases on QA users: ?tod alone does not start, invitation decline/withdraw, explicit acceptance at9/9, fixed prompt through refresh/toggle, accepted answer passes turn, free private rejection versus explicit peer-review/reject/cancel, and accepted rematch with new id/starter9/9. Record observed states under lifecycle and turns in docs/tod-acceptance.md. Reference already-completed race/deletion/reconnect/model evidence instead of rerunning those matrices. Fix only defects in these cases, using the established domain/controller owners.",
@@ -409,6 +422,7 @@
 			},
 			"scoped_quality_and_privacy": {
 				"s": "app quality, worker quality and focused privacy audit",
+				"d": 0,
 				"c": {
 					"app_quality": {
 						"s": "Run scoped prettier/eslint and fresh SvelteKit app type analysis on changed feature owners, routes and components; compare diagnostics to current HEAD plus unrelated working changes. Historical47-error count is not a gate. Fix new feature diagnostics only, then production-build and whitespace-check the feature diff. Record commands/exits and attributed baseline failures under app quality in docs/tod-release-review.md. Do not run pnpm test, broad pnpm format or alter unrelated e2e/layout work. Worker protocol and privacy review are the next two children.",
@@ -432,6 +446,7 @@
 			},
 			"build_contract_and_staging": {
 				"s": "push build contract, dependency isolation, then feature staging",
+				"d": 0,
 				"c": {
 					"push_build_contract": {
 						"s": "Inspect the configured GitHub/Cloudflare push-build setup for the app and ws worker. Record actual repo/branch/build ids, support-first release order, MESSAGE_ENC_KEY binding availability, static asset size limits and rollback procedure under push build contract in docs/tod-release-review.md. No secrets in reports, new binding migration or manual wrangler deploy. The feature must remain unavailable rather than falsely empty against an older worker protocol. If required build ordering cannot be established from the current configuration, block for the planner with facts; implementation/staging do not substitute for deployment readiness.",
@@ -455,6 +470,7 @@
 			},
 			"commit_push_and_observe": {
 				"s": "feature push/build observation then deployed smoke",
+				"d": 0,
 				"c": {
 					"commit_push_builds": {
 						"s": "After preceding children pass, commit only the reviewed feature paths with a lowercase Conventional Commit and real multiline explanatory body, preserving unrelated staged changes. Push using the support-first build order documented in push build contract; observe actual ws/app Git build outcomes and version agreement. Record commit/build ids and failures under commit push builds in docs/tod-release-review.md. Never manually wrangler deploy or mark failed builds complete. This child ends after successful agreed builds; deployed gameplay, rollback necessity and user-facing limitations are reviewed in the final child.",

@@ -4,7 +4,7 @@ updated 2026-10-09. executable source: [plan/tod.plan.json](../plan/tod.plan.jso
 
 ## work sizing
 
-17 completed substeps are preserved. The remaining 17 broad substeps are divided into 40 bounded substeps: 57 total. Each unfinished substep targets about **8,000 agent tokens**, usually **6,000–10,000**, assuming the same model, effort and comparable starting context. These are planning estimates; debugging, failures and session-history costs vary. They are not measured costs or enforced budgets.
+18 substeps are complete, including all 17 preserved completion marks and QA setup. The rebalance divided 17 broad unfinished substeps into 40 bounded substeps: 39 now remain, 57 total. Each unfinished substep targets about **8,000 agent tokens**, usually **6,000–10,000**, assuming the same model, effort and comparable starting context. These are planning estimates; debugging, failures and session-history costs vary. They are not measured costs or enforced budgets.
 
 The split follows bounded outcomes: one implementation concern or one small review matrix per session. Shared QA setup and existing evidence are reused. No token padding, abandoned requirements or newly completed work is implied. The changed denominator reflects smaller work units, not lost progress.
 
@@ -118,7 +118,7 @@ test -f docs/tod-content-review.md && rg -q '1080' docs/tod-content-review.md &&
 
 ### [ ] 4. answer submissions and peer review — implementation done; integrated proof pending
 
-completed leaves: 1/4.
+completed leaves: 2/4.
 
 #### [x] `answer_review.server_resolutions`
 
@@ -134,9 +134,9 @@ rg -q 'is_tod_turn' ws/src/tod_store.ts && rg -q 'tod_judge_version' src/lib/tod
 
 race proof, in three similarly sized sessions
 
-completed leaves: 0/3.
+completed leaves: 1/3.
 
-##### [ ] `answer_review.race_proof.qa_pair_setup`
+##### [x] `answer_review.race_proof.qa_pair_setup`
 
 estimated work: about 8,000 agent tokens (6,000–10,000).
 
@@ -915,3 +915,7 @@ test -f docs/tod-release-review.md && rg -q '^## deployed smoke' docs/tod-releas
 - historical production build passed; saved app check47 errors64 warnings contains subsequently fixed route diagnostics and unrelated e2e issues. Fresh final quality review remains unfinished.
 - supported-device model runtime/accuracy, comprehensive two-user browser review and final deployment evidence remain unfinished. Completed wiring is not proof of those outcomes.
 - plan/tod.log retains the original editorial completion mark; no new completion mark was added by rebalancing.
+
+## QA setup completion, 2026-10-09
+
+`answer_review.race_proof.qa_pair_setup` passed its production-build gate. Two independent auth origins and one same-user tab registered synthetic accounts, used the local worker and completed invite/accept at revision1, scores9/9. Evidence and reuse instructions: `docs/tod-qa-context.md`. The plan is18/57 complete; no later substep was executed.

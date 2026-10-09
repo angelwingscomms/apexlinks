@@ -9,3 +9,4 @@
 - 2026-10-09 editorial_finish complete:1080 unique prompts,270 per kind/category,43–130 chars; preserved version1 and all ids. Audit docs/tod-content-review.md; types/lint gate passed. No browser/model proof claimed.
 
 - 2026-10-09: unfinished work rebalanced from17 broad leaves to40 bounded leaves, each targeting~8000 agent tokens (estimated6000–10000 at the same model/effort/context). All17 completed leaf objects and historical log entries preserved. Original unfinished parent ids retained as groups. Shared QA setup/evidence avoids repeat work; no feature implementation ran.
+- 2026-10-09 qa_pair_setup: a localhost7227 uid7471722f..., b IPv6 loopback7227 uid0bff725a..., a2 shares a; local ws8787 confirmed; invite/accept smoke revision1 scores9/9. Reuse docs/tod-qa-context.md. Cold proxy lock cleared on sequential warmup; no reset.

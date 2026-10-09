@@ -19,3 +19,7 @@ Global conventions live in `~/.agents/AGENTS.md`. This file holds only what is s
 ## Secrets
 
 - `get_secret(v)` for the `SecretVal` abstraction lives in `$lib/server/qdrant`; `ws` has its own shared helper.
+
+## local QA
+
+- Concurrent cold app pages once hit `SQLITE_BUSY_RECOVERY`; `curl -s -o /dev/null -w '%{http_code}' http://localhost:7227/login` returned200, then reopening worked without reset. Warm one app origin before the second; never delete `.wrangler` state for this symptom. QA identities/origins live in `docs/tod-qa-context.md`.
