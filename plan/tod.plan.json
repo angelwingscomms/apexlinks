@@ -1,0 +1,257 @@
+{
+	"_": "x3 truth or dare, /home/ed/i/x2, rewritten 2026-10-09 from docs/tod-build.md and the actual working tree. This is the replacement execution plan for the same feature. Ed authorized best-judgment decisions and all implementation steps, then requested this plan rewrite only and STOP. Do not implement anything during the rewrite. On a later explicit resume, execute one printed leaf at a time. No elder; Ed explicitly stopped elder calls. No workers/subagents requested. Read supplied AGENTS.md and ~/ed.md before product decisions.\n\nSTACK: TypeScript, pnpm only, SvelteKit/Svelte 5 runes, Tailwind tokens, Cloudflare app plus ws/ worker, existing ChatHub Durable Object, existing encrypted Qdrant message owner. New identifiers snake_case; stored/type/JSON keys single letters with definitions, persisted enums single characters. Scoring belongs only to src/lib/tod.ts; pair persistence and effects to ws/src/tod_store.ts; browser orchestration to src/lib/tod_client.svelte.ts; templates and routes do not own business rules. Never implement the unrelated lean_scale message-store migration.\n\nPRODUCT: direct pair only, never self/group. /@chat/<username>?tod selects a local view, not acceptance. Explicit invitation and acceptance, each new game confirms 18+ and half-explicit disclosure; known under18 refused. Fixed mixed bank 540 truths/540 dares, 270 platonic/270 explicit per kind, no intensity switch. Non-graphic adult text prompts; no media responses. Server chooses random starter and persistent shuffled per-kind decks across rematches. Start9, accepted answer+1, skip-1, zero loses immediately; first starter reaching18 against17 grants one final turn to tie18/18; otherwise18 wins. Rejection is free, keeps prompt; local rejected attempts private. Explicit peer-review candidate is temporarily shared, approver must be other player; cancellation/skip/end invalidate approval. End is confirmed and neutral. No timer, expiry, offline forfeiture, or free redraw. Separate chat/game drafts and no forced view switch.\n\nCONTRACT: authenticated session supplies actor. Sorted stable user pair routes every command to smaller uid's ChatHub. One transaction commits snapshot/revision/deck/receipt/turn reference/encrypted effects; external I/O afterwards. Request UUID j plus game i/revision v prevents duplicate/stale actions; retain identical pending request on uncertain network result. TodAction uses i invite,j accept,q pick,a local-accepted answer,r peer-review,d decline,w withdraw,y approve,n reject,c cancel,s skip,e end; a requires z='j1-82a2fadf-v1'. This client version is compatibility metadata, NOT cryptographic proof of an honest local grade. Never claim cheating prevention. API replies g/r/e and optional h turn reference; failures never masquerade as absence.\n\nPRIVACY: accepted answers use one canonical encrypted message; turn records contain message id, prompt, scores, never a raw answer copy. Review candidate clears after resolution. Edits/delete preserve score and respect visibility everywhere including recap/quotes/other devices. Hints contain only pair/game/revision/time; push/preview generic and mute-aware. Local Julia only; no remote grading or silent upload. Pin Julia revision82a2fadf8fccfccdc5fd4e1009ba8f1a265eb7a8 and ONNX runtime1.22.0. Optional download about590MB, WebGPU prerequisite checked first, cancel/retry/manual approval always available. Static runtime assets are ~24MB; do not commit 550MiB weights.\n\nSTATUS: d=1 means that narrowly named implementation outcome was inspected as complete, not that its entire parent is playable or released. Steps1–2 shipped in d7e4c30/c1b6f6a. Subsequent complete leaves are uncommitted working-tree code; preserve them rather than redo. Initial baseline54 errors64 warnings33 files; latest saved check47 errors64 warnings32 files includes subsequently fixed ChatThread resolve diagnostic and unrelated tests/mobile-nav.e2e.ts error. Latest saved production build passed; current tree needs fresh scoped checks. No unit/integration tests unless Ed explicitly requests; use type/lint/build plus manual browser review and durable evidence documents. Do not run pnpm test, broad pnpm format, or outdated baseline gates from other plans.\n\nWORKSPACE: preserve unrelated logs/.gitignore/layout/test/e2e changes; package.json and pnpm-lock.yaml mix unrelated e2e additions with our ONNX dependency, stage only ONNX portions. Never stage .env/ws/.env/credentials/logs. Dev process66129 was started once after confirming none, output .dev-logs/tod-server.log; inspect processes/logs before any start and use only an isolated local QA pair, never real users. UI review uses agent-browser headless9223. No destructive git/migration/irreversible remote acts without yes. Commit/push finished feature only; deploy via configured push builds, never wrangler deploy. Planner edits only plan/tod.plan.json and its human-readable docs/tod-build.md now. Existing plan/*.plan.json remain unrelated and untouched.",
+	"shared_rules": {
+		"s": "1. shared game rules and protocol — complete",
+		"d": 1,
+		"c": {
+			"typed_state": {
+				"s": "src/lib/tod.ts defines TodGame, TodAction, TodTurn, TodReply and strict validators for invitation, choice, prompt, review and finished phases. Compact stored enums and field definitions are present. Snapshot membership and command shape reject client identity, score or prompt injection. The domain can be imported by browser and worker. Preserve these exports and the accepted-answer compatibility version; runtime grading integrity is deliberately not represented as server attestation.",
+				"d": 1,
+				"t": "pnpm exec tsc --ignoreConfig --noEmit --strict --skipLibCheck --target ES2022 --module ESNext --moduleResolution bundler src/lib/tod.ts"
+			},
+			"score_transitions": {
+				"s": "src/lib/tod.ts apply_tod and settle_tod_turn own all score changes, turn alternation and results. Start9, acceptance+1, skip-1, zero immediate loss, neutral endings, starter18/opponent17 final chance and18/18 draw are implemented. Actor, game, revision and phase checks protect transitions. Review cancellation/rejection restores the locked prompt and clears shared candidate. Both starter indexes were traced in the original verification record; later manual matrix proves integrated behavior.",
+				"d": 1,
+				"t": "pnpm exec tsc --ignoreConfig --noEmit --strict --skipLibCheck --target ES2022 --module ESNext --moduleResolution bundler src/lib/tod.ts"
+			}
+		}
+	},
+	"durable_lifecycle": {
+		"s": "2. pair owner and lifecycle API — complete",
+		"d": 1,
+		"c": {
+			"pair_transactions": {
+				"s": "ws/src/tod_store.ts fetch_tod stores the sorted pair in the smaller uid's existing ChatHub. Validated snapshots, request fingerprints, UUID receipts, previous-game retention and finished metadata commit transactionally. Reads never create games. Concurrent invitations return one invitation without accepting it. Duplicate acceptance cannot reset9/9 or reroll the starter. Rematches use a new game id while the pair persists. No new Durable Object class, namespace or migration was introduced.",
+				"d": 1,
+				"t": "test -f ws/src/tod_store.ts && rg -q 'compact_receipts' ws/src/tod_store.ts"
+			},
+			"authenticated_bridge": {
+				"s": "src/lib/server/tod.ts get_tod/post_tod, src/routes/api/tod/[peer]/+server.ts, ws/src/index.ts and ChatHub authenticate transport and participant identity. JSON/origin/session/rate checks guard writes; eligibility reads distinguish outage from absence and reject known under18. Invitation/acceptance require adult disclosure confirmation. Replies are validated, private/no-store and fail unavailable on malformed or older-worker responses. Ending/declining/withdrawing remain available without a dependency on profile age storage.",
+				"d": 1,
+				"t": "test -f 'src/routes/api/tod/[peer]/+server.ts' && rg -q 'assert_session_current' src/lib/server/tod.ts"
+			}
+		}
+	},
+	"prompt_bank": {
+		"s": "3. fixed content and persistent random decks — partial",
+		"d": 1,
+		"c": {
+			"inventory_structure": {
+				"s": "src/lib/data/tod_prompts.ts exports tod_prompts, tod_prompt_for, tod_prompts_for and tod_prompt_version. Version1 contains1080 stable ids and unique texts:540 truths/540 dares and270 of each kind/category combination. All current dares ask for written output and carry the appropriate requirement; there are no media/third-party proof demands. This completes inventory structure only; generated frame/topic combinations still need editorial review before release.",
+				"d": 1,
+				"t": "pnpm exec tsc --ignoreConfig --noEmit --strict --skipLibCheck --target ES2022 --module ESNext --moduleResolution bundler src/lib/data/tod_prompts.ts"
+			},
+			"persistent_draws": {
+				"s": "ws/src/tod_store.ts read_deck, random_index and shuffled_deck maintain distinct per-pair truth/dare decks across rematches. Cryptographic unbiased Fisher–Yates draws consume a cursor alongside the locked prompt and command receipt. Stale/replayed picks do not consume another entry. Exhaustion reshuffles only its kind and prevents a cycle-boundary immediate repeat. Invalid stored versions fail closed. Preserve ids and bank version during the remaining pre-release wording edits.",
+				"d": 1,
+				"t": "rg -q 'function shuffled_deck' ws/src/tod_store.ts && rg -q 'tod_prompt_version' ws/src/tod_store.ts"
+			},
+			"editorial_finish": {
+				"s": "1. Polish src/lib/data/tod_prompts.ts topic/frame combinations to remove nested what/how grammar, repeated therapy-style requests and unclear tasks; retain exact counts, stable ids and fixed mixed selection. Explicit means adult attraction/intimacy without graphic instructions.\n2. Every dare must be feasible as text and its requirement must match the text; never promise a judge proves physical completion or honesty.\n3. Record a full-bank editorial audit and exact inventory/uniqueness/length/category counts in docs/tod-content-review.md. Include original authored provenance. Mark only after inspecting every generated prompt.",
+				"d": 1,
+				"v": "test -f src/lib/data/tod_prompts.ts",
+				"t": "test -f docs/tod-content-review.md && rg -q '1080' docs/tod-content-review.md && pnpm exec tsc --ignoreConfig --noEmit --strict --skipLibCheck --target ES2022 --module ESNext --moduleResolution bundler src/lib/data/tod_prompts.ts && pnpm exec eslint src/lib/data/tod_prompts.ts"
+			}
+		}
+	},
+	"answer_review": {
+		"s": "4. answer submissions and peer review — implementation done; integrated proof pending",
+		"d": 0,
+		"c": {
+			"server_resolutions": {
+				"s": "fetch_tod in ws/src/tod_store.ts implements pick, accepted answer, peer-review request, approval/rejection/cancellation and skip through apply_tod. Public commands supply intent/text, not prompt content or points. Only the other participant may approve; review text is fixed until resolution and clears on cancel/reject/skip/end. Accepted answers and skips commit one immutable turn reference. Prompt and text limits are boundary validated. Browser-local rejection never calls a scoring endpoint.",
+				"d": 1,
+				"t": "rg -q 'is_tod_turn' ws/src/tod_store.ts && rg -q 'tod_judge_version' src/lib/tod.ts"
+			},
+			"race_proof": {
+				"s": "Use the existing lifecycle API on an isolated QA pair to verify duplicate accepted submissions, duplicate approvals, skip-versus-approval, cancellation-versus-approval, end-versus-answer and requests from an earlier rematch. Observe one durable winning revision and at most one score delta/archive row; stale callers reconcile rather than retrying with a new UUID. Verify outsider reads/writes, own approval and prompt injection are denied. Record sanitized requests, statuses and observations in docs/tod-race-review.md; do not add or run test suites.",
+				"d": 0,
+				"v": "test -f ws/src/tod_store.ts",
+				"t": "test -f docs/tod-race-review.md && rg -q 'skip.*approval' docs/tod-race-review.md && pnpm run build"
+			}
+		}
+	},
+	"canonical_history": {
+		"s": "5. canonical encrypted history — partial",
+		"d": 0,
+		"c": {
+			"encrypted_archive": {
+				"s": "src/lib/types.ts Message.gd describes prompt/turn/result metadata. ws/src/tod_store.ts commits encrypted answer/result/skip messages into its outbox with deterministic ids and immutable turn references. src/lib/server/chat.ts archive_tod_msg reuses the existing encrypted message owner and strict existence reads; retries do not replace edited/deleted records. TodTurn validation disallows raw answer x. No accepted answer copy remains in durable turn metadata or final snapshots. Qdrant stays the current message store.",
+				"d": 1,
+				"t": "rg -q 'export async function archive_tod_msg' src/lib/server/chat.ts && rg -q 'tod-out:' ws/src/tod_store.ts"
+			},
+			"visibility_and_rows": {
+				"s": "MessageRow.svelte renders prompt plus canonical accepted text, skip and result rows, and edited/deleted states. src/routes/api/messages/[id]/+server.ts verifies participant/group authorization before present(), supports hidden-for-me content and sets private/no-store. src/lib/server/chat.ts edit_msg prevents deleted-answer resurrection and non-answer game-row edits; points never regrade. TodClient recap reads the canonical message id rather than a raw turn copy. These owners exist; multi-device deletion propagation still has a separate unfinished leaf.",
+				"d": 1,
+				"t": "rg -q 'gd' src/lib/components/MessageRow.svelte && rg -q 'present' 'src/routes/api/messages/[id]/+server.ts'"
+			},
+			"all_device_deletion": {
+				"s": "1. In src/routes/api/messages/[id]/delete/+server.ts notify both participants including the initiating user's other tabs/devices for game delete-for-all; current audience(env,m,uid) excludes that uid. Keep delete-for-me limited to its owner.\n2. ChatThread.svelte must reconcile recap, visible rows and cached quotes with edited/delete/hide events while preserving scores. Bound edited game answer text consistently to1800 characters.\n3. Exercise own second tab, peer tab and reload for edit, delete-for-me and delete-for-all; record observations in docs/tod-history-review.md.",
+				"d": 0,
+				"v": "test -f src/lib/components/ChatThread.svelte",
+				"t": "test -f docs/tod-history-review.md && rg -q 'other.*device|second.*tab' docs/tod-history-review.md && pnpm exec eslint 'src/routes/api/messages/[id]/delete/+server.ts' 'src/routes/api/messages/[id]/edit/+server.ts' && pnpm run build"
+			},
+			"archive_recovery": {
+				"s": "Make ws/src/tod_store.ts flush_tod archive retries announce archive availability even if the game revision hint was already delivered. A later successful archive must refresh normal history, including neutral final results with no last-turn recap timer, without duplicating attention pushes or score changes. Use a separate authenticated history-ready hint carrying ids/revision only and explicit client handling in TodClient/ChatThread. Bound and validate durable queue records; retries keep deterministic message ids and alarms. Document simulated archive-outage recovery and preserved edits/deletes in docs/tod-history-review.md.",
+				"d": 0,
+				"v": "rg -q \"if (!value.s)\" ws/src/tod_store.ts",
+				"t": "test -f docs/tod-history-review.md && rg -q 'archive.*recovery|recovery.*archive' docs/tod-history-review.md && pnpm run build"
+			}
+		}
+	},
+	"realtime": {
+		"s": "6. real time and reconnect — partial",
+		"d": 0,
+		"c": {
+			"authenticated_hints": {
+				"s": "ws/src/hub.ts owns protected /tod-deliver, internal target-hub validation, membership checks and per-conversation revision/time deduplication. ws/src/tod_store.ts flush_tod delivers bounded hint records to both hubs after committing the game; ChatHub's shared drain promise/alarm retries effects. Hints contain only type,pair,game,revision,time and no prompt/candidate/answer. src/lib/ws.ts provides ws_up reconnect notification and removes inbound raw payload logging. Public routing does not expose arbitrary unauthenticated game delivery.",
+				"d": 1,
+				"t": "rg -q '/tod-deliver' ws/src/hub.ts && rg -q 'ws_up' src/lib/ws.ts"
+			},
+			"snapshot_reconciliation": {
+				"s": "src/lib/tod_client.svelte.ts TodClient subscribes before fetching, validates pair membership, ignores older same-game snapshots and refreshes on hints, reconnect, visibility and online events. Read epochs discard late results. Known game state survives read failures and null snapshots. Pending mutation retries retain identical UUID/body; successful receipt replay with no latest-turn metadata triggers a fresh read. No periodic game polling drives real time. The class disposes subscriptions, recap timer and model worker on peer change/destruction.",
+				"d": 1,
+				"t": "rg -q 'class TodClient' src/lib/tod_client.svelte.ts && rg -q 'visibilitychange' src/lib/tod_client.svelte.ts"
+			},
+			"offline_and_stale_drafts": {
+				"s": "In TodClient and TodPanel introduce explicit connection freshness derived from browser online state and websocket/read failures. Disable game-changing controls while disconnected but allow local drafting and an explicit same-request retry after uncertain commit. Retain an unfinished local answer when another tab advances the game as a clearly stale draft; require an explicit reuse/discard choice before a new submission, never silently submit it against a new prompt. Current accept() clears draft on prompt identity changes, so this agreed behavior remains unfinished. Reconcile by game/turn/prompt identity and discard late grades.",
+				"d": 0,
+				"v": "test -f src/lib/tod_client.svelte.ts",
+				"t": "rg -q 'offline|connected' src/lib/tod_client.svelte.ts && test -f docs/tod-realtime-review.md && pnpm run build"
+			},
+			"two_session_recovery": {
+				"s": "With two isolated authenticated local sessions and an additional tab verify immediate kind/prompt/score/candidate/result updates, reconnect after missed events, background return, out-of-order hints and peer navigation cleanup. Use headless9223 via agent-browser; inspect .dev-logs/tod-server.log and ensure local sessions use the local worker endpoint rather than production. Long offline periods must not expire games. Record sanitized session matrix and observed revision agreement in docs/tod-realtime-review.md. Browser review complements existing implementation; do not claim it has already occurred.",
+				"d": 0,
+				"v": "test -f src/lib/ws.ts",
+				"t": "test -f docs/tod-realtime-review.md && rg -q 'reconnect' docs/tod-realtime-review.md && pnpm run build"
+			}
+		}
+	},
+	"local_judge": {
+		"s": "7. browser Julia judge — partial",
+		"d": 0,
+		"c": {
+			"pinned_transport": {
+				"s": "src/routes/api/tod-model/[file]/+server.ts streams only the three pinned Julia export files from revision82a2fadf8fccfccdc5fd4e1009ba8f1a265eb7a8. src/lib/tod_judge.worker.ts verifies SHA256 for graph/weights/tokenizer, checks WebGPU before large downloads and uses vendored same-origin encoder/runtime assets. onnxruntime-web is pinned1.22.0; Vite uses ES workers. service-worker and sw-core exclude /models and private/API chat responses from ordinary offline page caching. Full weights are never a git asset.",
+				"d": 1,
+				"t": "test -f static/models/ort-1.22.0/LICENSE && test -f 'src/routes/api/tod-model/[file]/+server.ts' && rg -q 'SHA-256' src/lib/tod_judge.worker.ts"
+			},
+			"private_grade_and_fallback": {
+				"s": "src/lib/tod_judge.ts TodJudge implements a dedicated cancellable worker, load/inference timeouts and private text decision requests. TodClient only submits accepted answers when captured game/revision/draft still match; rejected/uncertain attempts keep points unchanged and require rewrite or explicitly shared peer review. The worker separates candidate data from judge instructions, uses strict nontruncating1024-token encoding and conservative provisional logits thresholds. Download/runtime/input failure never selects a remote grader. This completes wiring, not measured model accuracy or device support.",
+				"d": 1,
+				"t": "rg -q 'class TodJudge' src/lib/tod_judge.ts && rg -q '1024' src/lib/tod_judge.worker.ts"
+			},
+			"resource_cleanup": {
+				"s": "1. In src/lib/tod_judge.worker.ts throttle progress notifications to at most twice per second, plus completion. Dispose every input/output tensor in finally, including inference/read failures; release encoder/session resources on cancellation where supported.\n2. TodClient must leave ready state after a failed/disposed worker and offer retry or explicit approval; TodPanel must display unavailable/cancel/timeout reason accessibly.\n3. Preserve strict token limits and hash checks, avoid overlapping load/grade, and release downloaded chunk arrays promptly. Do not lower integrity checks or add remote inference to reduce memory use.",
+				"d": 0,
+				"v": "test -f src/lib/tod_judge.worker.ts",
+				"t": "pnpm exec eslint src/lib/tod_judge.ts src/lib/tod_judge.worker.ts src/lib/tod_client.svelte.ts src/lib/components/TodPanel.svelte && pnpm run build"
+			},
+			"licenses_and_manifest": {
+				"s": "Create docs/tod-model-assets.md listing Julia source/revision, exact byte sizes and SHA256, upstream encoder/runtime URLs, Apache2 Julia licensing and MIT runtime licensing, and local static paths. Include tokenizer/graph/weights streaming provenance, about590MB optional initial load and memory/WebGPU limitations. Include all upstream attribution/NOTICE requirements alongside shipped runtime assets. Check current files against pinned upstream records without changing the model version. Document original prompt authorship separately in docs/tod-content-review.md; never imply the model certifies honest answers or prevents cheating.",
+				"d": 0,
+				"v": "test -d static/models",
+				"t": "test -f docs/tod-model-assets.md && rg -q '82a2fadf8fccfccdc5fd4e1009ba8f1a265eb7a8' docs/tod-model-assets.md && test -f static/models/ort-1.22.0/LICENSE && pnpm run build"
+			},
+			"runtime_and_accuracy": {
+				"s": "Exercise actual Julia loading/inference in a supported headless WebGPU browser and unsupported/manual-only path. Evaluate a labeled set covering concise/direct answers, nonsense, wrong-topic text, output dares answered done, explicit adult prompts, non-English answers, prompt injection, long-token overflow, cancellation and stale completion. Record raw decisions, reference labels, false acceptance/rejection and latency/memory observations in docs/tod-judge-review.md; tune and version the conservative policy only from those measurements. If no supported adapter exists, record that limitation and keep this leaf unfinished rather than treating wiring/build as runtime proof.",
+				"d": 0,
+				"v": "test -f src/lib/tod_judge.worker.ts",
+				"t": "test -f docs/tod-judge-review.md && rg -q 'false acceptance|false_acceptance' docs/tod-judge-review.md && pnpm run build"
+			}
+		}
+	},
+	"chat_integration": {
+		"s": "8. canonical routes and shared chat — partial",
+		"d": 0,
+		"c": {
+			"shared_chat_owner": {
+				"s": "src/lib/components/ChatThread.svelte owns the extracted direct chat and instantiates TodClient. Canonical and legacy page components reuse it and key by stable peer id. The header toggle updates only query-selected view with accessible pressed state and red/blue icon; regular chat and game drafts are separate. The ordinary composer remains in place, directs text submission to the active domain, and hides game-incompatible media/sticker/schedule/view-once controls. Existing calls, attachments and message actions remain in the shared owner; normal-chat runtime regression review is separate.",
+				"d": 1,
+				"t": "rg -q 'ChatThread' 'src/routes/chat/[id]/+page.svelte' && rg -q 'ChatThread' 'src/routes/@chat/[username]/+page.svelte'"
+			},
+			"canonical_lookup_and_links": {
+				"s": "1. src/routes/@chat/[username]/+page.server.ts must distinguish true missing username from Qdrant failure; current uid_by_username swallows read errors. Add/reuse one strict lookup in src/lib/server/username.ts and return unavailable on failure, keeping private/no-store/noindex.\n2. src/lib/links.ts chat_url is the canonical builder; update direct-chat entry links in profile/chat-list/private-reply/push owners using known usernames, stable-id fallback when unavailable, and preserve query parameters.\n3. Keep legacy /chat/[id] authenticated redirect and typed SvelteKit resolve parameters; never guess a user id or create a game while loading either route.",
+				"d": 0,
+				"v": "test -f src/lib/server/username.ts",
+				"t": "rg -q 'chat_url' src/lib/links.ts && pnpm exec eslint src/lib/links.ts 'src/routes/@chat/[username]/+page.server.ts' 'src/routes/chat/[id]/+page.server.ts' && pnpm run build"
+			},
+			"normal_chat_regression": {
+				"s": "Inspect normal chat on desktop/mobile after extracting ChatThread: send text, independent draft retention, attachment upload/cancel/retry, reply/forward/reaction, media/view-once, editing/deletion, pagination, mute and calls entry behavior. Switching game/chat must not send either draft, reset the shared game, or leak prior peer state. Canonical/legacy links and notification links reach the same conversation. Use only isolated QA users and already authorized local resources; record observations and screenshots in docs/tod-browser-review.md. Fix extraction regressions in the shared owner, never duplicate chat markup into routes.",
+				"d": 0,
+				"v": "test -f src/lib/components/ChatThread.svelte",
+				"t": "test -f docs/tod-browser-review.md && rg -q 'normal chat' docs/tod-browser-review.md && pnpm run build"
+			}
+		}
+	},
+	"game_ui": {
+		"s": "9. playable game surface — partial",
+		"d": 0,
+		"c": {
+			"phase_views": {
+				"s": "src/lib/components/TodPanel.svelte renders invite/accept with unselected adult disclosure, withdrawal/decline, named9-point scores, truth/dare choices, locked prompt, selected-kind visibility, shared review approve/reject/cancel, skip-1, neutral-end confirmation, final tie chance and rematch. Accepted recap comes from canonical message visibility. ChatThread keeps the familiar text composer and disables it for another player's turn or pending review/grade. src/app.css adds semantic tod-blue; icon halves use color tokens. Scoring remains outside templates.",
+				"d": 1,
+				"t": "rg -q 'one final turn|final turn' src/lib/components/TodPanel.svelte && rg -q 'aria-pressed' src/lib/components/ChatThread.svelte"
+			},
+			"accessibility_and_layout": {
+				"s": "Review TodPanel/ChatThread at390px and1440px with keyboard and touch targets. Keep score/turn changes in concise accessible status announcements without automatically reading explicit prompts aloud. Model loading and failures remain understandable; long multiline prompts/answers wrap, skip clearly costs1, end confirmation has focus return/Escape behavior, and rejected attempts preserve composer focus. Check ctrl/cmd+enter, screen keyboard space and reduced motion. Save screenshots and a checklist in docs/tod-browser-review.md; a build alone does not complete visual review.",
+				"d": 0,
+				"v": "test -f src/lib/components/TodPanel.svelte",
+				"t": "test -f docs/tod-browser-review.md && rg -q '390|mobile' docs/tod-browser-review.md && rg -q '1440|desktop' docs/tod-browser-review.md && pnpm run build"
+			}
+		}
+	},
+	"notifications": {
+		"s": "10. private generic attention — partial",
+		"d": 0,
+		"c": {
+			"generic_delivery": {
+				"s": "ChatHub /tod-deliver derives generic invitation/turn/review/result attention from committed events, uses existing unread/push machinery, checks mute and active conversation state, and links to canonical ?tod. Socket attachments retain the watched peer for focused-view detection. Conversation previews say truth or dare, not prompt/answer/category. Revision identity deduplicates delivery; normal ChatThread shows a quiet actionable game notice without changing view. No separate push service or raw content preview is introduced.",
+				"d": 1,
+				"t": "rg -q 'tod-seen:' ws/src/hub.ts && rg -q 'answer awaiting approval' ws/src/tod_store.ts"
+			},
+			"attention_reliability": {
+				"s": "Review ChatHub /tod-deliver transaction and post-commit attention work: currently dedup marks seen before external push, so failure can lose attention. Persist bounded attention jobs keyed by committed event/user and retry transient push failures through existing alarm/drain ownership without repeating unread increments or successful pushes. Recheck delayed old-game hints/rematches, active-conversation suppression and archive-ready events. Keep authorization and generic wording; no candidate/prompt goes into jobs or logs. Document actual mute/foreground/dedup/failure behavior in docs/tod-notification-review.md.",
+				"d": 0,
+				"v": "rg -q \"tod-seen:\" ws/src/hub.ts",
+				"t": "test -f docs/tod-notification-review.md && rg -q 'retry|failure' docs/tod-notification-review.md && pnpm run build"
+			},
+			"notification_browser_pass": {
+				"s": "Using isolated QA users verify invitation, new turn, peer approval request and final result cause exactly the intended generic notice; muted chats cause no push, active conversation avoids redundant attention, retries do not duplicate notices, and stale notification clicks only load current state. Inspect lock-screen payloads/previews and service-worker click handling without sending prompts/answers. If push cannot be exercised locally, use the configured reversible preview environment; do not count unobserved push behavior as done. Record sanitized results in docs/tod-notification-review.md.",
+				"d": 0,
+				"v": "test -f src/service-worker.ts",
+				"t": "test -f docs/tod-notification-review.md && rg -q 'muted' docs/tod-notification-review.md && pnpm run build"
+			}
+		}
+	},
+	"review_release": {
+		"s": "11. complete review and release — unfinished",
+		"d": 0,
+		"c": {
+			"manual_game_matrix": {
+				"s": "Run the entire agreed manual acceptance matrix with two QA users: no-start page load, invite decline/withdraw, acceptance/rematch, choose refresh/toggle, accepted answer, free private rejection, explicit shared review/reject/cancel, skips,0 loss,18 ordinary win,18/17 final chance,18/18 tie and neutral end in every active phase. Include persistent deck/rematch behavior, outsider denial, uncertain network retry, offline resume, stale grade, archive recovery and canonical editing/deletion. Record each observed outcome in docs/tod-acceptance.md, linking prior review evidence. Do not use unit/integration suites or self-restating new tests.",
+				"d": 0,
+				"v": "test -f src/lib/components/TodPanel.svelte",
+				"t": "test -f docs/tod-acceptance.md && rg -q '18/18' docs/tod-acceptance.md && rg -q '0.*loss|loss.*0' docs/tod-acceptance.md && pnpm run build"
+			},
+			"scoped_quality_and_privacy": {
+				"s": "Run scoped formatter/eslint, fresh app/worker type analysis, production build and whitespace review on every feature path. Compare diagnostics to current HEAD and unrelated edits; latest saved47-error result is historical, not a final gate. Eliminate new feature errors while preserving unrelated work. Audit participant checks, age disclosure, revision/receipt consistency, encryption, deletion, log redaction, caches and model network destinations. Record exact commands/exits/baselines in docs/tod-release-review.md and distinguish local grading compatibility from any cheating guarantees. Fix all must-fix findings before marking.",
+				"d": 0,
+				"v": "test -f docs/tod-acceptance.md",
+				"t": "test -f docs/tod-release-review.md && git diff --check && pnpm exec eslint src/lib/tod.ts src/lib/tod_client.svelte.ts src/lib/tod_judge.ts src/lib/tod_judge.worker.ts src/lib/data/tod_prompts.ts src/lib/components/TodPanel.svelte && pnpm run build"
+			},
+			"build_contract_and_staging": {
+				"s": "Inspect configured GitHub/Cloudflare build dependencies so ws worker protocol support precedes application exposure. Confirm both builds have MESSAGE_ENC_KEY binding and pinned assets; never invoke manual deploy or change schemas. Document build order/rollback in docs/tod-release-review.md. Prepare a feature-only staged diff: include game code, routes, licenses/assets and plan/docs; exclude credentials, logs, unrelated layout/tests/e2e changes. Isolate ONNX additions from mixed package.json/pnpm-lock.yaml via index-only patch or baseline reconstruction; review staged files and secret exposure before commit.",
+				"d": 0,
+				"v": "test -f ws/wrangler.jsonc",
+				"t": "test -f docs/tod-release-review.md && git diff --cached --check && pnpm run build"
+			},
+			"commit_push_and_observe": {
+				"s": "After all implementation and review leaves complete, commit only the reviewed staged feature with lowercase Conventional Commit and required explanatory body; push through existing remote/build integration. Observe worker and app build results and one deployed isolated-QA smoke game, including unsupported/manual fallback and canonical history. Record commit/build ids and actual remaining device/model limitations in docs/tod-release-review.md, update this plan's human summary, and report succinctly. Failed deployment or missing smoke evidence leaves release unfinished; preserve game/deck records on rollback. This action is excluded from the current plan-only request.",
+				"d": 0,
+				"v": "test -f docs/tod-release-review.md",
+				"t": "git diff --cached --quiet && test -f docs/tod-release-review.md && rg -q 'deployment|deployed' docs/tod-release-review.md"
+			}
+		}
+	}
+}

@@ -1,4 +1,4 @@
-# y2 truth or dare: build plan
+# x3 truth or dare: build plan
 
 date: 2026-10-09. repo: `/home/ed/i/x2` (`144126/y2`).
 
@@ -498,3 +498,7 @@ completed checks:
 - `pnpm run build`: passed with svelte warnings in existing ui files; the lifecycle endpoint is included in the production server output.
 - scoped prettier check and git whitespace review: passed.
 - no unit or integration tests were added or run. runtime integration and browser review remain in the later playable-feature steps.
+
+## prompt editorial completion, 2026-10-09
+
+`prompt_bank.editorial_finish` is complete; the plan is now 17/34 substeps done. All 1080 prompt texts were reviewed, with 1080 unique ids/texts, 270 per kind/category and lengths 43–130 characters. Strict standalone types, scoped eslint and formatter checks passed through the plan gate. The audit is recorded in `docs/tod-content-review.md`. No later implementation substep was executed.
