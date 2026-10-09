@@ -7,3 +7,5 @@
 - Known code issues: delete-all excludes initiating uid from relay; archive later succeeds without new history hint; accept clears drafts on turn change; canonical uid_by_username swallows failures; local grade inputs not disposed/progress per chunk; notification seen marker precedes fallible push.
 - Model policy is provisional, local automatic grade is not server-verifiable, download ~590MB, no completed supported-device runtime/accuracy evaluation.
 - 2026-10-09 editorial_finish complete:1080 unique prompts,270 per kind/category,43–130 chars; preserved version1 and all ids. Audit docs/tod-content-review.md; types/lint gate passed. No browser/model proof claimed.
+
+- 2026-10-09: unfinished work rebalanced from17 broad leaves to40 bounded leaves, each targeting~8000 agent tokens (estimated6000–10000 at the same model/effort/context). All17 completed leaf objects and historical log entries preserved. Original unfinished parent ids retained as groups. Shared QA setup/evidence avoids repeat work; no feature implementation ran.
