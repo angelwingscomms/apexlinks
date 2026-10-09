@@ -93,7 +93,7 @@ describe('bottom nav', () => {
 		render(Layout, {
 			props: { data: { user: fakeUser }, children: (() => '') as unknown as Snippet }
 		});
-		const logo = screen.getByRole('link', { name: 'y2 home' });
+		const logo = screen.getByRole('link', { name: 'x3 home' });
 		expect(logo).toHaveAttribute('href', '/');
 	});
 });

@@ -1,6 +1,6 @@
 <main class="offline">
 	<h1>You're offline</h1>
-	<p>y2 can't reach the network right now. Your messages will send once you're back online.</p>
+	<p>x3 can't reach the network right now. Your messages will send once you're back online.</p>
 </main>
 
 <style>

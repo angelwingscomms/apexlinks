@@ -52,8 +52,7 @@
 	];
 	let here = $derived($page.url.pathname);
 
-	// the lock screen must reveal nothing about the account behind it, and /login owns
-	// the whole viewport — every other page, even signed-out ones, gets the nav
+	// the lock screen must reveal nothing about the account behind it
 	let bare = $derived(here === '/login' || (!data.user && !!data.pin_on));
 	const exact = ['/', '/find'];
 	const active = (href: string) => (exact.includes(href) ? here === href : here.startsWith(href));
@@ -72,8 +71,8 @@
 	{#if !bare}
 		<header class="shrink-0 border-b border-line bg-base/80 backdrop-blur-md">
 			<nav class="wrap flex items-center justify-between gap-4 py-2.5">
-				<a href="/" class="shrink-0" aria-label="y2 home">
-					<img src="/logo.svg" alt="y2" class="h-5 w-5" />
+				<a href="/" class="shrink-0" aria-label="x3 home">
+					<img src="/logo.svg" alt="x3" class="h-5 w-5" />
 				</a>
 				<!-- links live in the bottom bar on phones; only the sign-out stays up here -->
 				<div class="flex items-center justify-end gap-5">
@@ -127,7 +126,7 @@
 		</div>
 	</main>
 
-	{#if !bare}
+	{#if data.user || !data.pin_on}
 		<nav
 			class="grid shrink-0 border-t border-line bg-base/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md sm:hidden"
 			style="grid-template-columns: repeat({nav.length}, minmax(0, 1fr))"

@@ -109,10 +109,10 @@
 </script>
 
 <svelte:head>
-	<title>y2 rooms — see what's live before you join</title>
+	<title>x3 rooms — see what's live before you join</title>
 	<meta
 		name="description"
-		content="browse y2's live conversation rooms by topic. read or join one without an account — text, voice, and video rooms built around real interests."
+		content="browse x3's live conversation rooms by topic. read or join one without an account — text, voice, and video rooms built around real interests."
 	/>
 </svelte:head>
 

@@ -6,7 +6,7 @@ export type CacheMode = 'bypass' | 'immutable' | 'cache-first' | 'network-first'
 export type SwRequest = { url: string; method: string; mode?: string; range?: boolean };
 export type SwContext = { origin: string; assets: Set<string> };
 
-const BYPASS_PREFIXES = ['/api/', '/login', '/logout', '/google'];
+const BYPASS_PREFIXES = ['/api/', '/login', '/logout', '/google', '/@chat/', '/chat/', '/models/'];
 
 export function cache_mode(req: SwRequest, ctx: SwContext): CacheMode {
 	if (req.method !== 'GET') return 'bypass';
@@ -71,7 +71,7 @@ export function may_cache(url: string, ctx: SwContext, pin: boolean): boolean {
  */
 export function redact(data: NotifyPayload): NotifyPayload {
 	if (!data) return data;
-	return { title: 'y2', body: 'new message', url: data.url, unread: data.unread };
+	return { title: 'x3', body: 'new message', url: data.url, unread: data.unread };
 }
 
 export function stale_caches(names: string[], current: string): string[] {
@@ -113,7 +113,7 @@ export function notification_from(data: NotifyPayload): {
 	};
 } {
 	const p = data ?? {};
-	const title = p.title || 'y2';
+	const title = p.title || 'x3';
 	const has_image = !!p.image;
 	const body = p.body || (has_image ? 'sent a photo' : 'new message');
 	const url = target_url(p);

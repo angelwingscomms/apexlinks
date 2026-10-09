@@ -19,20 +19,20 @@ function devFetcher(): Fetcher {
 	};
 }
 
-// the old name's host keeps answering: pages move to y2 for good, while /api, the google
+// old hosts keep answering: pages move to x3 for good, while /api, the google
 // callback, media and the service worker stay served here so webhooks, the cron, in-flight
 // sign-ins and installed copies of the old app can still finish what they started
-const OLD_HOST = 'x2.apexlinks.org';
+const OLD_HOSTS = new Set(['x2.apexlinks.org', 'y2.apexlinks.org']);
 const STAYS = /^\/(api|google|media)(\/|$)|^\/service-worker\.js$/;
 
 export const handle: Handle = async ({ event, resolve }) => {
 	const { url, request } = event;
 	if (
-		url?.hostname === OLD_HOST &&
+		OLD_HOSTS.has(url?.hostname ?? '') &&
 		(request.method === 'GET' || request.method === 'HEAD') &&
 		!STAYS.test(url.pathname)
 	)
-		throw redirect(301, `https://y2.apexlinks.org${url.pathname}${url.search}`);
+		throw redirect(301, `https://x3.apexlinks.org${url.pathname}${url.search}`);
 
 	// adapter-cloudflare's platform.env is a Proxy that throws on any property access while
 	// prerendering (e.g. building the static /offline fallback) — there's no real platform then.

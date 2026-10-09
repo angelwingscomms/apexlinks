@@ -37,7 +37,7 @@
 </script>
 
 <svelte:head>
-	<title>thread — y2</title>
+	<title>thread — x3</title>
 	<meta name="description" content={data.t.p.x.slice(0, 150)} />
 </svelte:head>
 

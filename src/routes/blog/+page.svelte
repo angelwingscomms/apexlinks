@@ -4,7 +4,7 @@
 		{
 			'@context': 'https://schema.org',
 			'@type': 'Blog',
-			name: 'y2 reads',
+			name: 'x3 reads',
 			url: `${data.origin}/blog`,
 			description:
 				'Guides on omegle alternatives, meeting people online, making friends, and staying safe.'
@@ -13,15 +13,15 @@
 </script>
 
 <svelte:head>
-	<title>omegle alternatives and guides to meeting people — y2 reads</title>
+	<title>omegle alternatives and guides to meeting people — x3 reads</title>
 	<meta
 		name="description"
 		content="Honest guides on omegle alternatives, text and video chat with new people, making friends online, no-login chat apps, and staying safe while you do it."
 	/>
 	<link rel="canonical" href="{data.origin}/blog" />
 	<meta property="og:type" content="website" />
-	<meta property="og:site_name" content="y2" />
-	<meta property="og:title" content="omegle alternatives and guides to meeting people — y2 reads" />
+	<meta property="og:site_name" content="x3" />
+	<meta property="og:title" content="omegle alternatives and guides to meeting people — x3 reads" />
 	<meta
 		property="og:description"
 		content="Honest guides on omegle alternatives, text and video chat with new people, making friends online, no-login chat apps, and staying safe while you do it."
@@ -31,7 +31,7 @@
 	<meta name="twitter:card" content="summary" />
 	<meta
 		name="twitter:title"
-		content="omegle alternatives and guides to meeting people — y2 reads"
+		content="omegle alternatives and guides to meeting people — x3 reads"
 	/>
 	<meta
 		name="twitter:description"
@@ -41,14 +41,14 @@
 </svelte:head>
 
 <div class="mx-auto w-full max-w-[760px] py-10">
-	<div class="eyebrow">y2 reads</div>
+	<div class="eyebrow">x3 reads</div>
 	<h1 class="display text-[clamp(28px,5vw,44px)]">
 		omegle alternatives that don't waste your time
 	</h1>
 	<p class="mt-4 max-w-[620px] leading-[1.7] text-ink-soft">
 		Honest guides on replacing omegle, choosing between text, video, and group chat, making friends
 		online, and staying safe while you talk to someone new. No forced signup, no fluff — the same
-		rules y2 is built on.
+		rules x3 is built on.
 	</p>
 
 	<div class="mt-10 grid gap-4">
@@ -75,7 +75,7 @@
 
 	<p class="mt-10 text-[13px] text-mute">
 		Prefer talking to reading? <a href="/talk" class="text-accent underline underline-offset-2"
-			>search rooms on y2</a
+			>search rooms on x3</a
 		> right now — no account to look.
 	</p>
 </div>

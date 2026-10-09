@@ -29,7 +29,7 @@
 </script>
 
 <svelte:head>
-	<title>y2 — the board</title>
+	<title>x3 — the board</title>
 	<meta name="description" content="the board — say it to everyone, your name on it." />
 </svelte:head>
 
