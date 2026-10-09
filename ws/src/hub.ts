@@ -1,4 +1,6 @@
 import { get_secret, uuid_from, type SecretVal } from '../../src/lib/server/qdrant';
+import { fetch_tod } from './tod_store';
+import { tod_http } from '../../src/lib/tod';
 import {
 	send_push,
 	clamp_payload,
@@ -11,6 +13,10 @@ interface Env {
 	CHAT_HUB: DurableObjectNamespace;
 	SECRET: SecretVal;
 	DEV_SECRET?: SecretVal;
+	QDRANT_URL?: SecretVal;
+	QDRANT_KEY?: SecretVal;
+	DEV_QDRANT_URL?: SecretVal;
+	DEV_QDRANT_KEY?: SecretVal;
 	VAPID_PUBLIC?: SecretVal;
 	VAPID_PRIVATE?: SecretVal;
 	VAPID_SUBJECT?: SecretVal;
@@ -45,6 +51,20 @@ export class ChatHub implements DurableObject {
 
 	async fetch(request: Request): Promise<Response> {
 		const url = new URL(request.url);
+		if (url.pathname.startsWith('/tod/')) {
+			const secret = await get_secret(this.env.SECRET, this.env.DEV_SECRET);
+			if (!secret || request.headers.get('authorization') !== `Bearer ${secret}`)
+				return tod_http(403, { g: null, r: null, e: 'a' });
+			return fetch_tod(
+				this.state.storage,
+				{
+					...this.env,
+					QDRANT_URL: this.env.QDRANT_URL,
+					QDRANT_KEY: this.env.QDRANT_KEY
+				},
+				request
+			);
+		}
 		if (request.headers.get('upgrade') === 'websocket') {
 			const proto = request.headers.get('sec-websocket-protocol') ?? '';
 			const parts = proto.match(/^x2\.([^.]+)\.(\d+)\.([0-9a-f]{64})$/);

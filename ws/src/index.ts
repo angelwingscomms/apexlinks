@@ -1,6 +1,7 @@
 import { relay } from './relay';
 import { online } from './online';
 import { get_secret, type SecretVal } from '../../src/lib/server/qdrant';
+import { parse_tod_pair, TodError, tod_http } from '../../src/lib/tod';
 
 interface Env {
 	CHAT_HUB: DurableObjectNamespace;
@@ -17,6 +18,20 @@ interface Env {
 const worker: ExportedHandler<Env> = {
 	async fetch(request, env): Promise<Response> {
 		const url = new URL(request.url);
+		if (url.pathname === '/tod' || url.pathname.startsWith('/tod/')) {
+			const secret = await get_secret(env.SECRET, env.DEV_SECRET);
+			if (!secret || request.headers.get('authorization') !== `Bearer ${secret}`)
+				return tod_http(403, { g: null, r: null, e: 'a' });
+			try {
+				const players = parse_tod_pair(decodeURIComponent(url.pathname.slice(5)));
+				return await env.CHAT_HUB.get(env.CHAT_HUB.idFromName(players[0])).fetch(request);
+			} catch (cause) {
+				if (cause instanceof TodError || cause instanceof URIError)
+					return tod_http(400, { g: null, r: null, e: 'b' });
+				console.error('[TOD] owner unavailable', cause instanceof Error ? cause.name : 'unknown');
+				return tod_http(503, { g: null, r: null, e: 'u' });
+			}
+		}
 
 		if (url.pathname === '/ws') {
 			const proto = request.headers.get('sec-websocket-protocol') ?? '';

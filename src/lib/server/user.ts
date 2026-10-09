@@ -61,8 +61,8 @@ export async function save_user(
 	return id;
 }
 
-export async function get_user(env: QEnv, id: string): Promise<User | null> {
-	const p = (await retrieve_one(env, id))?.payload as unknown as User | undefined;
+export async function get_user(env: QEnv, id: string, strict = false): Promise<User | null> {
+	const p = (await retrieve_one(env, id, false, strict))?.payload as unknown as User | undefined;
 	return p?.s === 'u' ? p : null;
 }
 

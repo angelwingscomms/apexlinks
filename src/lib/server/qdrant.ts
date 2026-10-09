@@ -186,8 +186,16 @@ export async function scroll(
 	return r.points as Pt[];
 }
 
-export async function retrieve_one(env: QEnv, id: string, with_vector = false): Promise<Pt | null> {
-	const r = await (await qc(env)).retrieve(C, { ids: [id], with_vector }).catch(() => []);
+export async function retrieve_one(
+	env: QEnv,
+	id: string,
+	with_vector = false,
+	strict = false
+): Promise<Pt | null> {
+	const r = await (await qc(env)).retrieve(C, { ids: [id], with_vector }).catch((cause) => {
+		if (strict) throw cause;
+		return [];
+	});
 	return (r[0] as Pt) ?? null;
 }
 

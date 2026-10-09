@@ -2,14 +2,14 @@
 
 date: 2026-10-09. repo: `/home/ed/i/x2` (`144126/y2`).
 
-this is a normal markdown build plan. only step 1 is authorized for this turn. remaining decisions below are chosen defaults, so implementation can continue later without another interview. step 1 creates the shared game rules; the playable feature arrives after the later integration steps.
+this is a normal markdown build plan. ed requested step 1 first, then step 2. both are complete; steps 3–11 remain pending. remaining decisions below are chosen defaults, so implementation can continue later without another interview. the playable feature arrives after the later integration steps.
 
 ## progress and boundaries
 
 | step | deliverable                                                     | status   |
 | ---- | --------------------------------------------------------------- | -------- |
 | 1    | shared types, rules, and pure state transitions                 | complete |
-| 2    | one durable game owner per pair and authenticated lifecycle api | pending  |
+| 2    | one durable game owner per pair and authenticated lifecycle api | complete |
 | 3    | fixed prompt bank and persistent random decks                   | pending  |
 | 4    | answer submission, private rejection, and peer review           | pending  |
 | 5    | durable chat history and edit/delete consistency                | pending  |
@@ -20,7 +20,7 @@ this is a normal markdown build plan. only step 1 is authorized for this turn. r
 | 10   | private notifications and conversation notices                  | pending  |
 | 11   | complete integration review and release                         | pending  |
 
-step 1 changes only `src/lib/tod.ts` and this document. it introduces no live routes, durable object bindings, migrations, prompt content, dependencies, or model downloads. all later paths are proposed implementation locations; inspect their current owners before executing a later step.
+step 1 created `src/lib/tod.ts` and this document. step 2 adds the lifecycle api and storage in the existing hub, with no binding change, migration, dependency, prompt content, or model download. steps 3–11 are proposed implementation locations; inspect their current owners before executing a later step.
 
 ## 1. agreed product rules
 
@@ -218,12 +218,12 @@ these rows name first/second turn order, not sorted participant index. either pa
 1. add an authenticated internal `/tod/<pair>` dispatch in the ws worker, resolve the smaller participant id, and forward to that participant's existing hub. reject missing bearer credentials and unrecognized methods/actions.
 2. parse external request json explicitly. never spread browser-provided objects into a domain command. derive the actor from the signed session, validate the peer and pair, and check existing restrictions before calling the worker.
 3. require both adult confirmations at the appropriate transition. reject known under-18 profiles without returning their age to the peer. retain only confirmation time/game/policy version needed for the game; do not request identity documents.
-4. use storage keys for the pair's current game, separate decks, completed turns, command receipts, and archive/delivery outbox. define single-letter storage payload keys next to their types.
+4. use storage keys for the pair's current game, finished games, and command receipts. reserve separate key spaces for decks, completed turns, and archive/delivery outbox; write those records in their implementation steps. define single-letter storage payload keys next to their types.
 5. implement read/invite/accept/decline/withdraw/end. reads return a snapshot or genuine absence; storage/service failures throw and surface as `503`, never an empty state.
 6. transactionally inspect existing pair state before creating an invitation. simultaneous requests cannot overwrite it. preserve a completed game's history before replacing the current pointer with a rematch.
 7. choose starter with server `crypto.getRandomValues`, never the browser, once during the committed acceptance. an identical acceptance retry returns the original starter and scores.
-8. include an opaque request id `j` on every mutation. store actor, normalized request fingerprint, and committed outcome atomically. an identical retry returns its receipt; the same id with different content fails with conflict.
-9. bound receipts without losing recent retry guarantees: keep receipts for the current game through its lifetime and the previous game through a 9-day retry window. compact older receipts while preserving canonical history. expired retries still fail by game id/revision and never apply to a new game.
+8. include an opaque request id `j` on every mutation. store actor, normalized request fingerprint, and committed game id/revision atomically. an identical retry returns its original receipt alongside the current snapshot; the same committed id with different content fails with conflict. receipts do not keep another copy of prompt/review text.
+9. bound receipts without losing recent retry guarantees: keep receipts for the current game through its lifetime and the previous game through a 9-day retry window. compact older receipts while preserving canonical history. expired accept/decline/withdraw/end retries fail by game id/revision. inviting an already pending or active pair returns the existing game without changing it or accepting on either person's behalf.
 10. map authentication to `401`, outsider to `403`, input/eligibility to `400`, stale/invalid phase to `409`, unavailable storage to `503`. on conflict return the current authorized snapshot so the client can reconcile.
 
 **completion:** both participants and their devices read the same durable lifecycle state; no points can be assigned twice by duplicated acceptance. future core transitions call the existing reducer, rather than implementing new rules in routes.
@@ -432,4 +432,69 @@ completed checks:
 - whole-app svelte-check after implementation: **54 errors and 64 warnings in 33 files**, unchanged; no diagnostic in `src/lib/tod.ts`.
 - rule review traced both starter indexes, the final chance to tie, immediate loss, neutral endings, actor/revision guards, and clearing pending review text. no unit or integration tests were added or run.
 
-step 1 is complete. steps 2–11 remain pending. the module is not yet imported by the live app, so there is no playable game ui or deployed game api in this step.
+at completion of step 1, the module had no live application import or playable ui. step 2 below adds its authenticated lifecycle transport; the playable ui still belongs to later steps.
+
+## 8. step 2 implementation and verification record
+
+### api and authorization
+
+`GET /api/tod/<peer-uuid>` reads the pair's current snapshot. `POST` accepts only the lifecycle actions below. `<peer-uuid>` is a stable user id, not a username; the username route is step 8. the actor is supplied exclusively by the verified session, and both user ids are normalized and sorted before forwarding. a self-pair or malformed uuid fails with `400`.
+
+the main worker sends bearer-authenticated `/tod/<sorted-pair>` requests to the ws worker with the session actor in `x-tod-user`. the ws worker and hub both check that bearer, the hub checks membership, and the smaller uid's existing `ChatHub` owns the pair. no browser can choose an arbitrary actor, score, starter, or prompt in the request body. writes enforce the existing send rate limiter, same-origin json requests, current session version, and existing app-lock hooks.
+
+| action                           | body after reading current state                                                                        |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| first invitation                 | `{ "k": "i", "j": "<request-uuid>", "i": null, "v": 0, "a": true }`                                     |
+| invitation after a finished game | `{ "k": "i", "j": "<request-uuid>", "i": "<finished-game-uuid>", "v": <finished-revision>, "a": true }` |
+| accept                           | `{ "k": "j", "j": "<request-uuid>", "i": "<game-uuid>", "v": <revision>, "a": true }`                   |
+| decline                          | `{ "k": "d", "j": "<request-uuid>", "i": "<game-uuid>", "v": <revision> }`                              |
+| withdraw                         | `{ "k": "w", "j": "<request-uuid>", "i": "<game-uuid>", "v": <revision> }`                              |
+| end                              | `{ "k": "e", "j": "<request-uuid>", "i": "<game-uuid>", "v": <revision> }`                              |
+
+`a: true` confirms 18+ and the mixed-content disclosure version 1. each new invitation/acceptance reads both profiles with strict failure handling; known under-18 or malformed age values are refused without returning an age. a missing actor is `401`, a missing peer is `404`, and failed profile reads are `503`. missing age is allowed with the explicit confirmation. current-game reads and decline/withdraw/end do not depend on profile storage availability. reads follow the existing signed-session policy; writes additionally check revocation through the hub.
+
+every handled response has `cache-control: private, no-store` and `{ g, r, e }`: `g` is the current authorized game or null, `r` is the successful committed `{ i, v }` acknowledgement or null, and `e` is the failure code or null. only a successful read of a genuinely missing record returns `200` with all three fields null. an older, malformed, failed, or mismatched worker response becomes `503`, so an unavailable dependency cannot erase a known game in the client. the existing service worker already bypasses `/api/` requests.
+
+| status | failure codes                                                                                         |
+| ------ | ----------------------------------------------------------------------------------------------------- |
+| 400    | `b`: invalid input, `e`: adult eligibility                                                            |
+| 401    | `a`: missing or revoked authentication                                                                |
+| 403    | `d`: denied actor or origin                                                                           |
+| 404    | `n`: missing peer                                                                                     |
+| 405    | `m`: unsupported internal method                                                                      |
+| 409    | `c`: committed request id reused with different content, `s`: stale game/revision, `p`: invalid phase |
+| 429    | `l`: existing rate limit                                                                              |
+| 503    | `u`: unavailable storage, service, or invalid upstream reply                                          |
+
+game conflicts return the current authorized snapshot. internal bearer failures become unavailable at the public bridge instead of asking the player to sign in again. errors logged by the new game code contain the error class only, with no profile ages, raw requests, prompts, answers, or credentials.
+
+### storage, races, and retries
+
+all keys are prefixed `tod:<smaller-uid>|<larger-uid>:` inside the owning hub:
+
+| suffix                 | record                                                                                                   |
+| ---------------------- | -------------------------------------------------------------------------------------------------------- |
+| `c`                    | current game, confirmation timestamps, disclosure version, creation/change time, previous receipt window |
+| `r:<request-uuid>`     | actor, sha-256 fingerprint of the normalized request, affected game/revision, commit time                |
+| `g:<game-uuid>`        | finished game metadata, preserved on finish and before a rematch                                         |
+| `d:<kind>`             | reserved for step 3's pair-level decks                                                                   |
+| `t:<game-uuid>:<turn>` | reserved for completed turns in steps 4–5                                                                |
+| `o:<event-id>`         | reserved for retryable archive/delivery work in steps 5–6                                                |
+
+future key spaces have no placeholder records. stored games and receipts are validated before use; malformed data returns unavailable rather than being silently reset.
+
+profile reads and request hashing happen outside the transaction. the transaction re-reads the current game and receipt, then commits the snapshot, receipt, age-confirmation metadata, and any finished-game record together. parallel first invitations return one game; a second invitation never serves as acceptance. acceptance uses server cryptographic randomness and initializes 9/9 through the existing reducer. duplicate acceptance cannot choose a new starter or initialize points again. stale acceptance versus decline/withdraw and stale ending versus a newer revision return conflict with the winning snapshot.
+
+a successful retry of the same `j` and normalized body returns the original `{ i, v }` receipt with the latest `g`; its snapshot can be newer or belong to the rematch. the client must reconcile `g` rather than repaint a historical receipt. no failed request is stored as a successful receipt. changed content or actor on a retained committed request id returns `409`.
+
+receipts remain for the current game's lifetime and the immediately previous game for 9 days after replacement. older receipts are compacted in pages on rematch or the next successful write after expiry. previous-game history remains intact, and any uncollected expired receipt is ignored. a game does not expire, reset, or forfeit while offline. no history rows, prompt draws, answer commands, notifications, realtime events, model assets, or game ui are added by step 2.
+
+completed checks:
+
+- strict standalone types for `src/lib/tod.ts` and the `ws/src/tod_store.ts` dependency graph: passed.
+- eslint for all changed code outside `ws/src/hub.ts`: passed; the hub has the same three pre-existing `no-empty` errors as `HEAD`, verified through eslint's stdin mode.
+- whole-app svelte-check: **54 errors and 64 warnings in 33 files**, unchanged, with no diagnostic in the new game code.
+- ws typecheck: **34 existing errors**, down from 35 because the strict session response parsing also fixes one existing unknown-json diagnostic; no new game diagnostic.
+- `pnpm run build`: passed with svelte warnings in existing ui files; the lifecycle endpoint is included in the production server output.
+- scoped prettier check and git whitespace review: passed.
+- no unit or integration tests were added or run. runtime integration and browser review remain in the later playable-feature steps.
