@@ -46,7 +46,14 @@ export function upload(
 	return { promise, abort: () => xhr.abort() };
 }
 
-export const media_src = (key: string): string => `/media/${key}`;
+export const media_src = (key: string, via?: { u?: string; g?: string }): string => {
+	const q = via?.g
+		? `g=${encodeURIComponent(via.g)}`
+		: via?.u
+			? `u=${encodeURIComponent(via.u)}`
+			: '';
+	return q ? `/media/${key}?${q}` : `/media/${key}`;
+};
 
 /** first image on a paste/drop event, if any */
 export function image_from_event(e: ClipboardEvent | DragEvent): File | null {

@@ -1,4 +1,4 @@
-import { decode_session } from '$lib/server/session';
+import { decode_session, decode_device_id, sign_device_id } from '$lib/server/session';
 import {
 	clear_unlock,
 	decode_unlock,
@@ -9,6 +9,8 @@ import {
 } from '$lib/server/pin';
 import { error, redirect, type Handle } from '@sveltejs/kit';
 import { env } from '$env/dynamic/private';
+import { ChatHubError } from '$lib/server/hub_client';
+import { load_session_state } from '$lib/server/session_state';
 
 function devFetcher(): Fetcher {
 	return {
@@ -24,6 +26,20 @@ function devFetcher(): Fetcher {
 // sign-ins and installed copies of the old app can still finish what they started
 const OLD_HOSTS = new Set(['x2.apexlinks.org', 'y2.apexlinks.org']);
 const STAYS = /^\/(api|google|media)(\/|$)|^\/service-worker\.js$/;
+const MUTATING = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
+const NO_ORIGIN = /^\/api\/(webhooks\/|cron\/)/;
+
+function same_origin(request: Request, origin: string): boolean {
+	const o = request.headers.get('origin');
+	if (o) return o === origin;
+	const r = request.headers.get('referer');
+	if (!r) return false;
+	try {
+		return new URL(r).origin === origin;
+	} catch {
+		return false;
+	}
+}
 
 export const handle: Handle = async ({ event, resolve }) => {
 	const { url, request } = event;
@@ -33,6 +49,14 @@ export const handle: Handle = async ({ event, resolve }) => {
 		!STAYS.test(url.pathname)
 	)
 		throw redirect(301, `https://x3.apexlinks.org${url.pathname}${url.search}`);
+
+	if (
+		MUTATING.has(request?.method ?? 'GET') &&
+		url.pathname.startsWith('/api/') &&
+		!NO_ORIGIN.test(url.pathname) &&
+		!same_origin(request, url.origin)
+	)
+		throw error(403, 'bad_origin');
 
 	// adapter-cloudflare's platform.env is a Proxy that throws on any property access while
 	// prerendering (e.g. building the static /offline fallback) — there's no real platform then.
@@ -44,14 +68,16 @@ export const handle: Handle = async ({ event, resolve }) => {
 	}
 	event.locals.x2_ws = x2_ws ?? devFetcher();
 
-	let device_id = event.cookies.get('device_id');
+	const raw_device = event.cookies.get('device_id');
+	let device_id = await decode_device_id(env.SECRET, raw_device);
 	if (!device_id) {
 		device_id = crypto.randomUUID();
-		event.cookies.set('device_id', device_id, {
+		event.cookies.set('device_id', await sign_device_id(env.SECRET, device_id), {
 			path: '/',
 			httpOnly: true,
 			maxAge: 60 * 60 * 24 * 400,
-			sameSite: 'lax'
+			sameSite: 'lax',
+			secure: true
 		});
 	}
 	event.locals.device_id = device_id;
@@ -62,18 +88,27 @@ export const handle: Handle = async ({ event, resolve }) => {
 	if (session_id) {
 		const s = await decode_session(env.SECRET, session_id);
 		if (s) {
-			event.locals.user = s.user;
-			event.locals.session_v = s.v;
-			pin_v = s.pin;
+			try {
+				const rec = await load_session_state(env, event.locals.x2_ws, s.user.id);
+				if (s.v < rec.sv) {
+					event.cookies.delete('session', { path: '/' });
+					event.cookies.delete('pin', { path: '/' });
+				} else {
+					event.locals.user = s.user;
+					event.locals.session_v = s.v;
+					pin_v = rec.pv > 0 ? rec.pv : s.pin;
+				}
+			} catch (e) {
+				if (!(e instanceof ChatHubError)) throw e;
+				throw error(503, 'hub_unavailable');
+			}
 		} else {
 			event.cookies.delete('session', { path: '/' });
 		}
 	}
 
-	// The app lock. The pin version rides inside the HMAC-signed session cookie, so a browser
-	// that holds a session cannot lie about whether that account is locked, and the check
-	// costs no round trip. Unlocking mints a second signed cookie tied to that same version —
-	// changing or clearing the pin bumps the version and every outstanding unlock dies.
+	// The app lock. The live pin version comes from the hub (cached per isolate) so a
+	// pre-pin session cannot stay unlocked after a later device sets one.
 	event.locals.pin_on = pin_v > 0;
 	event.locals.pin_v = pin_v;
 	event.locals.pin_locked = false;

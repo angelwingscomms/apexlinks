@@ -1,7 +1,8 @@
 import { error, type Cookies } from '@sveltejs/kit';
 import { get_user, patch_user, can_lock, type User } from './user';
-import { hub_sv_get, hub_sv_set } from './hub_client';
-import { encode_session } from './session';
+import { ChatHubError, hub_auth_apply } from './hub_client';
+import { encode_session, set_session } from './session';
+import { drop_session_state } from './session_state';
 import { encode_unlock, hash_pin, set_unlock, clear_unlock } from './pin';
 import type { QEnv } from './qdrant';
 
@@ -24,13 +25,18 @@ async function apply_pin(
 	const u = await get_user(env, actor.id);
 	if (!u) throw error(404, 'no_account');
 	const pv = (u.pv ?? 0) + 1;
-	await patch_user(env, actor.id, { pn: hash, pv, pf: 0, pl: 0 });
+	let sv: number;
+	try {
+		sv = await hub_auth_apply(env, ws, actor.id, hash ? pv : 0);
+	} catch (e) {
+		if (e instanceof ChatHubError) throw error(503, 'hub_unavailable');
+		throw e;
+	}
+	await patch_user(env, actor.id, { pn: hash, pv, pf: 0, pl: 0, px: 0 });
+	drop_session_state(actor.id);
 
-	const sv = (await hub_sv_get(env, ws, actor.id)) + 1;
-	await hub_sv_set(env, ws, actor.id, sv);
-
-	cookies.set(
-		'session',
+	set_session(
+		cookies,
 		await encode_session(env.SECRET, {
 			id: actor.id,
 			username: u.u ?? actor.username,
@@ -38,8 +44,7 @@ async function apply_pin(
 			email: u.m ?? actor.email,
 			v: sv,
 			pin: hash ? pv : 0
-		}),
-		{ path: '/', httpOnly: true, maxAge: 604800, sameSite: 'lax' }
+		})
 	);
 
 	// the browser making the change stays unlocked — being thrown at the lock screen the

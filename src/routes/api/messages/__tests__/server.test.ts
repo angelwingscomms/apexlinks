@@ -6,6 +6,7 @@ const { getMessagesMock, getGroupMessagesMock } = vi.hoisted(() => ({
 }));
 
 vi.mock('$env/dynamic/private', () => ({ env: {} }));
+vi.mock('$lib/server/hub_client', () => ({ assert_session_current: vi.fn() }));
 vi.mock('$lib/server/chat', () => ({
 	get_messages: getMessagesMock,
 	get_group_messages: getGroupMessagesMock

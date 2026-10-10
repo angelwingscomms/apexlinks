@@ -33,6 +33,10 @@ vi.mock('$lib/server/scheduled', () => ({
 }));
 vi.mock('$lib/server/rl', () => ({ guard: guardMock }));
 vi.mock('$lib/server/device', () => ({ ensure_device_session: ensureDeviceSessionMock }));
+vi.mock('$lib/server/hub_client', async () => {
+	const actual = await vi.importActual<typeof import('$lib/server/hub_client')>('$lib/server/hub_client');
+	return { ...actual, assert_session_current: vi.fn() };
+});
 
 import { POST } from '../+server';
 
@@ -40,8 +44,10 @@ let bg_tasks: Promise<unknown>[] = [];
 let call_bodies: Record<string, unknown>[] = [];
 function ws(response: unknown = { delivered: true }) {
 	return {
-		fetch: vi.fn(async (_url: string, init: { body: string }) => {
-			call_bodies.push(JSON.parse(init.body));
+		fetch: vi.fn(async (url: string, init: { body: string }) => {
+			const body = JSON.parse(init.body);
+			if (String(url).includes('/relay')) call_bodies.unshift(body);
+			else call_bodies.push(body);
 			return new Response(JSON.stringify(response), { status: 200 });
 		})
 	};
@@ -465,9 +471,12 @@ describe('POST /api/send — sender self-index hub_conv', () => {
 	it('a rejected hub_conv does not fail the send response (best-effort contract)', async () => {
 		const fetcher = ws();
 		const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
-		(fetcher.fetch as ReturnType<typeof vi.fn>)
-			.mockResolvedValueOnce(new Response(JSON.stringify({ delivered: true }), { status: 200 }))
-			.mockRejectedValueOnce(new Error('hub down'));
+		const orig = fetcher.fetch as ReturnType<typeof vi.fn>;
+		orig.mockImplementation(async (url: string, init: { body: string }) => {
+			if (String(url).includes('/hub/')) throw new Error('hub down');
+			call_bodies.unshift(JSON.parse(init.body));
+			return new Response(JSON.stringify({ delivered: true }), { status: 200 });
+		});
 		const res = await POST(event({ to: 'bob', text: 'hi' }, 'ada', fetcher));
 		expect(res.status).toBe(200);
 		await settle();

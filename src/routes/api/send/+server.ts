@@ -15,6 +15,8 @@ import { guard } from '$lib/server/rl';
 import { hub_conv } from '$lib/server/hub_client';
 import { ensure_device_session } from '$lib/server/device';
 import { remote_ok } from '$lib/stickers';
+import { assert_session_current } from '$lib/server/hub_client';
+import { ws_headers } from '$lib/server/ws_auth';
 
 // Best-effort: the message is already durably stored by the time this runs. The recipient's
 // own ChatHub Durable Object decides delivery, unread count and push from here — see
@@ -23,7 +25,7 @@ async function relay(payload: Record<string, unknown>, ws: Fetcher): Promise<voi
 	try {
 		await ws.fetch('https://x2-ws/relay', {
 			method: 'POST',
-			headers: { 'content-type': 'application/json' },
+			headers: await ws_headers(env),
 			body: JSON.stringify(payload)
 		});
 	} catch (e) {
@@ -42,6 +44,8 @@ export const POST: RequestHandler = async ({
 	const me =
 		locals.user ?? (await ensure_device_session(env, platform, locals, cookies, getClientAddress));
 	if (!me) throw error(401, 'auth');
+	if (locals.user)
+		await assert_session_current(env, locals.x2_ws, locals.user, locals.session_v ?? 0);
 	await guard(platform, 'RL_SEND', me.id);
 	const b = (await request.json().catch(() => null)) as {
 		to?: string;

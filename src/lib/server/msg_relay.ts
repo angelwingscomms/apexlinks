@@ -1,6 +1,7 @@
 import type { Message } from '../types';
 import { get_group } from './group';
 import type { QEnv } from './qdrant';
+import { ws_relay } from './ws_auth';
 
 /**
  * Fans one message event out to everyone in the thread. Reactions, deletes and view-once
@@ -13,16 +14,13 @@ export async function audience(env: QEnv, m: Message, except?: string): Promise<
 }
 
 export async function relay_to(
+	env: QEnv,
 	ws: Fetcher,
 	targets: string[],
 	payload: Record<string, unknown>
 ): Promise<void> {
 	if (!targets.length) return;
-	await ws
-		.fetch('https://x2-ws/relay', {
-			method: 'POST',
-			headers: { 'content-type': 'application/json' },
-			body: JSON.stringify({ ...payload, members: targets })
-		})
-		.catch((e) => console.error('[RELAY] message event failed', e));
+	await ws_relay(env, ws, { ...payload, members: targets }).catch((e) =>
+		console.error('[RELAY] message event failed', e)
+	);
 }

@@ -25,7 +25,10 @@ export function remote_ok(id: string): boolean {
 
 export function sticker_src(id: string): string | undefined {
 	if (id.startsWith('https://')) return remote_ok(id) ? id : undefined;
-	if (id.startsWith(CUSTOM)) return `/media/${id.slice(CUSTOM.length)}`;
+	if (id.startsWith(CUSTOM)) {
+		const key = id.slice(CUSTOM.length);
+		return `/media/${key}`;
+	}
 	const s = STICKERS.find((x) => x.id === id);
 	return s ? `/stickers/${s.file}` : undefined;
 }

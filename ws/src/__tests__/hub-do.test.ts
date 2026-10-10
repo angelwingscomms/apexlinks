@@ -170,16 +170,11 @@ describe('ChatHub.fetch', () => {
 			}
 		);
 		const bound_env = { ...env, SECRET: { get: async () => SECRET } };
-		const k = await crypto.subtle.importKey(
-			'raw',
-			new TextEncoder().encode(SECRET).slice(0, 32),
-			{ name: 'HMAC', hash: 'SHA-256' },
-			false,
-			['sign']
-		);
+		const { derive_key, hex } = await import('../../../src/lib/server/crypto');
+		const k = await derive_key(SECRET, 'ws');
 		const exp = Date.now() + 60_000;
 		const sig = await crypto.subtle.sign('HMAC', k, new TextEncoder().encode(`uid-1.${exp}`));
-		const t = [...new Uint8Array(sig)].map((b) => b.toString(16).padStart(2, '0')).join('');
+		const t = hex(sig);
 		const proto = `x2.uid-1.${exp}.${t}`;
 		// eslint-disable-next-line @typescript-eslint/no-explicit-any
 		const hub = new ChatHub(state as any, bound_env as any);

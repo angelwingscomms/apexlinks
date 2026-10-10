@@ -71,11 +71,11 @@
 			phase = 'idle';
 			return;
 		}
-		const j = (await r.json()) as { uid: string; match: string };
+		const j = (await r.json()) as { uid: string; match: string; t: string; exp: number };
 		me = j.uid;
 		if (!data.user) invalidateAll();
 		signals();
-		lobby = new WebSocket(j.match);
+		lobby = new WebSocket(j.match, [`x2.${j.uid}.${j.exp}.${j.t}`]);
 		lobby.onmessage = (ev) => {
 			const m = JSON.parse(ev.data) as {
 				type: string;

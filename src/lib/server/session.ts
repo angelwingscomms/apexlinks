@@ -1,11 +1,42 @@
 import { get_secret, b64u, unb64u, type SecretVal } from './qdrant';
+import { derive_key, hex, ct_eq } from './crypto';
+import type { Cookies } from '@sveltejs/kit';
 
-export async function get_key(secret: string): Promise<CryptoKey> {
-	const raw = new TextEncoder().encode(secret).slice(0, 32);
-	return crypto.subtle.importKey('raw', raw, { name: 'HMAC', hash: 'SHA-256' }, false, [
-		'sign',
-		'verify'
-	]);
+export async function get_key(secret: string, purpose = 'session'): Promise<CryptoKey> {
+	return derive_key(secret, purpose);
+}
+
+export const SESSION_COOKIE = {
+	path: '/',
+	httpOnly: true,
+	maxAge: 604800,
+	sameSite: 'lax' as const,
+	secure: true
+};
+
+export async function sign_device_id(secret: SecretVal, id: string): Promise<string> {
+	const k = await get_key(await get_secret(secret), 'device');
+	const sig = await crypto.subtle.sign('HMAC', k, new TextEncoder().encode(id));
+	return `${id}.${hex(sig)}`;
+}
+
+export async function decode_device_id(
+	secret: SecretVal,
+	c: string | undefined | null
+): Promise<string | null> {
+	if (!c) return null;
+	const i = c.indexOf('.');
+	if (i <= 0) return null;
+	const id = c.slice(0, i);
+	const sig = c.slice(i + 1);
+	if (!/^[0-9a-f-]{36}$/i.test(id) || !/^[0-9a-f]{64}$/.test(sig)) return null;
+	const k = await get_key(await get_secret(secret), 'device');
+	const want = hex(await crypto.subtle.sign('HMAC', k, new TextEncoder().encode(id)));
+	return ct_eq(want, sig) ? id : null;
+}
+
+export function set_session(cookies: Cookies, token: string): void {
+	cookies.set('session', token, SESSION_COOKIE);
 }
 
 export type SessionUser = {

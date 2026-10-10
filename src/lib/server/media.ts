@@ -47,19 +47,11 @@ export function owns_key(uid: string, key: string): boolean {
 }
 
 export async function sign_key(secret: string, key: string, exp: number): Promise<string> {
+	const { derive_key, hex } = await import('./crypto');
 	const raw = new TextEncoder().encode(`${key}.${exp}`);
-	const k = await crypto.subtle.importKey(
-		'raw',
-		new TextEncoder().encode(secret).slice(0, 32),
-		{ name: 'HMAC', hash: 'SHA-256' },
-		false,
-		['sign']
-	);
+	const k = await derive_key(secret, 'media');
 	const sig = await crypto.subtle.sign('HMAC', k, raw);
-	return [...new Uint8Array(sig)]
-		.map((b) => b.toString(16).padStart(2, '0'))
-		.join('')
-		.slice(0, 32);
+	return hex(sig).slice(0, 32);
 }
 
 export function signed_media_url(key: string, exp: number, sig: string): string {

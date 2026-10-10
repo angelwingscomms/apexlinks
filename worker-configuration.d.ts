@@ -33,6 +33,7 @@ interface MediaBucket {
 
 interface Env {
 	MEDIA: MediaBucket;
+	SNAPSHOTS?: MediaBucket;
 	QDRANT_URL: string | SecretVal;
 	QDRANT_KEY: string | SecretVal;
 	VOXELL_KEY?: string | SecretVal;
@@ -51,4 +52,5 @@ interface Env {
 	RL_UPLOAD?: RateLimit;
 	RL_SEARCH?: RateLimit;
 	RL_AI?: RateLimit;
+	RL_AUTH?: RateLimit;
 }

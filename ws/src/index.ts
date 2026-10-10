@@ -53,6 +53,9 @@ const worker: ExportedHandler<Env> = {
 		}
 
 		if (url.pathname === '/relay') {
+			const secret = await get_secret(env.SECRET, env.DEV_SECRET);
+			const auth = request.headers.get('authorization');
+			if (!secret || auth !== `Bearer ${secret}`) return new Response('denied', { status: 403 });
 			const body = await request.json().catch(() => null);
 			const result = await relay(body, env.CHAT_HUB);
 			if (!result) return new Response('no target', { status: 400 });
@@ -70,7 +73,7 @@ const worker: ExportedHandler<Env> = {
 		}
 
 		const hub = url.pathname.match(
-			/^\/hub\/([^/]+)\/(unread|read|mute|unmute|mutes|sub|unsub|convs|conv|sv)$/
+			/^\/hub\/([^/]+)\/(unread|read|mute|unmute|mutes|sub|unsub|convs|conv|sv|auth)$/
 		);
 		if (hub) {
 			const secret = await get_secret(env.SECRET, env.DEV_SECRET);
@@ -91,6 +94,9 @@ const worker: ExportedHandler<Env> = {
 
 		const credits = url.pathname.match(/^\/credits\/([^/]+)\/(balance|deduct|credit)$/);
 		if (credits) {
+			const secret = await get_secret(env.SECRET, env.DEV_SECRET);
+			const auth = request.headers.get('authorization');
+			if (!secret || auth !== `Bearer ${secret}`) return new Response('denied', { status: 403 });
 			const [, uid, action] = credits;
 			const id = env.CREDIT_ACCOUNT.idFromName(uid);
 			const stub = env.CREDIT_ACCOUNT.get(id);

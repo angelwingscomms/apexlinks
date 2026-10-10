@@ -94,9 +94,14 @@
 	<LockKeyhole size={20} class="text-mute" />
 	<h1 class="display mt-4 text-[22px]">locked</h1>
 
+	{#if data.pending}
+		<p class="mt-3 text-center text-[13px] leading-[1.6] text-ink-soft">
+			pin reset is waiting. enter the pin to cancel, or come back in 24 hours.
+		</p>
+	{/if}
 	{#if forgot}
 		<p class="mt-3 text-center text-[13px] leading-[1.6] text-ink-soft">
-			sign in again and the pin comes off.
+			sign in again and the pin comes off after a day. the password path is instant.
 		</p>
 		{#if data.has_google}
 			<a class="btn btn-amber mt-5 w-full" href="/google?reset=pin">continue with google</a>

@@ -1,8 +1,9 @@
 import type { Cookies } from '@sveltejs/kit';
 import { get_user } from './user';
-import { hub_sv_get } from './hub_client';
-import { encode_session } from './session';
+import { ChatHubError, hub_sv_get } from './hub_client';
+import { encode_session, set_session } from './session';
 import type { QEnv } from './qdrant';
+import { error } from '@sveltejs/kit';
 
 /**
  * The one way to hand out a session cookie after a credential check. Two things have to be
@@ -21,14 +22,21 @@ export async function sign_in(
 	fallback: { username: string; picture?: string; email?: string }
 ): Promise<void> {
 	const u = await get_user(env, id);
+	let v: number;
+	try {
+		v = await hub_sv_get(env, ws, id, true);
+	} catch (e) {
+		if (e instanceof ChatHubError) throw error(503, 'hub_unavailable');
+		throw e;
+	}
 	const session = await encode_session(env.SECRET, {
 		id,
 		username: u?.u ?? fallback.username,
 		picture: u?.p ?? fallback.picture,
 		email: u?.m ?? fallback.email,
-		v: await hub_sv_get(env, ws, id),
+		v,
 		pin: u?.pn ? (u.pv ?? 0) : 0,
 		is_device: false
 	});
-	cookies.set('session', session, { path: '/', httpOnly: true, maxAge: 604800, sameSite: 'lax' });
+	set_session(cookies, session);
 }

@@ -91,7 +91,10 @@ export const range = (key: string, gte?: number, lte?: number): Cond => ({
 });
 export const f = (...conds: Cond[]) => ({ must: conds });
 // AND every `musts`, but require at least one of `any_of` too (Qdrant's must+should combo)
-export const f_or = (musts: Cond[], any_of: Cond[]) => ({ must: musts, should: any_of });
+export const f_or = (musts: Cond[], any_of: Cond[]) => ({
+	must: musts,
+	min_should: { conditions: any_of, min_count: 1 }
+});
 // AND every `musts` while excluding any `nots` (Qdrant's must+must_not combo)
 export const f_not = (musts: Cond[], nots: Cond[]) => ({ must: musts, must_not: nots });
 
@@ -125,6 +128,7 @@ const KEYWORD_KEYS = [
 	'm',
 	'gl',
 	'pr',
+	'px',
 	'pt',
 	'rt',
 	'x',

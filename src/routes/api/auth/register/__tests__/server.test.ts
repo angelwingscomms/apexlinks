@@ -42,7 +42,9 @@ function event(body: unknown, cookie_ref?: string) {
 	return {
 		request: { json: async () => body },
 		locals: {},
-		cookies
+		cookies,
+		platform: undefined,
+		getClientAddress: () => '1.1.1.1'
 	} as unknown as Parameters<typeof POST>[0];
 }
 
@@ -50,6 +52,7 @@ beforeEach(() => {
 	vi.clearAllMocks();
 	uuidFromMock.mockResolvedValue('new-uid');
 	getUserMock.mockResolvedValue(null);
+	findUserByEmailMock.mockResolvedValue(null);
 	createPwUserMock.mockResolvedValue('new-uid');
 	attributeReferralMock.mockResolvedValue({ ok: true, inviter: 'bob' });
 	ensurePartnerCodeMock.mockResolvedValue('abc123');
@@ -69,11 +72,13 @@ describe('POST /api/auth/register', () => {
 		expect(attributeReferralMock).toHaveBeenCalledWith(expect.anything(), 'new-uid', 'fromcookie');
 	});
 
-	it('does not re-attribute an existing account on re-register', async () => {
+	it('409s when the email already has an account, without overwriting it', async () => {
 		getUserMock.mockResolvedValue({ s: 'u', u: 'ada', d: 1 });
-		await POST(event({ e: 'a@x.com', p: 'hunter2', c: 'CODE1' }));
+		await expect(POST(event({ e: 'a@x.com', p: 'hunter2', c: 'CODE1' }))).rejects.toMatchObject({
+			status: 409
+		});
+		expect(createPwUserMock).not.toHaveBeenCalled();
 		expect(attributeReferralMock).not.toHaveBeenCalled();
-		expect(ensurePartnerCodeMock).toHaveBeenCalled();
 	});
 
 	it('still assigns a partner code when no referral code is present', async () => {

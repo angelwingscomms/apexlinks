@@ -23,8 +23,22 @@ export function valid_pin(p: unknown): p is string {
 // The pin is peppered with the server secret first: without SECRET — which never leaves the
 // Secrets Store — the stored value cannot be attacked offline at all. The uid goes in so the
 // same pin on two accounts never produces the same peppered input.
-async function peppered(secret: string, uid: string, pin: string): Promise<string> {
-	const k = await get_key(secret);
+async function peppered(
+	secret: string,
+	uid: string,
+	pin: string,
+	purpose = 'pin'
+): Promise<string> {
+	const k = await get_key(secret, purpose);
+	const sig = await crypto.subtle.sign('HMAC', k, new TextEncoder().encode(`pin:${uid}:${pin}`));
+	return b64u(sig);
+}
+
+async function peppered_legacy(secret: string, uid: string, pin: string): Promise<string> {
+	const raw = new TextEncoder().encode(secret).slice(0, 32);
+	const k = await crypto.subtle.importKey('raw', raw, { name: 'HMAC', hash: 'SHA-256' }, false, [
+		'sign'
+	]);
 	const sig = await crypto.subtle.sign('HMAC', k, new TextEncoder().encode(`pin:${uid}:${pin}`));
 	return b64u(sig);
 }
@@ -40,7 +54,9 @@ export async function verify_pin(
 	stored: string | undefined
 ): Promise<boolean> {
 	if (!stored) return false;
-	return verify_pw(await peppered(await get_secret(secret), uid, pin), stored);
+	const s = await get_secret(secret);
+	if (await verify_pw(await peppered(s, uid, pin), stored)) return true;
+	return verify_pw(await peppered_legacy(s, uid, pin), stored);
 }
 
 // Escalating wait after a miss. Kept on the user record rather than in memory so it survives
@@ -63,7 +79,7 @@ export async function encode_unlock(
 	now = Date.now()
 ): Promise<string> {
 	const raw = b64u(new TextEncoder().encode(JSON.stringify({ u: uid, v, e: now + IDLE_MS })));
-	const k = await get_key(await get_secret(secret));
+	const k = await get_key(await get_secret(secret), 'unlock');
 	const sig = await crypto.subtle.sign('HMAC', k, new TextEncoder().encode(raw));
 	return raw + '.' + b64u(sig);
 }
@@ -77,7 +93,7 @@ export async function decode_unlock(
 	const [raw, sig] = token.split('.');
 	if (!raw || !sig) return null;
 	try {
-		const k = await get_key(await get_secret(secret));
+		const k = await get_key(await get_secret(secret), 'unlock');
 		const valid = await crypto.subtle.verify(
 			'HMAC',
 			k,
@@ -101,7 +117,7 @@ export function unlocks(u: Unlock | null, uid: string, v: number): boolean {
 // Deliberately no Max-Age: a session cookie dies with the browser and with the installed
 // app's last window, which is what makes every launch start locked.
 export function set_unlock(cookies: Cookies, token: string): void {
-	cookies.set('pin', token, { path: '/', httpOnly: true, sameSite: 'lax' });
+	cookies.set('pin', token, { path: '/', httpOnly: true, sameSite: 'lax', secure: true });
 }
 
 export function clear_unlock(cookies: Cookies): void {

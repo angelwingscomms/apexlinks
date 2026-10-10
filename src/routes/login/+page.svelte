@@ -3,6 +3,7 @@
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { LogIn, UserPlus } from '@lucide/svelte';
+	import { safe_next } from '$lib/safe_url';
 
 	const REF_KEY = 'ref_code';
 
@@ -12,10 +13,7 @@
 	let msg = $state('');
 	let ref_code = $state('');
 
-	// only same-site paths: '//host' and '/\host' both leave the site
-	const safe_next = (v: string | null) =>
-		v && v.startsWith('/') && !v.startsWith('//') && !v.startsWith('/\\') ? v : null;
-	const next = $derived(safe_next(page.url.searchParams.get('next')));
+	const next = $derived(safe_next(page.url.searchParams.get('next'), page.url.origin));
 
 	onMount(() => {
 		const from_url = page.url.searchParams.get('c')?.trim().toLowerCase() ?? '';

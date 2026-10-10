@@ -109,6 +109,16 @@ describe('CreditAccount', () => {
 		expect(bal.balance).toBe(DAILY_GRANT - 2000);
 	});
 
+	it('400s a negative or non-integer amount', async () => {
+		const state = makeState();
+		// eslint-disable-next-line @typescript-eslint/no-explicit-any
+		const acct = new CreditAccount(state as any, {} as any);
+		const bad = await acct.fetch(
+			req('/credit', { method: 'POST', body: JSON.stringify({ amount: -5 }) })
+		);
+		expect(bad.status).toBe(400);
+	});
+
 	it('400s an unrecognized path', async () => {
 		const state = makeState();
 		// eslint-disable-next-line @typescript-eslint/no-explicit-any

@@ -43,14 +43,14 @@ describe('/talk (voice match)', () => {
 			}
 		);
 		const fetchMock = vi.fn(async () =>
-			Response.json({ uid: 'me', match: 'ws://x/match?uid=me&t=a&exp=1' })
+			Response.json({ uid: 'me', match: 'ws://x/match', t: 'a', exp: 1 })
 		);
 		vi.stubGlobal('fetch', fetchMock);
 
 		render(Page, { props: { data: { user: { id: 'me', username: 'me' } } } });
 		await fireEvent.click(screen.getByRole('button', { name: /start talking/ }));
 		// the signalling socket opens alongside the lobby one, so match on the lobby url
-		await vi.waitFor(() => expect(sockets).toContain('ws://x/match?uid=me&t=a&exp=1'));
+		await vi.waitFor(() => expect(sockets).toContain('ws://x/match'));
 
 		expect(fetchMock).toHaveBeenCalledWith('/api/wstoken', { method: 'POST' });
 		expect(screen.getByText(/finding someone/)).toBeInTheDocument();

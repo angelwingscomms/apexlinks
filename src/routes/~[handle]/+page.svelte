@@ -909,6 +909,7 @@
 	<MediaViewer
 		m={viewing}
 		me={me!}
+		via={{ g: g.id }}
 		onburnt={(id) =>
 			(messages = messages.map((e) => (e.id === id ? { ...e, vw: [...(e.vw ?? []), me!] } : e)))}
 		onclose={() => (viewing = null)}

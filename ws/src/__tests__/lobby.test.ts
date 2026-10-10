@@ -87,15 +87,11 @@ const SECRET = 'shared-secret-that-is-long-enough';
 const EXP = Date.now() + 60_000;
 
 async function tokenFor(uid: string) {
-	const k = await crypto.subtle.importKey(
-		'raw',
-		new TextEncoder().encode(SECRET).slice(0, 32),
-		{ name: 'HMAC', hash: 'SHA-256' },
-		false,
-		['sign']
-	);
-	const sig = await crypto.subtle.sign('HMAC', k, new TextEncoder().encode(`${uid}.${EXP}`));
-	return [...new Uint8Array(sig)].map((b) => b.toString(16).padStart(2, '0')).join('');
+	const { derive_key, hex } = await import('../../../src/lib/server/crypto');
+	const k = await derive_key(SECRET, 'ws');
+	const raw = new TextEncoder().encode(`${uid}.${EXP}`);
+	const sig = await crypto.subtle.sign('HMAC', k, raw);
+	return hex(sig);
 }
 
 // the successful 101-upgrade Response construction is workerd-only and throws under Node (see

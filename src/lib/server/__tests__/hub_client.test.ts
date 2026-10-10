@@ -7,6 +7,10 @@ vi.mock('../qdrant', async () => {
 });
 
 import {
+	hub_sv_get,
+	hub_sv_set,
+	hub_sv_bump,
+	ChatHubError,
 	hub_unread,
 	hub_mark_read,
 	hub_mute,
@@ -15,7 +19,6 @@ import {
 	hub_sub,
 	hub_unsub,
 	hub_convs,
-	ChatHubError,
 	room_join,
 	room_leave,
 	room_members,
@@ -192,5 +195,24 @@ describe('hub_convs error taxonomy (chats-empty hardening)', () => {
 	it('error instances are ChatHubError so loaders can distinguish them', async () => {
 		expect(new ChatHubError('network')).toBeInstanceOf(ChatHubError);
 		expect(new ChatHubError('network').reason).toBe('network');
+	});
+});
+
+describe('hub_sv_get / hub_sv_set / hub_sv_bump', () => {
+	it('throws on an unreachable hub by default', async () => {
+		const w = { fetch: vi.fn().mockRejectedValue(new Error('down')) } as unknown as Fetcher;
+		await expect(hub_sv_get(ENV, w, 'me')).rejects.toMatchObject({ reason: 'network' });
+	});
+
+	it('throws when hub_sv_set gets a non-ok response', async () => {
+		const w = ws({}, false);
+		await expect(hub_sv_set(ENV, w, 'me', 2)).rejects.toMatchObject({ reason: 'http_500' });
+	});
+
+	it('returns the bumped sv', async () => {
+		const w = ws({ sv: 4 });
+		expect(await hub_sv_bump(ENV, w, 'me')).toBe(4);
+		const [, init] = (w.fetch as ReturnType<typeof vi.fn>).mock.calls[0];
+		expect(JSON.parse(init.body)).toEqual({ bump: true });
 	});
 });

@@ -33,6 +33,12 @@
 		loading = true;
 		const r = await fetch('/api/notes').catch(() => null);
 		note = r?.ok ? ((await r.json()) as { n: Note | null }).n : null;
+		if (note)
+			fetch('/api/notes', {
+				method: 'PUT',
+				headers: { 'content-type': 'application/json' },
+				body: JSON.stringify({ id: note.id })
+			}).catch(() => {});
 		loading = false;
 	}
 

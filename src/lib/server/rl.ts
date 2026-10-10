@@ -13,3 +13,11 @@ export async function guard(
 	const { success } = await rl.limit({ key });
 	if (!success) throw error(429, 'slow_down');
 }
+
+export async function guard_all(
+	platform: App.Platform | undefined,
+	binding: string,
+	...keys: string[]
+): Promise<void> {
+	for (const key of keys) await guard(platform, binding, key);
+}

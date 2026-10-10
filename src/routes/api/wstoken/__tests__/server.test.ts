@@ -4,6 +4,7 @@ vi.mock('$env/dynamic/private', () => ({
 	env: { SECRET: 'test-secret', WS_ORIGIN: 'wss://ws.example.com' }
 }));
 vi.mock('$app/environment', () => ({ dev: false }));
+vi.mock('$lib/server/hub_client', () => ({ assert_session_current: vi.fn() }));
 
 import { GET } from '../+server';
 
@@ -23,7 +24,9 @@ describe('GET /api/wstoken', () => {
 		expect(body.exp).toBeGreaterThan(Date.now());
 		expect(body.exp).toBeLessThan(Date.now() + 310_000);
 		expect(body.ws).toBe('wss://ws.example.com/ws');
+		expect(body.match).toBe('wss://ws.example.com/match');
 		expect(body.ws).not.toContain('u1');
+		expect(body.match).not.toContain('t=');
 	});
 
 	it('returns a 64-char hex token', async () => {

@@ -54,7 +54,7 @@ describe('GET /media/[...key] — signed URL path', () => {
 		getImageMock.mockResolvedValue(obj());
 		const res = await GET(event(`/media/u/img.jpg?e=${exp}&s=${sig}`));
 		expect(res.status).toBe(200);
-		expect(res.headers.get('cache-control')).toBe('public, max-age=86400, immutable');
+		expect(res.headers.get('cache-control')).toBe('private, max-age=86400');
 	});
 
 	it('403s when the signature has expired', async () => {
@@ -84,7 +84,7 @@ describe('GET /media/[...key] — signed URL path', () => {
 });
 
 describe('GET /media/[...key] — unsigned fallback path', () => {
-	it('200s when signed in (old private URLs)', async () => {
+	it('200s when signed in as the owner (old private URLs)', async () => {
 		getImageMock.mockResolvedValue(obj());
 		const res = await GET(event('/media/u/img.jpg'));
 		expect(res.status).toBe(200);
@@ -92,5 +92,15 @@ describe('GET /media/[...key] — unsigned fallback path', () => {
 
 	it('401s when signed out', async () => {
 		await expect(GET(event('/media/u/img.jpg', null))).rejects.toMatchObject({ status: 401 });
+	});
+
+	it('403s a qdrant snapshot key', async () => {
+		await expect(GET(event('/media/qdrant/x2live/2026-10-10.snapshot'))).rejects.toMatchObject({
+			status: 403
+		});
+	});
+
+	it('403s another user\'s key without a peer or group claim', async () => {
+		await expect(GET(event('/media/other/img.jpg'))).rejects.toMatchObject({ status: 403 });
 	});
 });

@@ -4,7 +4,7 @@ Global conventions live in `~/.agents/AGENTS.md`. This file holds only what is s
 
 ## Qdrant
 
-- Multi-tenancy: single collection `i`; tenant-id on payload field `s`.
+- Multi-tenancy: single collection `x2live` (alias `C` in `qdrant.ts`); tenant-id on payload field `s`.
 - Point IDs MUST be a valid UUID or unsigned integer — never a string with letters/prefixes (`po_<id>` is rejected with 400 "not a valid point ID"). Derive a deterministic UUID from a business key (e.g. SHA-1 of `payout:<reg_id>`) so idempotency still holds.
 - Collections run `strict_mode`: filtering on an unindexed payload key is rejected outright. Add the index in the same change that adds the filter, or the query silently returns nothing.
 - `src/lib/server/qdrant.ts` reads swallow errors by default (`scroll`/`search`/`retrieve_one`), so an empty result cannot distinguish missing data from an outage. For profile eligibility use `get_user(env, id, true)` or `retrieve_one(env, id, false, true)` to throw on failed reads; TOD maps that failure to 503. Verify with `pnpm exec tsc --ignoreConfig --noEmit --strict --skipLibCheck --target ES2022 --module ESNext --moduleResolution bundler --types @cloudflare/workers-types --lib ES2022 ws/src/tod_store.ts`. Writes (`upsert`/`remove`/`update_vectors`/`set_payload`) reject on failure since `surface_write_failures`; callers must handle that (`/api/send` turns it into a 503).

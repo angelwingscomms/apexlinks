@@ -199,11 +199,15 @@ export async function room_is_member(
 	return (await res.json()).ok;
 }
 
+function as_sv(v: unknown): number | null {
+	return typeof v === 'number' && Number.isSafeInteger(v) && v >= 0 ? v : null;
+}
+
 export async function hub_sv_get(
 	env: QEnv,
 	ws: Fetcher,
 	uid: string,
-	strict = false
+	strict = true
 ): Promise<number> {
 	const res = await call(env, ws, uid, '/sv').catch(() => null);
 	if (!res?.ok) {
@@ -211,23 +215,65 @@ export async function hub_sv_get(
 		return 0;
 	}
 	const body = (await res.json()) as { sv?: unknown };
-	if (strict && (typeof body?.sv !== 'number' || !Number.isSafeInteger(body.sv) || body.sv < 0))
-		throw new ChatHubError('bad_shape');
-	return body.sv as number;
+	const sv = as_sv(body?.sv);
+	if (sv === null) {
+		if (strict) throw new ChatHubError('bad_shape');
+		return 0;
+	}
+	return sv;
 }
 
 export async function hub_sv_set(env: QEnv, ws: Fetcher, uid: string, sv: number): Promise<void> {
-	await call(env, ws, uid, '/sv', { method: 'POST', body: JSON.stringify({ sv }) });
+	const res = await call(env, ws, uid, '/sv', { method: 'POST', body: JSON.stringify({ sv }) });
+	if (!res.ok) throw new ChatHubError(`http_${res.status}`);
 }
 
-// Only call where a stale session actually matters (ws handshake, credential changes):
-// every request is authenticated by the HMAC signature in handle, no DO round trip needed.
+export async function hub_sv_bump(env: QEnv, ws: Fetcher, uid: string): Promise<number> {
+	const res = await call(env, ws, uid, '/sv', {
+		method: 'POST',
+		body: JSON.stringify({ bump: true })
+	});
+	if (!res.ok) throw new ChatHubError(`http_${res.status}`);
+	const body = (await res.json().catch(() => null)) as { sv?: unknown } | null;
+	const sv = as_sv(body?.sv);
+	if (sv === null) throw new ChatHubError('bad_shape');
+	return sv;
+}
+
+export async function hub_auth_state(
+	env: QEnv,
+	ws: Fetcher,
+	uid: string
+): Promise<{ sv: number; pv: number }> {
+	const res = await call(env, ws, uid, '/auth').catch(() => null);
+	if (!res?.ok) throw new ChatHubError(res ? `http_${res.status}` : 'network');
+	const body = (await res.json().catch(() => null)) as { sv?: unknown; pv?: unknown } | null;
+	const sv = as_sv(body?.sv);
+	const pv = as_sv(body?.pv);
+	if (sv === null || pv === null) throw new ChatHubError('bad_shape');
+	return { sv, pv };
+}
+
+export async function hub_auth_apply(
+	env: QEnv,
+	ws: Fetcher,
+	uid: string,
+	pv: number
+): Promise<number> {
+	const res = await call(env, ws, uid, '/auth', { method: 'POST', body: JSON.stringify({ pv }) });
+	if (!res.ok) throw new ChatHubError(`http_${res.status}`);
+	const body = (await res.json().catch(() => null)) as { sv?: unknown } | null;
+	const sv = as_sv(body?.sv);
+	if (sv === null) throw new ChatHubError('bad_shape');
+	return sv;
+}
+
 export async function assert_session_current(
 	env: QEnv,
 	ws: Fetcher,
 	user: { id: string },
 	v: number,
-	strict = false
+	strict = true
 ): Promise<void> {
 	const sv = await hub_sv_get(env, ws, user.id, strict);
 	if (sv > v) throw error(401, 'revoked');

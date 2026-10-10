@@ -69,10 +69,8 @@ describe('cache_mode', () => {
 		expect(cache_mode(req('https://x2.studio/media/uid/abc.png'), ctx)).toBe('cache-first');
 	});
 
-	it('goes to the network first for a page navigation, so messages are fresh', () => {
-		expect(cache_mode(req('https://x2.studio/chat/abc', { mode: 'navigate' }), ctx)).toBe(
-			'network-first'
-		);
+	it('bypasses a chat page so a stale thread is never served', () => {
+		expect(cache_mode(req('https://x2.studio/chat/abc', { mode: 'navigate' }), ctx)).toBe('bypass');
 	});
 
 	it('goes network-first for anything else it might be asked for', () => {
@@ -220,8 +218,8 @@ describe('target_url', () => {
 	});
 
 	it('refuses an off-origin url — a push payload must not be an open redirect', () => {
-		expect(target_url({ url: 'https://evil.example.com/x' })).toBe('/find');
-		expect(target_url({ url: '//evil.example.com' })).toBe('/find');
+		expect(target_url({ url: 'https://evil.example.com/x' }, 'https://x2.studio')).toBe('/find');
+		expect(target_url({ url: '//evil.example.com' }, 'https://x2.studio')).toBe('/find');
 	});
 });
 

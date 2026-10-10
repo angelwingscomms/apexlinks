@@ -1,18 +1,19 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
-const { svMock, decodeMock } = vi.hoisted(() => ({
-	svMock: vi.fn(async () => 0),
-	decodeMock: vi.fn(async () => ({ user: { id: 'u1', n: 'ed' }, v: 0 }))
+const { loadMock, decodeMock } = vi.hoisted(() => ({
+	loadMock: vi.fn(async () => ({ sv: 0, pv: 0 })),
+	decodeMock: vi.fn(async () => ({ user: { id: 'u1', n: 'ed' }, v: 0, pin: 0 }))
 }));
 
-vi.mock('$lib/server/hub_client', async () => {
-	const actual =
-		await vi.importActual<typeof import('$lib/server/hub_client')>('$lib/server/hub_client');
-	return { ...actual, hub_sv_get: svMock };
-});
+vi.mock('$lib/server/session_state', () => ({ load_session_state: loadMock }));
 vi.mock('$lib/server/session', async () => {
 	const actual = await vi.importActual<typeof import('$lib/server/session')>('$lib/server/session');
-	return { ...actual, decode_session: decodeMock };
+	return {
+		...actual,
+		decode_session: decodeMock,
+		decode_device_id: vi.fn(async () => 'dev-1'),
+		sign_device_id: vi.fn(async () => 'dev-1.sig')
+	};
 });
 vi.mock('$app/environment', () => ({ dev: false, browser: false, building: false }));
 vi.mock('$env/dynamic/private', () => ({ env: { SECRET: 'a-test-secret-at-least-32-bytes' } }));
@@ -30,27 +31,28 @@ function evt(session?: string) {
 		},
 		platform: { env: { X2_WS: { fetch: vi.fn() } } },
 		locals: {} as Record<string, unknown>,
+		request: new Request('https://x2.local/find'),
 		url: new URL('https://x2.local/find')
 	} as never;
 }
 
 const resolve = vi.fn(async () => new Response('ok'));
 
-describe('handle does no durable object round trip', () => {
+describe('handle checks cached session state', () => {
 	beforeEach(() => {
-		svMock.mockClear();
+		loadMock.mockClear();
 		decodeMock.mockClear();
 		resolve.mockClear();
 	});
 
-	it('never calls hub_sv_get for a signed-in request', async () => {
+	it('loads hub state for a signed-in request', async () => {
 		await handle({ event: evt('signed-cookie'), resolve } as never);
-		expect(svMock).not.toHaveBeenCalled();
+		expect(loadMock).toHaveBeenCalled();
 	});
 
-	it('never calls hub_sv_get for an anonymous request', async () => {
+	it('never loads hub state for an anonymous request', async () => {
 		await handle({ event: evt(), resolve } as never);
-		expect(svMock).not.toHaveBeenCalled();
+		expect(loadMock).not.toHaveBeenCalled();
 	});
 
 	it('still populates locals.user from the signature alone', async () => {

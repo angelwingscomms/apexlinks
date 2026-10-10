@@ -1,14 +1,20 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
-const { decodeSessionMock, hubSvGetMock } = vi.hoisted(() => ({
+const { decodeSessionMock, loadStateMock, decodeDeviceMock, signDeviceMock } = vi.hoisted(() => ({
 	decodeSessionMock: vi.fn(),
-	hubSvGetMock: vi.fn()
+	loadStateMock: vi.fn(),
+	decodeDeviceMock: vi.fn(),
+	signDeviceMock: vi.fn()
 }));
 
 vi.mock('$env/dynamic/private', () => ({ env: { SECRET: 's' } }));
 vi.mock('$app/environment', () => ({ dev: false }));
-vi.mock('$lib/server/session', () => ({ decode_session: decodeSessionMock }));
-vi.mock('$lib/server/hub_client', () => ({ hub_sv_get: hubSvGetMock }));
+vi.mock('$lib/server/session', () => ({
+	decode_session: decodeSessionMock,
+	decode_device_id: decodeDeviceMock,
+	sign_device_id: signDeviceMock
+}));
+vi.mock('$lib/server/session_state', () => ({ load_session_state: loadStateMock }));
 
 import { handle } from '../hooks.server';
 
@@ -17,6 +23,7 @@ function event(platform?: unknown, session?: string) {
 	return {
 		event: {
 			request: new Request('https://x/'),
+			url: new URL('https://x/'),
 			cookies: { get: vi.fn(() => session ?? null), set: vi.fn(), delete: vi.fn() },
 			locals: {} as Record<string, unknown>,
 			platform
@@ -28,16 +35,18 @@ function event(platform?: unknown, session?: string) {
 beforeEach(() => {
 	vi.clearAllMocks();
 	decodeSessionMock.mockResolvedValue(null);
-	hubSvGetMock.mockResolvedValue(0);
+	loadStateMock.mockResolvedValue({ sv: 0, pv: 0 });
+	decodeDeviceMock.mockResolvedValue('dev-1');
+	signDeviceMock.mockResolvedValue('dev-1.sig');
 });
 
 describe('session signature check', () => {
-	it('trusts the HMAC signature without a DO round trip', async () => {
-		decodeSessionMock.mockResolvedValue({ user: { id: 'u1', username: 'a' }, v: 1 });
+	it('compares the cookie against the cached hub state', async () => {
+		decodeSessionMock.mockResolvedValue({ user: { id: 'u1', username: 'a' }, v: 1, pin: 0 });
 		const { event: e, resolve } = event({ env: { X2_WS: {} } }, 'tok');
 		await handle({ event: e, resolve });
 		expect(e.locals.user).toEqual({ id: 'u1', username: 'a' });
-		expect(hubSvGetMock).not.toHaveBeenCalled();
+		expect(loadStateMock).toHaveBeenCalled();
 	});
 
 	it('deletes the cookie when decode_session returns null (expired/tampered)', async () => {

@@ -72,7 +72,7 @@ beforeEach(() => {
 	vi.clearAllMocks();
 	globalThis.fetch = vi.fn(
 		async () =>
-			new Response(JSON.stringify(gu), {
+			new Response(JSON.stringify({ ...gu, email_verified: true }), {
 				status: 200,
 				headers: { 'content-type': 'application/json' }
 			})

@@ -1,4 +1,5 @@
 import { get_secret, uuid_from, type SecretVal } from '../../src/lib/server/qdrant';
+import { derive_key, hex, ct_eq } from '../../src/lib/server/crypto';
 import {
 	fetch_tod,
 	flush_tod,
@@ -253,9 +254,41 @@ export class ChatHub implements DurableObject {
 			return Response.json({ sv });
 		}
 		if (url.pathname === '/sv' && request.method === 'POST') {
-			const { sv } = (await request.json()) as { sv: number };
-			await this.state.storage.put('sv', sv);
-			return new Response('ok');
+			const body = (await request.json().catch(() => null)) as {
+				bump?: unknown;
+				sv?: unknown;
+			} | null;
+			if (body?.bump === true) {
+				const next = await this.state.storage.transaction(async (store) => {
+					const cur = (await store.get<number>('sv')) ?? 0;
+					const sv = cur + 1;
+					await store.put('sv', sv);
+					return sv;
+				});
+				return Response.json({ sv: next });
+			}
+			if (typeof body?.sv !== 'number' || !Number.isSafeInteger(body.sv) || body.sv < 0)
+				return new Response('bad', { status: 400 });
+			await this.state.storage.put('sv', body.sv);
+			return Response.json({ sv: body.sv });
+		}
+		if (url.pathname === '/auth' && request.method === 'GET') {
+			const sv = (await this.state.storage.get<number>('sv')) ?? 0;
+			const pv = (await this.state.storage.get<number>('pv')) ?? 0;
+			return Response.json({ sv, pv });
+		}
+		if (url.pathname === '/auth' && request.method === 'POST') {
+			const body = (await request.json().catch(() => null)) as { pv?: unknown } | null;
+			if (typeof body?.pv !== 'number' || !Number.isSafeInteger(body.pv) || body.pv < 0)
+				return new Response('bad', { status: 400 });
+			const next = await this.state.storage.transaction(async (store) => {
+				const cur = (await store.get<number>('sv')) ?? 0;
+				const sv = cur + 1;
+				await store.put('sv', sv);
+				await store.put('pv', body.pv as number);
+				return sv;
+			});
+			return Response.json({ sv: next, pv: body.pv });
 		}
 		if (url.pathname === '/conv' && request.method === 'POST') {
 			const body = (await request.json()) as {
@@ -576,15 +609,8 @@ export async function verify_token(
 ): Promise<boolean> {
 	if (!secret || !token || !exp) return false;
 	if (exp < Date.now()) return false;
-	const k = await crypto.subtle.importKey(
-		'raw',
-		new TextEncoder().encode(secret).slice(0, 32),
-		{ name: 'HMAC', hash: 'SHA-256' },
-		false,
-		['sign']
-	);
+	const k = await derive_key(secret, 'ws');
 	const raw = new TextEncoder().encode(`${uid}.${exp}`);
 	const sig = await crypto.subtle.sign('HMAC', k, raw);
-	const hex = [...new Uint8Array(sig)].map((b) => b.toString(16).padStart(2, '0')).join('');
-	return hex === token;
+	return ct_eq(hex(sig), token);
 }

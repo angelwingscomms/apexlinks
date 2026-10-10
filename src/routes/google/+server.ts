@@ -7,10 +7,8 @@ import { save_user, get_user, patch_user, find_user_by_google_sub } from '$lib/s
 import { sign_in } from '$lib/server/signin';
 import { uuid_from } from '$lib/server/qdrant';
 import { attribute_referral, ensure_partner_code } from '$lib/server/partner';
-import { clear_pin } from '$lib/server/pin_state';
-
-// same rule as the login page: same-site paths only
-const safe_next = (v: string) => v.startsWith('/') && !v.startsWith('//') && !v.startsWith('/\\');
+import { safe_next } from '$lib/safe_url';
+import { ws_relay } from '$lib/server/ws_auth';
 
 const google_client = async (origin: string) =>
 	new Google(
@@ -46,8 +44,14 @@ export const GET: RequestHandler = async ({ url, cookies, locals }) => {
 			headers: { Authorization: `Bearer ${tokens.accessToken()}` }
 		});
 		if (!ures.ok) throw error(400, 'userinfo_failed');
-		const gu = (await ures.json()) as { sub: string; picture?: string; email?: string };
+		const gu = (await ures.json()) as {
+			sub: string;
+			picture?: string;
+			email?: string;
+			email_verified?: boolean;
+		};
 		if (!gu.email) throw error(400, 'email_required');
+		if (gu.email_verified !== true) throw error(400, 'email_unverified');
 
 		if (reset) {
 			cookies.delete('pin_reset', { path: '/' });
@@ -55,11 +59,14 @@ export const GET: RequestHandler = async ({ url, cookies, locals }) => {
 			cookies.delete('oauth_verifier', { path: '/' });
 			const me = locals.user ? await get_user(env, locals.user.id) : null;
 			// the account that just proved itself has to be the account being unlocked, or a
-			// second google account would be a way in
-			if (!me || !locals.user || (me.g !== gu.sub && me.gl !== gu.sub && me.m !== gu.email))
+			// second google account would be a way in. email match is not identity.
+			if (!me || !locals.user || (me.g !== gu.sub && me.gl !== gu.sub))
 				throw error(403, 'wrong_account');
-			await clear_pin(env, locals.x2_ws, cookies, locals.user);
-			throw redirect(302, '/me#pin');
+			await patch_user(env, locals.user.id, { px: Date.now() + 86_400_000 });
+			await ws_relay(env, locals.x2_ws, { type: 'pin_pending', to: locals.user.id }).catch(
+				() => {}
+			);
+			throw redirect(302, '/lock?pending=1');
 		}
 
 		let id: string;
@@ -96,7 +103,8 @@ export const GET: RequestHandler = async ({ url, cookies, locals }) => {
 		cookies.delete('oauth_state', { path: '/' });
 		cookies.delete('oauth_verifier', { path: '/' });
 		cookies.delete('oauth_next', { path: '/' });
-		throw redirect(302, safe_next(next) ? next : '/find');
+		if (cookies.get('pin_reset')) cookies.delete('pin_reset', { path: '/' });
+		throw redirect(302, safe_next(next, url.origin) ?? '/find');
 	}
 
 	// start leg: optional ?c= from client, else keep existing ref cookie
@@ -111,7 +119,7 @@ export const GET: RequestHandler = async ({ url, cookies, locals }) => {
 	}
 
 	const next = url.searchParams.get('next') ?? '';
-	if (!reset && safe_next(next)) {
+	if (!reset && safe_next(next, url.origin)) {
 		cookies.set('oauth_next', next, {
 			path: '/',
 			httpOnly: true,

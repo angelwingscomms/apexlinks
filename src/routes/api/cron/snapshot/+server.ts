@@ -13,8 +13,8 @@ export const POST: RequestHandler = async ({ request, platform }) => {
 	const expected = await get_secret(env.SECRET);
 	if (!expected || auth !== `Bearer ${expected}`) throw error(401, 'unauthorized');
 
-	const bucket = platform?.env?.MEDIA;
-	if (!bucket) throw error(500, 'no media binding');
+	const bucket = platform?.env?.SNAPSHOTS ?? platform?.env?.MEDIA;
+	if (!bucket) throw error(500, 'no snapshot binding');
 
 	const qurl = await get_secret(env.QDRANT_URL, env.DEV_QDRANT_URL);
 	const qkey = await get_secret(env.QDRANT_KEY, env.DEV_QDRANT_KEY);

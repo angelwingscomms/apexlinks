@@ -87,6 +87,7 @@ describe('ensure', () => {
 				m: {},
 				gl: {},
 				pr: {},
+				px: {},
 				pt: {},
 				rt: {},
 				x: {},

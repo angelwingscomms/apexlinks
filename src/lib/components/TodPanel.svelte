@@ -20,7 +20,7 @@
 	import type { TodClient } from '$lib/tod_client.svelte';
 	import Modal from './Modal.svelte';
 
-	let { c, n }: { c: TodClient; n: string } = $props();
+	let { c, n, peer }: { c: TodClient; n: string; peer?: string } = $props();
 	const ring = 2 * Math.PI * 46;
 	const slots = Array.from({ length: tod_lives }, (_, k) => k);
 	const segs = Array.from({ length: tod_rounds }, (_, k) => k + 1);
@@ -259,7 +259,7 @@
 							<div class="rounded-2xl border border-line bg-panel-solid p-5">
 								<p class="text-lg break-words whitespace-pre-wrap">{turn.x}</p>
 								{#if turn.m}<img
-										src={media_src(turn.m)}
+										src={media_src(turn.m, peer ? { u: peer } : undefined)}
 										alt="their answer"
 										class="mx-auto max-h-80 rounded-xl object-contain"
 									/>{/if}
@@ -296,7 +296,7 @@
 							<div class="rounded-2xl border border-line bg-panel-solid p-5">
 								<p class="break-words whitespace-pre-wrap">{play.h[me]?.x}</p>
 								{#if play.h[me]?.m}<img
-										src={media_src(play.h[me]!.m!)}
+										src={media_src(play.h[me]!.m!, peer ? { u: peer } : undefined)}
 										alt="your answer"
 										class="mx-auto max-h-60 rounded-xl object-contain"
 									/>{/if}

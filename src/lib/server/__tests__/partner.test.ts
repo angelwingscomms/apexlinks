@@ -44,7 +44,7 @@ describe('pay_referral_bonus', () => {
 			payload: { s: 'u', u: 'ada', d: 1, invited_by: 'bob' }
 		});
 		await pay_referral_bonus(ctx, 10000, 'ada', 'ref1');
-		expect(creditMock).toHaveBeenCalledWith({}, 'bob', 5400);
+		expect(creditMock).toHaveBeenCalledWith(ctx.env, {}, 'bob', 5400);
 	});
 
 	it('rounds the commission to the nearest kobo', async () => {
@@ -53,7 +53,7 @@ describe('pay_referral_bonus', () => {
 			payload: { s: 'u', u: 'ada', d: 1, invited_by: 'bob' }
 		});
 		await pay_referral_bonus(ctx, 10001, 'ada', 'ref1');
-		expect(creditMock).toHaveBeenCalledWith({}, 'bob', Math.round(10001 * 0.54));
+		expect(creditMock).toHaveBeenCalledWith(ctx.env, {}, 'bob', Math.round(10001 * 0.54));
 	});
 
 	it('records a referral_bonus ledger event for the inviter', async () => {

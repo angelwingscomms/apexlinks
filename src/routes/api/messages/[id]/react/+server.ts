@@ -3,6 +3,7 @@ import type { RequestHandler } from './$types';
 import { env } from '$env/dynamic/private';
 import { toggle_reaction, get_message } from '$lib/server/chat';
 import { is_member, get_group } from '$lib/server/group';
+import { ws_relay } from '$lib/server/ws_auth';
 
 async function relay_reaction(
 	env: unknown,
@@ -14,11 +15,7 @@ async function relay_reaction(
 	const members = m.gr
 		? ((await get_group(env as never, m.gr))?.members ?? [m.f, m.t])
 		: [m.f, m.t];
-	await ws.fetch('https://x2-ws/relay', {
-		method: 'POST',
-		headers: { 'content-type': 'application/json' },
-		body: JSON.stringify({ type: 'reaction', id, members, rx })
-	});
+	await ws_relay(env as never, ws, { type: 'reaction', id, members, rx });
 }
 
 export const POST: RequestHandler = async ({ params, request, locals }) => {

@@ -9,6 +9,13 @@ type Balance = { balance: number; last_grant: number };
 type DeductResult =
 	{ ok: true; balance: number } | { ok: false; reason: 'insufficient_credits'; balance: number };
 
+async function read_amount(request: Request): Promise<number | null> {
+	const body = (await request.json().catch(() => null)) as { amount?: unknown } | null;
+	const n = body?.amount;
+	if (typeof n !== 'number' || !Number.isFinite(n) || !Number.isInteger(n) || n <= 0) return null;
+	return n;
+}
+
 export class CreditAccount implements DurableObject {
 	private state: DurableObjectState;
 
@@ -41,7 +48,8 @@ export class CreditAccount implements DurableObject {
 		}
 
 		if (url.pathname === '/deduct' && request.method === 'POST') {
-			const { amount } = (await request.json()) as { amount: number };
+			const amount = await read_amount(request);
+			if (amount === null) return new Response('bad amount', { status: 400 });
 			const { balance } = await this.maybe_grant(now);
 			if (balance < amount) {
 				const result: DeductResult = { ok: false, reason: 'insufficient_credits', balance };
@@ -54,7 +62,8 @@ export class CreditAccount implements DurableObject {
 		}
 
 		if (url.pathname === '/credit' && request.method === 'POST') {
-			const { amount } = (await request.json()) as { amount: number };
+			const amount = await read_amount(request);
+			if (amount === null) return new Response('bad amount', { status: 400 });
 			const { balance } = await this.maybe_grant(now);
 			const next = balance + amount;
 			await this.state.storage.put('balance', next);

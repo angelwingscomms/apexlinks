@@ -32,7 +32,7 @@ export async function whats_in_common(
 	const key = await get_secret(env.GROQ);
 	if (!key) return { ok: false, reason: 'llm_error' };
 
-	const gate = await deduct(ws, viewer_uid, ESTIMATE_KOBO);
+	const gate = await deduct(env, ws, viewer_uid, ESTIMATE_KOBO);
 	if (!gate.ok)
 		return {
 			ok: false,
@@ -62,7 +62,7 @@ export async function whats_in_common(
 		if (!line) throw new Error('groq_empty');
 		return { ok: true, text: line };
 	} catch {
-		await credit(ws, viewer_uid, ESTIMATE_KOBO);
+		await credit(env, ws, viewer_uid, ESTIMATE_KOBO);
 		return { ok: false, reason: 'llm_error' };
 	}
 }

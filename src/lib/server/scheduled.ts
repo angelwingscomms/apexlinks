@@ -2,6 +2,7 @@ import type { ScheduledMessage, Message } from '../types';
 import { ensure, upsert, scroll, remove, new_id, f, eq, range, type QEnv } from './qdrant';
 import { send_msg, send_group_msg, conv_id, group_conv_id } from './chat';
 import { get_group, is_member } from './group';
+import { ws_relay } from './ws_auth';
 
 export const MIN_LEAD_MS = 60_000; // schedule at least 1 minute out, otherwise just send now
 
@@ -73,13 +74,9 @@ async function mark_sent(env: QEnv, sm: ScheduledMessage): Promise<void> {
 // Best-effort: the message is already durably stored by the time this runs. The recipient's
 // own ChatHub Durable Object decides delivery, unread count and push from here — see
 // plan/scale.plan.json -> hub_owns_delivery.
-async function relay(ws: Fetcher, payload: Record<string, unknown>): Promise<void> {
+async function relay(env: QEnv, ws: Fetcher, payload: Record<string, unknown>): Promise<void> {
 	try {
-		await ws.fetch('https://x2-ws/relay', {
-			method: 'POST',
-			headers: { 'content-type': 'application/json' },
-			body: JSON.stringify(payload)
-		});
+		await ws_relay(env, ws, payload);
 	} catch {
 		/* best-effort — the message is already durably stored and marked sent */
 	}
@@ -99,7 +96,7 @@ export async function send_scheduled_batch(env: QEnv, ws: Fetcher, now: number):
 						image: sm.image,
 						file: sm.file
 					});
-					await relay(ws, {
+					await relay(env, ws, {
 						id: m.id,
 						members: g.members.filter((u) => u !== sm.f),
 						group: sm.group,
@@ -123,7 +120,7 @@ export async function send_scheduled_batch(env: QEnv, ws: Fetcher, now: number):
 					image: sm.image,
 					file: sm.file
 				});
-				await relay(ws, {
+				await relay(env, ws, {
 					id: m.id,
 					to: sm.to,
 					from: sm.f,

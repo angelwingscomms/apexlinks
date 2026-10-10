@@ -24,7 +24,7 @@ beforeEach(() => {
 });
 
 describe('ensure — probe-first', () => {
-	it('skips all creation when all 29 keys exist', async () => {
+	it('skips all creation when all indexed keys exist', async () => {
 		mockClient.getCollection.mockResolvedValue({
 			payload_schema: {
 				s: {},
@@ -47,6 +47,7 @@ describe('ensure — probe-first', () => {
 				m: {},
 				gl: {},
 				pr: {},
+				px: {},
 				pt: {},
 				rt: {},
 				x: {},
@@ -67,7 +68,7 @@ describe('ensure — probe-first', () => {
 		mockClient.getCollection.mockRejectedValue(new Error('not found'));
 		await ensure(ENV);
 		expect(mockClient.createCollection).toHaveBeenCalledTimes(1);
-		expect(mockClient.createPayloadIndex).toHaveBeenCalledTimes(29);
+		expect(mockClient.createPayloadIndex).toHaveBeenCalledTimes(30);
 	});
 
 	it('creates missing indexes when some are absent (collection already exists)', async () => {
@@ -77,7 +78,7 @@ describe('ensure — probe-first', () => {
 		mockClient.createCollection.mockRejectedValue(new Error('already exists'));
 		await ensure(ENV);
 		expect(mockClient.createCollection).toHaveBeenCalledTimes(1);
-		expect(mockClient.createPayloadIndex).toHaveBeenCalledTimes(29);
+		expect(mockClient.createPayloadIndex).toHaveBeenCalledTimes(30);
 	});
 
 	it('calls getCollection only once for concurrent calls (stampede guard)', async () => {

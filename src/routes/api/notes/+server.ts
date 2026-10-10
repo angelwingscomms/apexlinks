@@ -20,8 +20,22 @@ export const GET: RequestHandler = async ({ locals, url, platform, cookies, getC
 
 	const note = await next_note(env, user.id);
 	if (!note) return json({ n: null });
-	await mark_heard(env, user.id, note.id);
 	return json({ n: { ...note, name: await get_user_name(env, note.f) } });
+};
+
+export const PUT: RequestHandler = async ({
+	request,
+	locals,
+	platform,
+	cookies,
+	getClientAddress
+}) => {
+	const user = await ensure_device_session(env, platform, locals, cookies, getClientAddress);
+	if (!user) throw error(401, 'auth');
+	const id = ((await request.json().catch(() => null)) as { id?: string } | null)?.id;
+	if (!id) throw error(400, 'id required');
+	await mark_heard(env, user.id, id);
+	return json({ ok: true });
 };
 
 export const POST: RequestHandler = async ({

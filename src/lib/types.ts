@@ -13,6 +13,7 @@ export interface User {
 	pv?: number; // pin version — bumped on every set, change and clear, killing every unlock token
 	pf?: number; // consecutive failed unlocks
 	pl?: number; // locked out until this ts, after too many failures
+	px?: number; // pending pin-reset unlocks at this ts (google delayed reset)
 	// profile
 	u: string; // username (the only user-facing identity)
 	a?: string; // about text

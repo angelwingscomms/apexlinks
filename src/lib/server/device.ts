@@ -1,8 +1,9 @@
 import type { QEnv, SecretVal } from './qdrant';
 import { uuid_from } from './qdrant';
 import { get_user, save_user, is_device_only, type User } from './user';
-import { encode_session } from './session';
+import { encode_session, set_session } from './session';
 import { guard } from './rl';
+import { hub_sv_get } from './hub_client';
 import type { Cookies } from '@sveltejs/kit';
 
 export async function get_or_create_device_user(
@@ -39,11 +40,12 @@ export async function ensure_device_session(
 		id: u.id,
 		username: u.u,
 		is_device: is_device_only(u),
+		v: await hub_sv_get(env, locals.x2_ws, u.id, true),
 		// this device id may belong to an account that has since linked google and set a pin —
 		// a cleared cookie must not hand back a session that has never heard of it
 		pin: u.pn ? (u.pv ?? 0) : 0
 	});
-	cookies.set('session', session, { path: '/', httpOnly: true, maxAge: 604800, sameSite: 'lax' });
+	set_session(cookies, session);
 	locals.user = { id: u.id, username: u.u };
 	return locals.user;
 }

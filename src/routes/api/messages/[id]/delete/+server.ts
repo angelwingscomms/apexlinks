@@ -27,7 +27,7 @@ export const POST: RequestHandler = async ({ params, request, locals, platform }
 
 	if (scope === 'me') {
 		await delete_msg_for_me(env, uid, m);
-		if (m.gd) locals.bg(relay_to(locals.x2_ws, [uid], { type: 'hide', id: params.id }));
+		if (m.gd) locals.bg(relay_to(env, locals.x2_ws, [uid], { type: 'hide', id: params.id }));
 		return json({ ok: true, scope: 'me' });
 	}
 
@@ -40,7 +40,9 @@ export const POST: RequestHandler = async ({ params, request, locals, platform }
 	}
 	await delete_msg(env, platform?.env?.MEDIA, uid, params.id);
 	locals.bg(
-		audience(env, m, uid).then((t) => relay_to(locals.x2_ws, t, { type: 'delete', id: params.id }))
+		audience(env, m, uid).then((t) =>
+			relay_to(env, locals.x2_ws, t, { type: 'delete', id: params.id })
+		)
 	);
 	return json({ ok: true, scope: 'all' });
 };

@@ -67,7 +67,7 @@ describe('POST /api/webhooks/paystack', () => {
 	it('credits the buyer once on a first-time charge.success', async () => {
 		const res = await POST(event(charge_success()));
 		expect(await res.json()).toEqual({ received: true });
-		expect(creditMock).toHaveBeenCalledWith({}, 'ada', 10000);
+		expect(creditMock).toHaveBeenCalledWith(expect.anything(), {}, 'ada', 10000);
 		expect(recordEventMock).toHaveBeenCalledWith(
 			expect.anything(),
 			expect.objectContaining({ uid: 'ada', kind: 'purchase', amount: 10000, ref: 'ref1' })

@@ -127,7 +127,7 @@ export class TodClient {
 		}, 250);
 		void this.refresh();
 		this.cleanup = () => {
-			unsubscribe();
+			if (typeof unsubscribe === 'function') unsubscribe();
 			document.removeEventListener('visibilitychange', resume);
 			window.removeEventListener('online', resume);
 		};

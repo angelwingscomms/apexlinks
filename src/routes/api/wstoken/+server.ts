@@ -4,20 +4,20 @@ import { env } from '$env/dynamic/private';
 import { dev } from '$app/environment';
 import { get_secret, type SecretVal } from '$lib/server/qdrant';
 import { get_key } from '$lib/server/session';
+import { hex } from '$lib/server/crypto';
 import { assert_session_current } from '$lib/server/hub_client';
 import { ensure_device_session } from '$lib/server/device';
 
 async function mint(uid: string) {
 	const secret = await get_secret(env.SECRET);
 	const exp = Date.now() + 300_000;
-	const k = await get_key(secret);
+	const k = await get_key(secret, 'ws');
 	const raw = new TextEncoder().encode(`${uid}.${exp}`);
 	const sig = await crypto.subtle.sign('HMAC', k, raw);
-	const t = [...new Uint8Array(sig)].map((b) => b.toString(16).padStart(2, '0')).join('');
+	const t = hex(sig);
 	const ws_origin = (env.WS_ORIGIN as string) || (dev ? 'ws://localhost:8787' : '');
 	if (!ws_origin) throw error(503, 'ws_unconfigured');
-	const q = `uid=${encodeURIComponent(uid)}&t=${t}&exp=${exp}`;
-	return { t, exp, uid, ws: `${ws_origin}/ws`, match: `${ws_origin}/match?${q}` };
+	return { t, exp, uid, ws: `${ws_origin}/ws`, match: `${ws_origin}/match` };
 }
 
 export const GET: RequestHandler = async ({ locals }) => {

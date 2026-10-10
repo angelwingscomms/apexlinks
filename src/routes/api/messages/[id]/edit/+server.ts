@@ -3,6 +3,7 @@ import type { RequestHandler } from './$types';
 import { env } from '$env/dynamic/private';
 import { edit_msg } from '$lib/server/chat';
 import { get_group } from '$lib/server/group';
+import { ws_relay } from '$lib/server/ws_auth';
 
 export const POST: RequestHandler = async ({ params, request, locals }) => {
 	if (!locals.user) throw error(401, 'auth');
@@ -36,13 +37,7 @@ export const POST: RequestHandler = async ({ params, request, locals }) => {
 		} else {
 			relayBody.members = targets;
 		}
-		await locals.x2_ws
-			.fetch('https://x2-ws/relay', {
-				method: 'POST',
-				headers: { 'content-type': 'application/json' },
-				body: JSON.stringify(relayBody)
-			})
-			.catch(() => {});
+		await ws_relay(env, locals.x2_ws, relayBody).catch(() => {});
 	}
 
 	return json({ ok: true, m });

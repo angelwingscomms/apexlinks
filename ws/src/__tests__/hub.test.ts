@@ -1,19 +1,14 @@
 import { describe, it, expect } from 'vitest';
 import { verify_token } from '../hub';
+import { derive_key, hex } from '../../../src/lib/server/crypto';
 
 const SECRET = 'shared-secret';
 
 async function make_token(uid: string, exp: number, secret: string): Promise<string> {
-	const k = await crypto.subtle.importKey(
-		'raw',
-		new TextEncoder().encode(secret).slice(0, 32),
-		{ name: 'HMAC', hash: 'SHA-256' },
-		false,
-		['sign']
-	);
+	const k = await derive_key(secret, 'ws');
 	const raw = new TextEncoder().encode(`${uid}.${exp}`);
 	const sig = await crypto.subtle.sign('HMAC', k, raw);
-	return [...new Uint8Array(sig)].map((b) => b.toString(16).padStart(2, '0')).join('');
+	return hex(sig);
 }
 
 describe('verify_token', () => {

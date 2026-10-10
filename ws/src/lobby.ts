@@ -92,9 +92,11 @@ export class MatchLobby implements DurableObject {
 		const url = new URL(request.url);
 		if (request.headers.get('upgrade') !== 'websocket') return new Response('bad', { status: 400 });
 
-		const uid = url.searchParams.get('uid') ?? '';
-		const token = url.searchParams.get('t') ?? '';
-		const exp = Number(url.searchParams.get('exp') ?? 0);
+		const proto = request.headers.get('sec-websocket-protocol') ?? '';
+		const parts = proto.match(/^x2\.([^.]+)\.(\d+)\.([0-9a-f]{64})$/);
+		const uid = parts?.[1] ?? url.searchParams.get('uid') ?? '';
+		const exp = Number(parts?.[2] ?? url.searchParams.get('exp') ?? 0);
+		const token = parts?.[3] ?? url.searchParams.get('t') ?? '';
 		const secret = await get_secret(this.env.SECRET, this.env.DEV_SECRET);
 		if (!secret || !(await verify_token(secret, uid, exp, token)))
 			return new Response('denied', { status: 403 });

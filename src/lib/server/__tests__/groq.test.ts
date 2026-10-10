@@ -58,7 +58,7 @@ describe('whats_in_common', () => {
 
 	it('deducts the viewer, not the profile owner', async () => {
 		await whats_in_common(env, ws, 'viewer-uid', a, b);
-		expect(deductMock).toHaveBeenCalledWith(ws, 'viewer-uid', expect.any(Number));
+		expect(deductMock).toHaveBeenCalledWith(env, ws, 'viewer-uid', expect.any(Number));
 	});
 
 	it('never sends email/password/whatsapp fields to the model', async () => {
@@ -84,14 +84,14 @@ describe('whats_in_common', () => {
 		generateTextMock.mockRejectedValue(new Error('groq_error'));
 		const r = await whats_in_common(env, ws, 'viewer', a, b);
 		expect(r).toEqual({ ok: false, reason: 'llm_error' });
-		expect(creditMock).toHaveBeenCalledWith(ws, 'viewer', deductMock.mock.calls[0][2]);
+		expect(creditMock).toHaveBeenCalledWith(env, ws, 'viewer', deductMock.mock.calls[0][3]);
 	});
 
 	it('refunds the viewer when the model answers with nothing', async () => {
 		generateTextMock.mockResolvedValue({ text: '   ' });
 		const r = await whats_in_common(env, ws, 'viewer', a, b);
 		expect(r).toEqual({ ok: false, reason: 'llm_error' });
-		expect(creditMock).toHaveBeenCalledWith(ws, 'viewer', deductMock.mock.calls[0][2]);
+		expect(creditMock).toHaveBeenCalledWith(env, ws, 'viewer', deductMock.mock.calls[0][3]);
 	});
 
 	it('charges nothing when either card is empty', async () => {

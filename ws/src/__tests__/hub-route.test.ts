@@ -64,6 +64,20 @@ describe('/hub/:uid/:action proxy', () => {
 		);
 	});
 
+	it('denies /relay without a bearer token', async () => {
+		const res = await worker.fetch!(
+			req('/relay', { method: 'POST', body: JSON.stringify({ to: 'x' }) }),
+			env(stubFetch),
+			{} as never
+		);
+		expect((res as Response).status).toBe(403);
+	});
+
+	it('denies /credits without a bearer token', async () => {
+		const res = await worker.fetch!(req('/credits/x/balance'), env(stubFetch), {} as never);
+		expect((res as Response).status).toBe(403);
+	});
+
 	it('rejects an action not in the allow-list', async () => {
 		const res = await worker.fetch!(
 			req('/hub/me/nope', { headers: { authorization: `Bearer ${SECRET}` } }),

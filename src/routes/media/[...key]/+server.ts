@@ -1,10 +1,13 @@
 import { error } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { env } from '$env/dynamic/private';
-import { get_image, sign_key, is_vo_key } from '$lib/server/media';
+import { get_image, sign_key, is_vo_key, owns_key } from '$lib/server/media';
 import { get_secret } from '$lib/server/qdrant';
+import { get_group } from '$lib/server/group';
 
 export const GET: RequestHandler = async ({ params, url, locals, platform }) => {
+	if (params.key.startsWith('qdrant/')) throw error(403, 'forbidden');
+
 	const exp = Number(url.searchParams.get('e'));
 	const sig = url.searchParams.get('s');
 	const vo = is_vo_key(params.key);
@@ -18,6 +21,7 @@ export const GET: RequestHandler = async ({ params, url, locals, platform }) => 
 		// two-minute signature that /api/messages/[id]/view mints, once, per recipient.
 		if (vo) throw error(403, 'signature_required');
 		if (!locals.user) throw error(401, 'auth');
+		if (!(await may_read_key(env, locals.user.id, params.key, url))) throw error(403, 'forbidden');
 	}
 
 	const bucket = platform?.env?.MEDIA;
@@ -28,6 +32,24 @@ export const GET: RequestHandler = async ({ params, url, locals, platform }) => 
 	obj.writeHttpMetadata(h);
 	h.set('etag', obj.httpEtag);
 	// view-once bytes must not survive in a disk cache after the object itself is destroyed
-	h.set('cache-control', vo ? 'no-store, private' : 'public, max-age=86400, immutable');
+	h.set('cache-control', vo ? 'no-store, private' : 'private, max-age=86400');
 	return new Response(obj.body, { headers: h });
 };
+
+async function may_read_key(
+	qenv: typeof env,
+	uid: string,
+	key: string,
+	url: URL
+): Promise<boolean> {
+	if (owns_key(uid, key)) return true;
+	const owner = key.split('/')[0];
+	if (!owner) return false;
+	const g = url.searchParams.get('g');
+	if (g) {
+		const group = await get_group(qenv, g);
+		return !!group?.members.includes(uid) && group.members.includes(owner);
+	}
+	const peer = url.searchParams.get('u');
+	return !!peer && (owner === peer || owner === uid);
+}

@@ -29,7 +29,7 @@ export const POST: RequestHandler = async ({ params, locals, platform }) => {
 
 	locals.bg(
 		audience(env, m, locals.user.id).then((t) =>
-			relay_to(locals.x2_ws, t, {
+			relay_to(env, locals.x2_ws, t, {
 				type: 'viewed',
 				id: m.id,
 				by: locals.user!.id,

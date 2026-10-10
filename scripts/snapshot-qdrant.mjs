@@ -35,7 +35,7 @@ const COLLECTION = get('collection', 'QDRANT_COLLECTION') ?? 'x2live';
 const R2_ACCOUNT_ID = get('account-id', 'R2_ACCOUNT_ID');
 const R2_ACCESS = get('access-key', 'R2_ACCESS_KEY_ID');
 const R2_SECRET = get('secret-key', 'R2_SECRET_ACCESS_KEY');
-const R2_BUCKET = get('bucket', 'R2_BUCKET') ?? 'x2-media';
+const R2_BUCKET = get('bucket', 'R2_BUCKET') ?? 'x2-snapshots';
 const DRY = !!opt['dry-run'];
 
 /**

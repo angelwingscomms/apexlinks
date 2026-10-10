@@ -9,9 +9,16 @@
 	let {
 		m,
 		me,
+		via,
 		onburnt,
 		onclose
-	}: { m: Row; me: string; onburnt: (id: string) => void; onclose: () => void } = $props();
+	}: {
+		m: Row;
+		me: string;
+		via?: { u?: string; g?: string };
+		onburnt: (id: string) => void;
+		onclose: () => void;
+	} = $props();
 
 	let src = $state('');
 	let kind = $state<MsgKind>(m.vk ?? msg_kind(m));
@@ -27,7 +34,7 @@
 	onMount(async () => {
 		if (!m.vo) {
 			const key = m.im ?? m.fl?.key;
-			src = key ? media_src(key) : '';
+			src = key ? media_src(key, via) : '';
 			loading = false;
 			return;
 		}

@@ -31,7 +31,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 		if (uid) {
 			const first = await mark_paystack_ref_processed(env, reference);
 			if (first) {
-				const { balance } = await credit(locals.x2_ws, uid, amount);
+				const { balance } = await credit(env, locals.x2_ws, uid, amount);
 				await record_event(env, {
 					uid,
 					kind: 'purchase',

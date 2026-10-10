@@ -146,10 +146,22 @@ export function notification_from(data: NotifyPayload): {
 	};
 }
 
-export function target_url(data: { url?: string } | null): string {
+export function target_url(data: { url?: string } | null, origin?: string): string {
 	const raw = data?.url;
-	if (!raw || !raw.startsWith('/') || raw.startsWith('//')) return '/find';
-	return raw;
+	if (!raw || /[\u0000-\u001f\u007f]/.test(raw)) return '/find';
+	const base =
+		origin ||
+		(typeof self !== 'undefined' && 'location' in self
+			? self.location.origin
+			: 'https://x3.apexlinks.org');
+	try {
+		const u = new URL(raw, base);
+		if (u.origin !== new URL(base).origin) return '/find';
+		if (!u.pathname.startsWith('/')) return '/find';
+		return `${u.pathname}${u.search}${u.hash}`;
+	} catch {
+		return '/find';
+	}
 }
 
 export type SwClient = { url: string; focused: boolean; visibilityState: 'visible' | 'hidden' };

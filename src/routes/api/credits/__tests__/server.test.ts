@@ -34,7 +34,7 @@ describe('GET /api/credits', () => {
 		const body = await (await GET(event())).json();
 		expect(body).toMatchObject({ balance: 5400, granted_today: true });
 		expect(body.history).toHaveLength(1);
-		expect(getBalanceMock).toHaveBeenCalledWith({}, 'ada');
+		expect(getBalanceMock).toHaveBeenCalledWith(expect.anything(), {}, 'ada');
 		expect(creditHistoryMock).toHaveBeenCalledWith(expect.anything(), 'ada', expect.any(Number));
 	});
 

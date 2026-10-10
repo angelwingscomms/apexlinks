@@ -34,7 +34,7 @@ export const POST: RequestHandler = async ({ request, locals, platform }) => {
 	const thread = serialize_thread(messages, uid);
 	thread.push({ role: 'user', content: b.question });
 
-	const hold = await deduct(locals.x2_ws, uid, THREAD_HOLD_KOBO);
+	const hold = await deduct(env, locals.x2_ws, uid, THREAD_HOLD_KOBO);
 	if (!hold.ok) {
 		return new Response(JSON.stringify({ ok: false, reason: 'insufficient_credits' }), {
 			status: 402,
@@ -73,10 +73,10 @@ export const POST: RequestHandler = async ({ request, locals, platform }) => {
 					: THREAD_HOLD_KOBO;
 				let balance = hold.balance;
 				if (cost > THREAD_HOLD_KOBO) {
-					const r = await deduct(locals.x2_ws, uid, cost - THREAD_HOLD_KOBO);
+					const r = await deduct(env, locals.x2_ws, uid, cost - THREAD_HOLD_KOBO);
 					balance = Math.max(0, r.balance);
 				} else if (cost < THREAD_HOLD_KOBO) {
-					balance = (await credit(locals.x2_ws, uid, THREAD_HOLD_KOBO - cost)).balance;
+					balance = (await credit(env, locals.x2_ws, uid, THREAD_HOLD_KOBO - cost)).balance;
 				}
 				writer.write({
 					type: 'data-billing',

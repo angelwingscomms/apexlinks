@@ -13,11 +13,13 @@ const { findUserByEmailMock, patchUserMock, uuidFromMock, hashPwMock, signInMock
 vi.mock('$env/dynamic/private', () => ({ env: { SECRET: 's' } }));
 vi.mock('$lib/server/user', () => ({
 	find_user_by_email: findUserByEmailMock,
-	patch_user: patchUserMock
+	patch_user: patchUserMock,
+	get_user: vi.fn(async () => ({ s: 'u', u: 'Me', d: 1 }))
 }));
 vi.mock('$lib/server/qdrant', () => ({ uuid_from: uuidFromMock }));
-vi.mock('$lib/server/pw', () => ({ hash_pw: hashPwMock }));
+vi.mock('$lib/server/pw', () => ({ hash_pw: hashPwMock, verify_pw: vi.fn(async () => true) }));
 vi.mock('$lib/server/signin', () => ({ sign_in: signInMock }));
+vi.mock('$lib/server/hub_client', () => ({ assert_session_current: vi.fn() }));
 
 import { POST } from '../+server';
 
@@ -28,7 +30,9 @@ function event(body: unknown, uid: string | null = 'me') {
 			json: async () => body
 		},
 		locals: { user: uid ? { id: uid, username: 'Me' } : null },
-		cookies
+		cookies,
+		platform: undefined,
+		getClientAddress: () => '1.1.1.1'
 	} as unknown as Parameters<typeof POST>[0];
 }
 

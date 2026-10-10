@@ -10,8 +10,9 @@ vi.mock('../user', async (importOriginal) => ({
 	get_user: getUserMock,
 	save_user: saveUserMock
 }));
-vi.mock('../session', () => ({ encode_session: encodeSessionMock }));
+vi.mock('../session', () => ({ encode_session: encodeSessionMock, set_session: vi.fn() }));
 vi.mock('../rl', () => ({ guard: guardMock }));
+vi.mock('../hub_client', () => ({ hub_sv_get: vi.fn(async () => 0) }));
 import { get_or_create_device_user, ensure_device_session } from '../device';
 
 beforeEach(() => vi.clearAllMocks());
@@ -65,7 +66,7 @@ describe('ensure_device_session', () => {
 		await ensure_device_session(
 			{ SECRET: 's' } as never,
 			undefined,
-			locals,
+			{ ...locals, x2_ws: { fetch: vi.fn() } } as never,
 			cookies,
 			() => '9.9.9.9'
 		);
@@ -78,7 +79,7 @@ describe('ensure_device_session', () => {
 		await ensure_device_session(
 			{ SECRET: 's' } as never,
 			undefined,
-			locals,
+			{ ...locals, x2_ws: { fetch: vi.fn() } } as never,
 			cookies,
 			() => '1.1.1.1'
 		);

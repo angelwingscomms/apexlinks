@@ -697,7 +697,7 @@
 	{/if}
 
 	{#if tod_mode}
-		<TodPanel c={tod} n={data.peer_name} />
+		<TodPanel c={tod} n={data.peer_name} peer={data.peer} />
 	{:else}
 		{#if tod.notice}<button
 				class="flex shrink-0 items-center justify-between gap-3 border-b border-line py-2 text-left text-sm text-ink-soft"
@@ -1013,6 +1013,7 @@
 	<MediaViewer
 		m={viewing}
 		me={me!}
+		via={{ u: data.peer }}
 		onburnt={(id) =>
 			(messages = messages.map((e) => (e.id === id ? { ...e, vw: [...(e.vw ?? []), me!] } : e)))}
 		onclose={() => (viewing = null)}

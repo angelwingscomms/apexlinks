@@ -1,7 +1,11 @@
 import { describe, it, expect, vi } from 'vitest';
 
 vi.mock('$env/dynamic/private', () => ({ env: {} }));
-vi.mock('$lib/server/session', () => ({ decode_session: () => Promise.resolve(null) }));
+vi.mock('$lib/server/session', () => ({
+	decode_session: () => Promise.resolve(null),
+	decode_device_id: () => Promise.resolve('dev-1'),
+	sign_device_id: () => Promise.resolve('dev-1.sig')
+}));
 
 import { handle } from '../../hooks.server';
 

@@ -20,7 +20,7 @@ export async function pay_referral_bonus(
 	if (!inviter || inviter === buyer_uid) return;
 
 	const bonus = Math.round(purchase_kobo * COMMISSION_RATE);
-	const { balance } = await credit(ctx.ws, inviter, bonus);
+	const { balance } = await credit(ctx.env, ctx.ws, inviter, bonus);
 	await record_event(ctx.env, {
 		uid: inviter,
 		kind: 'referral_bonus',

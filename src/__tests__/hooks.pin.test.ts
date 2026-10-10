@@ -9,8 +9,16 @@ vi.mock('$app/environment', () => ({ dev: true }));
 vi.mock('$lib/server/session', async () => {
 	const real =
 		await vi.importActual<typeof import('../lib/server/session')>('../lib/server/session');
-	return { ...real, decode_session };
+	return {
+		...real,
+		decode_session,
+		decode_device_id: vi.fn(async () => 'dev-1'),
+		sign_device_id: vi.fn(async () => 'dev-1.sig')
+	};
 });
+vi.mock('$lib/server/session_state', () => ({
+	load_session_state: vi.fn(async () => ({ sv: 0, pv: 0 }))
+}));
 
 import { handle } from '../hooks.server';
 import { encode_unlock } from '../lib/server/pin';
