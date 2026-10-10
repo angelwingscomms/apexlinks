@@ -4,6 +4,7 @@ import { env } from '$env/dynamic/private';
 import { get_image, sign_key, is_vo_key, owns_key } from '$lib/server/media';
 import { get_secret } from '$lib/server/qdrant';
 import { get_group } from '$lib/server/group';
+import { dm_history_exists } from '$lib/server/chat';
 
 export const GET: RequestHandler = async ({ params, url, locals, platform }) => {
 	if (params.key.startsWith('qdrant/')) throw error(403, 'forbidden');
@@ -50,6 +51,6 @@ async function may_read_key(
 		const group = await get_group(qenv, g);
 		return !!group?.members.includes(uid) && group.members.includes(owner);
 	}
-	const peer = url.searchParams.get('u');
-	return !!peer && (owner === peer || owner === uid);
+	if (owner === uid) return true;
+	return dm_history_exists(qenv, uid, owner);
 }

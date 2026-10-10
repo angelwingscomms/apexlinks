@@ -8,6 +8,9 @@ vi.mock('$lib/server/media', async () => {
 	return { ...actual, get_image: getImageMock };
 });
 
+const { dmHistoryMock } = vi.hoisted(() => ({ dmHistoryMock: vi.fn() }));
+vi.mock('$lib/server/chat', () => ({ dm_history_exists: dmHistoryMock }));
+
 import { GET } from '../[...key]/+server';
 
 const bucket = {
@@ -44,6 +47,7 @@ function event(
 
 beforeEach(() => {
 	vi.clearAllMocks();
+	dmHistoryMock.mockResolvedValue(false);
 });
 
 describe('GET /media/[...key] — signed URL path', () => {
@@ -102,5 +106,12 @@ describe('GET /media/[...key] — unsigned fallback path', () => {
 
 	it('403s another user\'s key without a peer or group claim', async () => {
 		await expect(GET(event('/media/other/img.jpg'))).rejects.toMatchObject({ status: 403 });
+	});
+
+	it('200s another user\'s key when a DM history exists', async () => {
+		dmHistoryMock.mockResolvedValue(true);
+		getImageMock.mockResolvedValue(obj());
+		const res = await GET(event('/media/other/img.jpg'));
+		expect(res.status).toBe(200);
 	});
 });

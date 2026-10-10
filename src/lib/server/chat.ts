@@ -24,6 +24,11 @@ export function conv_id(a: string, b: string): string {
 	return [a, b].sort().join('|');
 }
 
+export async function dm_history_exists(env: QEnv, a: string, b: string): Promise<boolean> {
+	const pts = await scroll(env, f(eq('s', 'm'), eq('c', conv_id(a, b))), 1);
+	return pts.length > 0;
+}
+
 /** everything a caller decides about one outgoing message */
 export type Draft = {
 	text: string;
