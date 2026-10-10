@@ -41,12 +41,12 @@ beforeEach(() => {
 });
 
 describe('session signature check', () => {
-	it('compares the cookie against the cached hub state', async () => {
+	it('trusts the signed cookie without a hub read', async () => {
 		decodeSessionMock.mockResolvedValue({ user: { id: 'u1', username: 'a' }, v: 1, pin: 0 });
 		const { event: e, resolve } = event({ env: { X2_WS: {} } }, 'tok');
 		await handle({ event: e, resolve });
 		expect(e.locals.user).toEqual({ id: 'u1', username: 'a' });
-		expect(loadStateMock).toHaveBeenCalled();
+		expect(loadStateMock).not.toHaveBeenCalled();
 	});
 
 	it('deletes the cookie when decode_session returns null (expired/tampered)', async () => {

@@ -38,16 +38,16 @@ function evt(session?: string) {
 
 const resolve = vi.fn(async () => new Response('ok'));
 
-describe('handle checks cached session state', () => {
+describe('handle trusts the signed session cookie', () => {
 	beforeEach(() => {
 		loadMock.mockClear();
 		decodeMock.mockClear();
 		resolve.mockClear();
 	});
 
-	it('loads hub state for a signed-in request', async () => {
+	it('never loads hub state for a signed-in request', async () => {
 		await handle({ event: evt('signed-cookie'), resolve } as never);
-		expect(loadMock).toHaveBeenCalled();
+		expect(loadMock).not.toHaveBeenCalled();
 	});
 
 	it('never loads hub state for an anonymous request', async () => {

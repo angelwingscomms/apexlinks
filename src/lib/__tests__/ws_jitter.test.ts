@@ -55,17 +55,17 @@ describe('reconnect backoff jitter', () => {
 		expect(await next_delay()).toBe(1000);
 	});
 
-	it('still clamps at 30s after many attempts', async () => {
+	it('still clamps at one hour after many attempts', async () => {
 		vi.spyOn(Math, 'random').mockReturnValue(0);
 		let d = 0;
-		for (let i = 0; i < 12; i++) d = await next_delay();
-		expect(d).toBe(15_000);
+		for (let i = 0; i < 20; i++) d = await next_delay();
+		expect(d).toBe(1_800_000);
 	});
 
-	it('never schedules longer than the 30s ceiling', async () => {
+	it('never schedules longer than the one hour ceiling', async () => {
 		vi.spyOn(Math, 'random').mockReturnValue(0.999999);
 		let d = 0;
-		for (let i = 0; i < 12; i++) d = await next_delay();
-		expect(d).toBeLessThanOrEqual(30_000);
+		for (let i = 0; i < 20; i++) d = await next_delay();
+		expect(d).toBeLessThanOrEqual(3_600_000);
 	});
 });

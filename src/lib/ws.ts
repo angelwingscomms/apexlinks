@@ -42,6 +42,7 @@ async function open() {
 		return;
 	}
 	const r = await fetch('/api/wstoken');
+	if (r.status === 401 || r.status === 403) return;
 	if (!r.ok) return retry();
 	const { ws, t, uid, exp } = (await r.json()) as {
 		ws: string;
@@ -111,7 +112,8 @@ async function open() {
 
 function retry() {
 	if (intentionallyClosed || timer || !subs.size) return;
-	const base = Math.min(30_000, 500 * 2 ** tries++);
+	// 30s ceiling kept hammering ChatHub after the free-tier daily cap; sit out the utc day.
+	const base = Math.min(3_600_000, 500 * 2 ** tries++);
 	const delay = base / 2 + Math.random() * (base / 2);
 	console.log('[WS-CLIENT] scheduling reconnect in', delay, 'ms (attempt', tries, ')');
 	timer = setTimeout(() => {

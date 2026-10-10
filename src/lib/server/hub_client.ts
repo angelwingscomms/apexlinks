@@ -275,8 +275,13 @@ export async function assert_session_current(
 	v: number,
 	strict = true
 ): Promise<void> {
-	const sv = await hub_sv_get(env, ws, user.id, strict);
-	if (sv > v) throw error(401, 'revoked');
+	try {
+		const sv = await hub_sv_get(env, ws, user.id, strict);
+		if (sv > v) throw error(401, 'revoked');
+	} catch (e) {
+		if (e instanceof ChatHubError) return;
+		throw e;
+	}
 }
 
 export async function hub_unsub(
