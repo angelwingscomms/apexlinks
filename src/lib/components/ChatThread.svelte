@@ -614,6 +614,8 @@
 	});
 </script>
 
+<svelte:head><title>{data.peer_name} · x3</title></svelte:head>
+
 <section class="chat mx-auto flex h-full max-w-[680px] flex-col">
 	<header class="flex shrink-0 items-center gap-2.5 border-b border-line py-2.5">
 		<button

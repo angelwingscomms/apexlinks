@@ -160,9 +160,9 @@
 				{#if m.x}<span class="whitespace-pre-wrap break-words">{m.x}</span>{/if}
 				{#if m.gd?.k === 'a'}
 					<div class="mt-1 text-[10.5px] opacity-70">
-						answered in {Math.round((m.gd.d ?? 0) / 1000)}s · rewrote {m.gd.z ?? 0}×{m.gd.b === 1
-							? ' · broke the rule · −1 life'
-							: ''}
+						answered in {Math.round((m.gd.d ?? 0) / 1000)}s · {m.gd.z
+							? `rewrote ${m.gd.z}×`
+							: 'no rewrites'}{m.gd.b === 1 ? ' · broke the rule · −1 life' : ''}
 					</div>
 				{/if}
 			{/if}

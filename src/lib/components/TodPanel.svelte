@@ -265,9 +265,9 @@
 								<p class="text-lg break-words whitespace-pre-wrap">{turn.x}</p>
 							</div>
 							<p class="text-center text-xs text-mute">
-								answered in {Math.round(turn.d / 1000)}s · rewrote {turn.z}×{#if turn.b}<span
-										class="text-danger"
-									>
+								answered in {Math.round(turn.d / 1000)}s · {turn.z
+									? `rewrote ${turn.z}×`
+									: 'no rewrites'}{#if turn.b}<span class="text-danger">
 										· broke the rule · −1 life</span
 									>{/if}
 							</p>
