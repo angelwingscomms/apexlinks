@@ -60,7 +60,7 @@
 	);
 
 	function skip_cost(g: NonNullable<Row['gd']>): string {
-		if (g.n === tod_forfeit || !g.c) return '';
+		if (g.n === tod_forfeit || !g.c || g.u === 1) return '';
 		return ' · −1 life';
 	}
 
@@ -111,15 +111,16 @@
 				{@const g = m.gd}
 				{@const dot = g.c ? color_dot[g.c] : ''}
 				{@const kind = g.q?.k === 't' ? 'truth' : 'dare'}
+				{@const written = g.u === 1 ? ` · written by ${m.t === me ? 'you' : 'them'}` : ''}
 				<div class="mb-2 text-[11px] opacity-70">
 					{#if g.k === 'a'}
 						{dot}
-						{kind} · {g.n === tod_forfeit ? 'forfeit' : `round ${tod_round(g.n)}`}
+						{kind} · {g.n === tod_forfeit ? 'forfeit' : `round ${tod_round(g.n)}`}{written}
 						{#if g.q}<p class="mt-0.5 whitespace-pre-wrap">{g.q.x}</p>{/if}
 					{:else if g.k === 's' || g.k === 't' || g.k === 'x'}
 						{g.k === 's' ? 'skipped' : g.k === 't' ? 'out of time' : 'expired unopened'}{dot
 							? ` ${dot}`
-							: ''}{g.q ? ` ${kind}` : ''}{skip_cost(g)}
+							: ''}{g.q ? ` ${kind}` : ''}{skip_cost(g)}{written}
 						{#if g.q}<p class="mt-0.5 whitespace-pre-wrap">{g.q.x}</p>{/if}
 					{:else if g.k === 'y'}
 						why?

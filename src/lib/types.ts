@@ -61,6 +61,7 @@ export interface Message {
 		l?: readonly [number, number]; // lives after, by sorted player index
 		r?: 'z' | 'n' | 'e'; // how it ended, on the result
 		w?: string | null; // winner uid, on the result
+		u?: 0 | 1; // the other player wrote the card
 	}; // immutable truth or dare history
 	// view once — see src/lib/server/viewonce.ts. Content never rides in a thread payload:
 	// it is handed out once per recipient by /api/messages/[id]/view and then destroyed.

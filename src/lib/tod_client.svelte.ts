@@ -1,7 +1,9 @@
 import {
 	color_dot,
 	is_tod_reply,
+	other,
 	tod_actor,
+	tod_custom_after,
 	tod_open_ms,
 	tod_result_line,
 	tod_step,
@@ -10,6 +12,7 @@ import {
 	type TodColor,
 	type TodGame,
 	type TodKind,
+	type TodNerve,
 	type TodPlay,
 	type TodPlayer,
 	type TodReaction,
@@ -28,6 +31,9 @@ export class TodClient {
 	game = $state<TodGame | null>(null);
 	book = $state<TodBook | null>(null);
 	streak = $state<TodStreak | null>(null);
+	nerve = $state<readonly [TodNerve | null, TodNerve | null]>([null, null]);
+	takes_custom = $state<readonly [boolean, boolean]>([true, true]);
+	custom = $state('');
 	loaded = $state(false);
 	busy = $state(false);
 	fault = $state('');
@@ -94,6 +100,23 @@ export class TodClient {
 		const play = this.play;
 		return play?.c ? `${color_dot[play.c]} card waiting for you` : 'your move in truth or dare';
 	}
+	get my_nerve(): TodNerve | null {
+		const player = this.player;
+		return player === -1 ? null : this.nerve[player];
+	}
+	get their_nerve(): TodNerve | null {
+		const player = this.player;
+		return player === -1 ? null : this.nerve[other(player)];
+	}
+	get custom_unlocked(): boolean {
+		const player = this.player;
+		return (
+			(this.book?.n ?? 0) >= tod_custom_after &&
+			this.play?.s === 'p' &&
+			player !== -1 &&
+			this.takes_custom[other(player)]
+		);
+	}
 	get dare_link(): string {
 		return `${globalThis.location?.origin ?? ''}/d/${this.me_name}`;
 	}
@@ -101,7 +124,12 @@ export class TodClient {
 		const play = this.play;
 		const player = this.player;
 		if (!play || player === -1 || play.s === 'p' || play.r === 'e') return '';
-		return tod_result_line(play, player, `${globalThis.location?.host ?? ''}/d/${this.me_name}`);
+		return tod_result_line(
+			play,
+			player,
+			`${globalThis.location?.host ?? ''}/d/${this.me_name}`,
+			this.my_nerve
+		);
 	}
 
 	start(): () => void {
@@ -164,6 +192,7 @@ export class TodClient {
 		if (turn_key(previous) !== turn_key(reply.g)) {
 			this.clear_draft();
 			this.reason = '';
+			this.custom = '';
 		}
 		if (previous?.v !== reply.g?.v) {
 			clearTimeout(this.peer_timer);
@@ -172,6 +201,8 @@ export class TodClient {
 		this.game = reply.g;
 		if (reply.b !== undefined) this.book = reply.b;
 		if (reply.k !== undefined) this.streak = reply.k;
+		if (reply.n !== undefined) this.nerve = reply.n;
+		if (reply.x !== undefined) this.takes_custom = reply.x;
 		this.loaded = true;
 		this.epoch++;
 	}
@@ -266,8 +297,12 @@ export class TodClient {
 	async end(): Promise<void> {
 		await this.mutate('e');
 	}
-	async color(c: TodColor): Promise<void> {
-		await this.mutate('c', { c });
+	async color(c: TodColor, x?: string): Promise<void> {
+		const text = x?.trim();
+		if (await this.mutate('c', { c, ...(text ? { x: text } : {}) })) this.custom = '';
+	}
+	async set_custom(o: boolean): Promise<void> {
+		await this.mutate('o', { o });
 	}
 	async open(d: TodKind): Promise<void> {
 		await this.mutate('k', { d: this.game?.s === 'o' ? 'd' : d });
@@ -297,7 +332,7 @@ export class TodClient {
 	}
 
 	async attach(file: File): Promise<void> {
-		if (!this.can_type || this.step !== 'a' || this.uploading) return;
+		if (!this.can_type || this.step !== 'a' || this.play?.x != null || this.uploading) return;
 		if (!file.type.startsWith('image/')) {
 			this.reason = 'images only';
 			return;

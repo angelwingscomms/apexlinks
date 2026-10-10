@@ -6,9 +6,11 @@ import {
 	normalize_tod_id,
 	other,
 	parse_tod_action,
+	nerve_delta,
 	parse_tod_pair,
 	tick_tod,
 	tod_actor,
+	tod_custom_after,
 	tod_due,
 	tod_failure,
 	tod_http,
@@ -24,6 +26,7 @@ import {
 	type TodEffect,
 	type TodFault,
 	type TodGame,
+	type TodNerveDelta,
 	type TodPlayer,
 	type TodStreak
 } from '../../src/lib/tod';
@@ -53,6 +56,7 @@ type TodDelivery = Readonly<{
 	m: readonly Message[]; // encrypted messages awaiting archive
 	n: readonly [TodNotice | null, TodNotice | null]; // attention label by player
 	s: boolean; // event delivered to both hubs
+	x?: readonly [TodNerveDelta | null, TodNerveDelta | null]; // nerve change by player
 }>;
 
 type TodRecord = Readonly<{
@@ -65,6 +69,7 @@ type TodRecord = Readonly<{
 	e: number; // previous receipt expiry
 	b: TodBook; // games and wins between the pair, kept across rematches
 	k: TodStreak | null; // pair streak
+	o: [boolean, boolean]; // each player takes custom cards from the other
 }>;
 
 type TodReceipt = Readonly<{
@@ -153,7 +158,7 @@ export async function flush_tod(
 				await storage.delete(key);
 				continue;
 			}
-			const { e, n } = value;
+			const { e, n, x } = value;
 			let next: TodDelivery = value;
 			try {
 				if (!next.s)
@@ -167,7 +172,7 @@ export async function flush_tod(
 										authorization: `Bearer ${secret}`,
 										'content-type': 'application/json'
 									},
-									body: JSON.stringify({ e, u: uid, n: n[index] })
+									body: JSON.stringify({ e, u: uid, n: n[index], x: x?.[index] ?? null })
 								}
 							);
 							if (!response.ok) throw new Error('tod_delivery_failed');
@@ -263,10 +268,20 @@ function confirmed(game: TodGame, a: readonly (number | null)[]): boolean {
 	return a.every((time) => time !== null);
 }
 
+// games stored before custom cards existed have no game x, and turns no u
+function upgrade_game(value: unknown): unknown {
+	if (!is_obj(value) || (value.s !== 'p' && value.s !== 'o' && value.s !== 'f')) return value;
+	const h = Array.isArray(value.h)
+		? value.h.map((turn) => (is_obj(turn) && !('u' in turn) ? { ...turn, u: 0 } : turn))
+		: value.h;
+	return { ...value, x: 'x' in value ? value.x : null, h };
+}
+
 function read_record(value: unknown, players: readonly [string, string]): TodRecord | null {
 	if (value === undefined) return null;
 	const row = stored_object(value);
 	if (row.z !== 3) return null;
+	row.g = upgrade_game(row.g);
 	if (
 		!is_tod_game(row.g) ||
 		row.g.p[0] !== players[0] ||
@@ -282,10 +297,11 @@ function read_record(value: unknown, players: readonly [string, string]): TodRec
 		(row.l !== null && !is_stored_id(row.l)) ||
 		(row.l === null ? row.e !== 0 : row.e === 0 || row.l === row.g.i) ||
 		!is_book(row.b) ||
-		(row.k !== null && !is_streak(row.k))
+		(row.k !== null && !is_streak(row.k)) ||
+		!is_pair_of(row.o ?? [true, true], (item) => typeof item === 'boolean')
 	)
 		throw new Error('tod_bad_storage');
-	return row as unknown as TodRecord;
+	return { ...row, o: row.o ?? [true, true] } as unknown as TodRecord;
 }
 
 function read_receipt(value: unknown): TodReceipt | null {
@@ -416,7 +432,8 @@ async function effect_messages(
 					d: turn.d,
 					z: turn.z,
 					b: turn.b,
-					l: g.l
+					l: g.l,
+					u: turn.u
 				}
 			});
 		} else if (effect.k === 'y' || effect.k === 'o') {
@@ -487,7 +504,8 @@ async function persist_change(
 		e: { type: 't', p: players, i: game.i, v: game.v, d: now },
 		m: await effect_messages(players, game, x, actor, sealed, now),
 		n: notices_for(before?.g ?? null, game),
-		s: false
+		s: false,
+		x: [nerve_delta(x, 0), nerve_delta(x, 1)]
 	} satisfies TodDelivery);
 }
 
@@ -523,7 +541,8 @@ function reply(
 		e,
 		s: Date.now(),
 		b: record?.b ?? null,
-		k: record?.k ?? null
+		k: record?.k ?? null,
+		x: record?.o ?? [true, true]
 	});
 }
 
@@ -596,7 +615,7 @@ async function attempt(
 	store: TodStore,
 	prefix: string,
 	game: TodGame,
-	command: Exclude<TodAction, { k: 'i' }>,
+	command: Exclude<TodAction, { k: 'i' | 'o' }>,
 	actor: string,
 	now: number
 ): Promise<{ out: Outcome; deck: readonly [string, TodDeck] | null }> {
@@ -607,6 +626,17 @@ async function attempt(
 		case 'k': {
 			if (!('c' in game) || game.c === null) throw new TodError('phase');
 			const level = tod_round(game.n);
+			if (game.x !== null) {
+				const q: TodCard = {
+					i: `${level}${game.c}${command.d}99`,
+					l: level,
+					c: game.c,
+					k: command.d,
+					y: 'a',
+					x: game.x
+				};
+				return { out: apply_tod(game, { ...base, k: 'k', q }, now), deck: null };
+			}
 			// a forfeit is the last card of the game, so a rule for "your next answer" means nothing
 			const forfeit = game.s === 'o';
 			const key = `${prefix}:d:${level}${game.c}${command.d}${forfeit ? 'f' : ''}`;
@@ -627,7 +657,10 @@ async function attempt(
 				deck: null
 			};
 		case 'c':
-			return { out: apply_tod(game, { ...base, k: 'c', c: command.c }, now), deck: null };
+			return {
+				out: apply_tod(game, { ...base, k: 'c', c: command.c, x: command.x ?? null }, now),
+				deck: null
+			};
 		case 'h':
 			return { out: apply_tod(game, { ...base, k: 'h', x: command.x }, now), deck: null };
 		case 'r':
@@ -664,13 +697,22 @@ async function play(
 				l: record?.g.i ?? null,
 				e: record ? now + receipt_window : 0,
 				b: record?.b ?? { n: 0, w: [0, 0] },
-				k: record?.k ?? null
+				k: record?.k ?? null,
+				o: record?.o ?? [true, true]
 			},
 			x: [],
 			deck: null
 		};
 	}
 	if (!record) throw new TodError('phase');
+	if (command.k === 'o')
+		return { next: { ...record, o: set_pair(record.o, index, command.o) }, x: [], deck: null };
+	if (
+		command.k === 'c' &&
+		command.x !== undefined &&
+		(record.g.s !== 'p' || record.b.n < tod_custom_after || !record.o[other(index)])
+	)
+		throw new TodError('denied');
 	const { out, deck } = await attempt(store, prefix, record.g, command, actor, now);
 	return {
 		next: {
@@ -757,7 +799,8 @@ async function handle_tod(
 				if (next.l && now >= next.e) next = { ...next, l: null, e: 0 };
 				if (command.k === 'i' || (record?.l && !next.l))
 					await compact_receipts(store, prefix, next.g.i, next.l);
-				await persist_change(store, prefix, players, record, next, plan.x, sealed, actor, now);
+				if (command.k === 'o') await store.put(current_key, next);
+				else await persist_change(store, prefix, players, record, next, plan.x, sealed, actor, now);
 				const receipt: TodReceipt = {
 					u: actor,
 					f: fingerprint,

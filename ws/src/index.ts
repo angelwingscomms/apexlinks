@@ -73,7 +73,7 @@ const worker: ExportedHandler<Env> = {
 		}
 
 		const hub = url.pathname.match(
-			/^\/hub\/([^/]+)\/(unread|read|mute|unmute|mutes|sub|unsub|convs|conv|sv|auth)$/
+			/^\/hub\/([^/]+)\/(unread|read|mute|unmute|mutes|sub|unsub|convs|conv|sv|auth|nerve)$/
 		);
 		if (hub) {
 			const secret = await get_secret(env.SECRET, env.DEV_SECRET);

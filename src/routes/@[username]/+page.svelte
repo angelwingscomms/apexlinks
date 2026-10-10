@@ -3,6 +3,7 @@
 	import { page } from '$app/stores';
 	import MuteButton from '$lib/components/MuteButton.svelte';
 	import { local_time } from '$lib/tz';
+	import { nerve_line } from '$lib/tod';
 	let { data } = $props();
 	let u = $state(data.u);
 	let muted = $state(data.muted as boolean);
@@ -62,6 +63,9 @@
 <section class="prof reveal mx-auto max-w-[560px]">
 	<div class="eyebrow">user</div>
 	<h1 class="display mt-3 mb-6 text-[clamp(24px,4vw,34px)]">{username}</h1>
+	{#if data.nerve && data.nerve.n > 0}<p class="-mt-4 mb-6 text-xs text-mute">
+			{nerve_line(data.nerve)}
+		</p>{/if}
 
 	<div class="card mb-6 flex flex-col gap-3">
 		{#if u.co}

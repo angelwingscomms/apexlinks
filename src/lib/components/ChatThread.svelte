@@ -872,7 +872,7 @@
 				<Smile size={15} />
 			</button>
 		{/if}
-		{#if tod_mode && tod.can_type && tod.step === 'a'}
+		{#if tod_mode && tod.can_type && tod.step === 'a' && tod.play?.x === null}
 			<label class="btn btn-icon cursor-pointer" aria-label="add image" title="add image">
 				<ImageIcon size={15} />
 				<input

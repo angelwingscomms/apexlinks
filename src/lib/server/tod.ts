@@ -10,7 +10,7 @@ import {
 	type TodAction
 } from '../tod';
 import { get_secret, type QEnv } from './qdrant';
-import { assert_session_current } from './hub_client';
+import { assert_session_current, get_nerve } from './hub_client';
 import { guard } from './rl';
 
 async function call_tod(
@@ -43,7 +43,12 @@ async function call_tod(
 		(response.status === 403 && body.e === 'a')
 	)
 		throw new Error('tod_bad_response');
-	return tod_http(response.status, body);
+	if (response.status !== 200) return tod_http(response.status, body);
+	const [first, second] = await Promise.all([
+		get_nerve(env, ws, players[0]),
+		get_nerve(env, ws, players[1])
+	]);
+	return tod_http(200, { ...body, n: [first, second] });
 }
 
 function failed_tod(cause: unknown): Response {

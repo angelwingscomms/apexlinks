@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
-	import { tod_rules } from '$lib/tod';
+	import { nerve_line, tod_rules } from '$lib/tod';
 
 	let { data } = $props();
 
@@ -13,6 +13,9 @@
 
 	const link = $derived(`${data.origin}/d/${data.name}`);
 	const login_href = $derived(`/login?next=${encodeURIComponent('/d/' + data.name)}`);
+	const blurb = $derived(
+		`${nerve_line(data.nerve)} · truth or dare, by text. 9 lives. 90 seconds a card. no edits.`
+	);
 
 	onMount(() => {
 		can_share = !!navigator.share;
@@ -68,15 +71,9 @@
 
 <svelte:head>
 	<title>{data.name} dared you · x3</title>
-	<meta
-		name="description"
-		content="truth or dare, by text. 9 lives. 90 seconds a card. no edits."
-	/>
+	<meta name="description" content={blurb} />
 	<meta property="og:title" content="{data.name} dared you" />
-	<meta
-		property="og:description"
-		content="truth or dare, by text. 9 lives. 90 seconds a card. no edits."
-	/>
+	<meta property="og:description" content={blurb} />
 	<meta property="og:url" content="{data.origin}/d/{data.name}" />
 	<meta name="twitter:card" content="summary" />
 </svelte:head>
@@ -86,6 +83,7 @@
 	<h1 class="font-display mt-4 text-[clamp(30px,7vw,44px)] leading-[0.96]">
 		{data.name} dared you.
 	</h1>
+	<p class="mt-3 text-[13px] text-mute">{nerve_line(data.nerve)}</p>
 	<ul class="mt-5 flex flex-col gap-1.5 text-[14px] leading-[1.6] text-ink-soft">
 		{#each tod_rules as line}<li>{line}</li>{/each}
 	</ul>

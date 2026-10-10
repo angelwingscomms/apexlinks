@@ -3,10 +3,13 @@
 	import {
 		color_dot,
 		color_label,
+		custom_max,
 		keeps_rule,
+		nerve_line,
 		other,
 		rule_label,
 		streak_days,
+		tod_custom_after,
 		tod_forfeit,
 		tod_heat,
 		tod_lives,
@@ -30,6 +33,7 @@
 	let end_open = $state(false);
 	let skip_open = $state(false);
 	let dodge_open = $state(false);
+	let writing = $state(false);
 
 	const me = $derived(c.player);
 	const them = $derived(me === 0 ? 1 : 0);
@@ -42,7 +46,10 @@
 	const dot = $derived(play?.c ? color_dot[play.c] : '');
 	const headline = $derived(play?.w === null ? 'draw' : play?.w === me ? 'you won' : `${n} won`);
 	const forfeit = $derived(play && play.w !== null ? play.h[other(play.w)] : null);
-	const skip_label = $derived(play?.s === 'o' ? 'skip forfeit' : 'skip · you lose a life');
+	const written_by = $derived(play?.x != null ? ` · written by ${play.t === me ? n : 'you'}` : '');
+	const skip_label = $derived(
+		play?.s === 'o' ? 'skip forfeit' : play?.x != null ? 'skip · free' : 'skip · you lose a life'
+	);
 	const held = $derived(
 		play?.q
 			? [play.u[play.t], play.q.y === 'c' ? play.q.r : undefined].filter(
@@ -65,6 +72,20 @@
 		<p class="break-all font-mono text-xs">{c.dare_link}</p>
 		<button class="btn mx-auto" onclick={() => c.copy_link()}>copy link</button>
 	</div>
+{/snippet}
+
+{#snippet custom_toggle()}
+	{#if (c.book?.n ?? 0) >= tod_custom_after && me !== -1}
+		<label class="flex items-start gap-2 text-left text-sm"
+			><input
+				class="!w-auto shrink-0"
+				type="checkbox"
+				checked={c.takes_custom[me]}
+				{disabled}
+				onchange={(e) => c.set_custom(e.currentTarget.checked)}
+			/>take custom cards from {n}</label
+		>
+	{/if}
 {/snippet}
 
 {#snippet book_line()}
@@ -110,6 +131,7 @@
 				>dare {n}</button
 			>
 			{@render link_block()}
+			{@render custom_toggle()}
 		</div>
 	{:else if c.game?.s === 'i'}
 		<div class="m-auto flex w-full flex-col gap-6 text-center">
@@ -168,6 +190,7 @@
 					<button class="btn mx-auto" {disabled} onclick={() => c.share()}>share</button>
 				{/if}
 				{@render book_line()}
+				{@render custom_toggle()}
 				<label class="mx-auto flex items-start gap-2 text-left text-sm"
 					><input class="!w-auto shrink-0" type="checkbox" bind:checked={adult} />i’m 18 or older.</label
 				>
@@ -191,9 +214,12 @@
 					</div>
 					{#each [me, them] as p (p)}
 						<div class="flex items-center gap-3">
-							<span class="w-16 shrink-0 truncate text-sm text-ink-soft"
-								>{p === me ? 'you' : n}</span
-							>
+							<div class="flex w-32 shrink-0 flex-col">
+								<span class="truncate text-sm text-ink-soft">{p === me ? 'you' : n}</span>
+								<span class="text-[11px] leading-tight text-mute"
+									>{nerve_line(p === me ? c.my_nerve : c.their_nerve)}</span
+								>
+							</div>
 							<span class="flex min-w-0 flex-1 gap-1 text-sm leading-none"
 								>{#each slots as k (k)}<span>{k < play.l[p] ? '●' : '○'}</span>{/each}</span
 							>
@@ -216,16 +242,36 @@
 					{#if c.step === 'c'}
 						{#if c.my_move}
 							<h2 class="text-center font-display text-4xl">pick {n}’s {noun}</h2>
+							{#if c.custom_unlocked}
+								{#if writing}
+									<textarea
+										class="rounded-xl border border-line bg-panel-solid p-3 text-sm"
+										rows="3"
+										maxlength={custom_max}
+										bind:value={c.custom}
+										placeholder="write their card. they can skip it free."
+										aria-label="write their card"></textarea>
+								{:else}
+									<button
+										class="mx-auto text-sm text-ink-soft underline underline-offset-4"
+										onclick={() => (writing = true)}>write it yourself</button
+									>
+								{/if}
+							{:else if play.s === 'p' && (c.book?.n ?? 0) < tod_custom_after}
+								<p class="text-center text-xs text-mute">
+									custom cards unlock after 3 games together.
+								</p>
+							{/if}
 							<div class="grid grid-cols-2 gap-3">
 								<button
 									class="btn btn-amber min-h-16 text-lg"
 									{disabled}
-									onclick={() => c.color('b')}>{color_dot.b} {color_label.b}</button
+									onclick={() => c.color('b', c.custom)}>{color_dot.b} {color_label.b}</button
 								>
 								<button
 									class="btn btn-amber min-h-16 text-lg"
 									{disabled}
-									onclick={() => c.color('r')}>{color_dot.r} {color_label.r}</button
+									onclick={() => c.color('r', c.custom)}>{color_dot.r} {color_label.r}</button
 								>
 							</div>
 							{#if play.s === 'p'}
@@ -308,7 +354,7 @@
 								class="flex flex-col items-center gap-3 rounded-3xl border border-line bg-panel-solid px-6 py-12 text-center"
 							>
 								<span class="text-7xl leading-none">{dot}</span>
-								<p class="eyebrow">sealed</p>
+								<p class="eyebrow">sealed{written_by}</p>
 								<p class="text-sm text-ink-soft">round {round} · picked by {n}</p>
 							</div>
 							<h2 class="text-center font-display text-3xl">truth or dare?</h2>
@@ -346,7 +392,7 @@
 					{:else if c.step === 'a' && play.q}
 						<p class="eyebrow text-center">
 							{dot}
-							{play.q.k === 't' ? 'truth' : 'dare'} · round {round}
+							{play.q.k === 't' ? 'truth' : 'dare'} · round {round}{written_by}
 						</p>
 						<h2 class="px-2 text-center font-display text-3xl leading-snug">{play.q.x}</h2>
 						{#each held as rule}
@@ -401,7 +447,8 @@
 				</main>
 
 				{#if play.s === 'p'}
-					<div class="flex justify-center border-t border-line pt-4">
+					<div class="flex flex-col items-center gap-3 border-t border-line pt-4">
+						{@render custom_toggle()}
 						<button class="btn btn-ghost" {disabled} onclick={() => (end_open = true)}
 							>end game</button
 						>

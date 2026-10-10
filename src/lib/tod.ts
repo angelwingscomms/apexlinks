@@ -8,6 +8,10 @@ export const tod_open_ms = 90_000;
 export const tod_grace_ms = 5_000;
 export const tod_step_ms = 86_400_000;
 export const answer_max = 1800;
+export const custom_max = 200;
+export const tod_custom_after = 3;
+export const nerve_window = 50;
+export const nerve_min = 10;
 
 export const tod_rules = [
 	'9 lives. 9 rounds. hotter every round.',
@@ -55,6 +59,7 @@ export type TodTurn = Readonly<{
 	r: 0 | TodReaction; // the other player's reaction: pending, ok, why, dodge
 	w: string | null; // answer to why, empty when passed, null until then
 	m: string | null; // image key sent with the answer
+	u: 0 | 1; // the other player wrote this card
 }>;
 
 type TodBase = Readonly<{
@@ -93,6 +98,7 @@ export type TodPlay = TodBase &
 		e: number; // when the current step runs out
 		w: TodPlayer | null; // winner
 		r: 'z' | 'n' | 'e' | null; // how it ended: zero lives, nine rounds, ended early
+		x: string | null; // card the other player wrote for the current turn
 	}>;
 
 export type TodGame = TodInvitation | TodClosed | TodPlay;
@@ -109,11 +115,22 @@ export type TodStreak = Readonly<{
 	f: number; // day a freeze covered, -1 never
 }>;
 
+export type TodNerve = Readonly<{
+	w: string; // last blue cards, oldest first: a answered, s skipped
+	n: number; // cards answered, all time
+}>;
+
+export type TodNerveDelta = Readonly<{
+	a: number; // cards answered
+	w: string; // blue outcomes to append, in order
+}>;
+
 export type TodEffect = Readonly<
 	| { k: 't'; t: TodTurn } // a turn resolved
 	| { k: 'y' | 'o'; p: TodPlayer; n: number } // p asked why, or called dodge, on turn n
 	| { k: 'h'; p: TodPlayer; n: number; x: string } // p answered why on turn n, empty when passed
 	| { k: 'f' } // the winner was decided or the game ended
+	| { k: 'n'; p: TodPlayer; c: TodColor } // p ended the game on their own sealed or open card
 >;
 
 export type TodCommand = Readonly<
@@ -124,7 +141,7 @@ export type TodCommand = Readonly<
 	} & (
 		| { k: 'j'; c: TodColor } // accept and color their first card
 		| { k: 'd' | 'w' | 'e' | 's' } // decline, withdraw, end, skip
-		| { k: 'c'; c: TodColor } // color their card
+		| { k: 'c'; c: TodColor; x: string | null } // color their card, x when they wrote it
 		| { k: 'k'; q: TodCard } // card the server drew for the chosen kind
 		| { k: 'a'; x: string; z: number; m: string | null } // answer the open card, text and/or image
 		| { k: 'r'; r: TodReaction } // ok, why, dodge
@@ -140,7 +157,8 @@ export type TodAction = Readonly<
 		| { k: 'i'; i: string | null; a: true } // dare them, or a rematch
 		| { k: 'j'; i: string; a: true; c: TodColor } // take the dare, color their first card
 		| { k: 'd' | 'w' | 'e' | 's'; i: string } // decline, withdraw, end, skip
-		| { k: 'c'; i: string; c: TodColor } // color their card
+		| { k: 'c'; i: string; c: TodColor; x?: string } // color their card, x to write it yourself
+		| { k: 'o'; i: string | null; o: boolean } // take custom cards from this player or not
 		| { k: 'k'; i: string; d: TodKind } // truth or dare, opens the card
 		| { k: 'a'; i: string; x: string; z: number; m: string | null } // answer the open card, text and/or image
 		| { k: 'r'; i: string; r: TodReaction } // ok, why, dodge
@@ -176,6 +194,8 @@ export type TodReply = Readonly<{
 	s?: number; // server time, for the countdown
 	b?: TodBook | null; // games and wins between the pair
 	k?: TodStreak | null; // pair streak
+	n?: readonly [TodNerve | null, TodNerve | null]; // nerve by player
+	x?: readonly [boolean, boolean]; // each player takes custom cards from the other
 }>;
 
 export type TodFailure = Readonly<{
@@ -224,6 +244,12 @@ export function parse_tod_pair(value: string): readonly [string, string] {
 	return players;
 }
 
+export function normalize_custom(text: unknown): string {
+	require_tod(typeof text === 'string', 'text');
+	require_tod(text.trim().length >= 4 && text.trim().length <= custom_max, 'text');
+	return text.trim();
+}
+
 export function normalize_tod_answer(text: unknown): string {
 	require_tod(typeof text === 'string', 'text');
 	require_tod(text.trim().length > 0 && text.trim().length <= answer_max, 'text');
@@ -237,7 +263,8 @@ const action_keys: Record<string, readonly string[]> = {
 	w: [],
 	e: [],
 	s: [],
-	c: ['c'],
+	c: ['c', 'x'],
+	o: ['o'],
 	k: ['d'],
 	a: ['x', 'z', 'm'],
 	r: ['r'],
@@ -259,6 +286,10 @@ export function parse_tod_action(value: unknown): TodAction {
 		require_tod(value.i !== null || value.v === 0, 'input');
 		return { ...base, k, i: value.i === null ? null : normalize_tod_id(value.i), a: true };
 	}
+	if (k === 'o') {
+		require_tod(typeof value.o === 'boolean', 'input');
+		return { ...base, k, i: value.i === null ? null : normalize_tod_id(value.i), o: value.o };
+	}
 	const i = normalize_tod_id(value.i);
 	if (k === 'j') {
 		require_tod(value.a === true, 'adult');
@@ -267,7 +298,13 @@ export function parse_tod_action(value: unknown): TodAction {
 	}
 	if (k === 'c') {
 		require_tod(is_color(value.c), 'input');
-		return { ...base, k, i, c: value.c };
+		return {
+			...base,
+			k,
+			i,
+			c: value.c,
+			...(value.x === undefined ? {} : { x: normalize_custom(value.x) })
+		};
 	}
 	if (k === 'k') {
 		require_tod(value.d === 't' || value.d === 'd', 'input');
@@ -361,6 +398,7 @@ function is_tod_turn(value: unknown): value is TodTurn {
 		(value.k === 'a' || value.k === 's' || value.k === 't' || value.k === 'x') &&
 		is_text(value.x) &&
 		(value.m === null || is_image_key(value.m)) &&
+		(value.u === 0 || value.u === 1) &&
 		(value.k === 'a') === (value.x.length > 0 || value.m !== null) &&
 		is_int(value.d, 0, tod_open_ms) &&
 		is_int(value.z, 0, 99) &&
@@ -398,6 +436,8 @@ export function is_tod_game(value: unknown): value is TodGame {
 		is_int(value.e) &&
 		(value.w === null || value.w === 0 || value.w === 1) &&
 		(value.r === null || value.r === 'z' || value.r === 'n' || value.r === 'e') &&
+		(value.x === null ||
+			(typeof value.x === 'string' && value.x.length > 0 && value.x.length <= custom_max)) &&
 		(value.s === 'p'
 			? value.r === null && value.w === null
 			: value.s === 'o'
@@ -432,7 +472,9 @@ export function is_tod_reply(value: unknown): value is TodReply {
 		(value.e === null || value.r === null) &&
 		(value.s === undefined || is_int(value.s)) &&
 		(value.b === undefined || value.b === null || is_book(value.b)) &&
-		(value.k === undefined || value.k === null || is_streak(value.k))
+		(value.k === undefined || value.k === null || is_streak(value.k)) &&
+		(value.n === undefined || is_two(value.n, (item) => item === null || is_nerve(item))) &&
+		(value.x === undefined || is_two(value.x, (item) => typeof item === 'boolean'))
 	);
 }
 
@@ -509,6 +551,7 @@ function resolve_turn(
 	const q = g.q;
 	const answered = k === 'a';
 	const playing = g.s === 'p';
+	const custom = g.x !== null;
 	const rules = [g.u[p], q?.y === 'c' ? (q.r ?? null) : null].filter(
 		(rule): rule is TodRule => rule !== null
 	);
@@ -516,7 +559,7 @@ function resolve_turn(
 	const d = answered ? Math.min(Math.max(at - g.o, 0), tod_open_ms) : tod_open_ms;
 	if (playing) {
 		if (b) lose_life(g, p);
-		if (!answered) lose_life(g, p);
+		if (!answered && !custom) lose_life(g, p);
 		g.m = pair_set(g.m, p, g.m[p] + d);
 		g.g = pair_set(g.g, p, g.g[p] + (answered ? c : 'k'));
 	}
@@ -533,7 +576,8 @@ function resolve_turn(
 		b,
 		r: answered && playing ? 0 : 1,
 		w: null,
-		m: answered ? m : null
+		m: answered ? m : null,
+		u: custom ? 1 : 0
 	};
 	g.h = pair_set(g.h, p, turn);
 	if (playing) {
@@ -541,6 +585,7 @@ function resolve_turn(
 		g.t = other(p);
 	}
 	g.c = null;
+	g.x = null;
 	g.q = null;
 	g.o = 0;
 	g.e = at + tod_step_ms;
@@ -559,6 +604,7 @@ function finish(g: Draft, x: TodEffect[], w: TodPlayer | null, r: 'z' | 'n', at:
 	g.n = tod_forfeit;
 	g.t = other(w);
 	g.c = null;
+	g.x = null;
 	g.q = null;
 	g.o = 0;
 	g.e = at + tod_step_ms;
@@ -606,7 +652,8 @@ function start_tod(game: TodInvitation, color: TodColor, at: number): TodPlay {
 		o: 0,
 		e: at + tod_step_ms,
 		w: null,
-		r: null
+		r: null,
+		x: null
 	};
 }
 
@@ -631,16 +678,21 @@ export function apply_tod(game: TodGame, command: TodCommand, now: number): Outc
 	const x: TodEffect[] = [];
 	if (command.k === 'e') {
 		require_tod(game.s === 'p', 'phase');
+		const step = tod_step(game);
 		g.s = 'f';
 		g.r = 'e';
-		return { g, x: [{ k: 'f' }] };
+		// ending the game on your own card would otherwise be a skip that costs nothing
+		const fled =
+			actor === game.t && (step === 'k' || step === 'a') && game.c !== null && game.x === null;
+		return { g, x: [{ k: 'f' }, ...(fled ? [{ k: 'n' as const, p: actor, c: game.c! }] : [])] };
 	}
 	require_tod(actor === tod_actor(game), 'denied');
 	const step = tod_step(game);
 	switch (command.k) {
 		case 'c':
-			require_tod(step === 'c', 'phase');
+			require_tod(step === 'c' && (command.x === null || game.s === 'p'), 'phase');
 			g.c = command.c;
+			g.x = command.x;
 			g.e = now + tod_step_ms;
 			break;
 		case 'h': {
@@ -670,6 +722,8 @@ export function apply_tod(game: TodGame, command: TodCommand, now: number): Outc
 				is_tod_card(command.q) &&
 					command.q.l === tod_round(game.n) &&
 					command.q.c === game.c &&
+					command.q.i.endsWith('99') === (game.x !== null) &&
+					(game.x === null || (command.q.x === game.x && command.q.y === 'a')) &&
 					(game.s === 'p' || (command.q.k === 'd' && command.q.y === 'a')),
 				'card'
 			);
@@ -678,7 +732,10 @@ export function apply_tod(game: TodGame, command: TodCommand, now: number): Outc
 			break;
 		case 'a':
 			require_tod(step === 'a' && now <= game.o + tod_open_ms + tod_grace_ms, 'phase');
-			require_tod(command.m === null || command.m.startsWith(`${command.u}/`), 'input');
+			require_tod(
+				command.m === null || (game.x === null && command.m.startsWith(`${command.u}/`)),
+				'input'
+			);
 			x.push(
 				resolve_turn(
 					g,
@@ -748,8 +805,52 @@ export function streak_days(k: TodStreak | null | undefined, now: number): numbe
 	return k.d === day - 2 && day - 1 - k.f >= 7 ? k.n : 0;
 }
 
-export function tod_result_line(game: TodPlay, me: TodPlayer, link: string): string {
+export function tod_result_line(
+	game: TodPlay,
+	me: TodPlayer,
+	link: string,
+	nerve?: TodNerve | null
+): string {
 	const dots = [...game.g[me]].map((c) => (c === 'k' ? '⚫' : color_dot[c as TodColor])).join('');
 	const round = Math.max(game.g[0].length, game.g[1].length);
-	return `tod ${game.l[me]}–${game.l[other(me)]} · round ${round} · ${dots} · ${link}`;
+	const pct = nerve_pct(nerve);
+	return `tod ${game.l[me]}–${game.l[other(me)]} · round ${round} · ${dots}${pct === null ? '' : ` · nerve ${pct}%`} · ${link}`;
+}
+
+export function nerve_pct(nerve: TodNerve | null | undefined): number | null {
+	if (!nerve || nerve.w.length < nerve_min) return null;
+	return Math.round((100 * [...nerve.w].filter((c) => c === 'a').length) / nerve.w.length);
+}
+
+export function nerve_line(nerve: TodNerve | null | undefined): string {
+	const pct = nerve_pct(nerve);
+	return `nerve ${pct === null ? 'new' : `${pct}%`} · ${nerve?.n ?? 0} cards`;
+}
+
+export function is_nerve(value: unknown): value is TodNerve {
+	return (
+		is_obj(value) &&
+		typeof value.w === 'string' &&
+		new RegExp(`^[as]{0,${nerve_window}}$`).test(value.w) &&
+		is_int(value.n)
+	);
+}
+
+// red skips and cards the other player wrote never touch the percentage: nobody's public
+// number should drop for saying no to sexual cards or to a stranger's own words
+export function nerve_delta(effects: readonly TodEffect[], p: TodPlayer): TodNerveDelta | null {
+	let a = 0;
+	let w = '';
+	for (const effect of effects) {
+		if (effect.k === 't' && effect.t.p === p) {
+			if (effect.t.k === 'a') a += 1;
+			if (effect.t.c === 'b' && !effect.t.u) w += effect.t.k === 'a' ? 'a' : 's';
+		}
+		if (effect.k === 'n' && effect.p === p && effect.c === 'b') w += 's';
+	}
+	return a || w ? { a, w } : null;
+}
+
+export function bump_nerve(nerve: TodNerve | null, delta: TodNerveDelta): TodNerve {
+	return { w: ((nerve?.w ?? '') + delta.w).slice(-nerve_window), n: (nerve?.n ?? 0) + delta.a };
 }

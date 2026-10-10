@@ -8,7 +8,13 @@ import {
 	tick_due_tod,
 	type TodNotice
 } from './tod_store';
-import { tod_http, normalize_tod_id } from '../../src/lib/tod';
+import {
+	bump_nerve,
+	tod_http,
+	normalize_tod_id,
+	type TodNerve,
+	type TodNerveDelta
+} from '../../src/lib/tod';
 import { get_user_name } from '../../src/lib/server/user';
 import { chat_url } from '../../src/lib/links';
 import {
@@ -72,16 +78,19 @@ export class ChatHub implements DurableObject {
 				e?: unknown;
 				u?: unknown;
 				n?: unknown;
+				x?: unknown;
 			} | null;
 			if (
 				!body ||
 				!is_tod_event(body.e) ||
 				typeof body.u !== 'string' ||
 				!body.e.p.includes(body.u) ||
-				(body.n !== null && !is_tod_notice(body.n))
+				(body.n !== null && !is_tod_notice(body.n)) ||
+				(body.x !== undefined && body.x !== null && !is_nerve_delta(body.x))
 			)
 				return new Response('bad', { status: 400 });
 			const notice = is_tod_notice(body.n) ? body.n : null;
+			const delta = is_nerve_delta(body.x) ? body.x : null;
 			const uid = normalize_tod_id(body.u);
 			if (!this.state.id.equals(this.env.CHAT_HUB.idFromName(uid)))
 				return new Response('denied', { status: 403 });
@@ -96,6 +105,10 @@ export class ChatHub implements DurableObject {
 				const current = await store.get<ConvEntry>('conv:' + conv);
 				if (!current || current.last <= event.d)
 					await store.put('conv:' + conv, { peer, last: event.d, preview: 'truth or dare' });
+				if (delta) {
+					const nerve = await store.get<TodNerve>('tod-nerve');
+					await store.put('tod-nerve', bump_nerve(nerve ?? null, delta));
+				}
 				return true;
 			});
 			if (!fresh) return new Response('ok');
@@ -248,6 +261,9 @@ export class ChatHub implements DurableObject {
 		if (url.pathname === '/convs' && request.method === 'GET') {
 			const convs = await this.list_convs();
 			return Response.json({ convs });
+		}
+		if (url.pathname === '/nerve' && request.method === 'GET') {
+			return Response.json((await this.state.storage.get<TodNerve>('tod-nerve')) ?? null);
 		}
 		if (url.pathname === '/sv' && request.method === 'GET') {
 			const sv = (await this.state.storage.get<number>('sv')) ?? 0;
@@ -555,6 +571,17 @@ export class ChatHub implements DurableObject {
 		);
 		if (gone.length) await this.state.storage.delete(gone);
 	}
+}
+
+function is_nerve_delta(value: unknown): value is TodNerveDelta {
+	if (!value || typeof value !== 'object') return false;
+	const row = value as Record<string, unknown>;
+	return (
+		Number.isSafeInteger(row.a) &&
+		(row.a as number) >= 0 &&
+		typeof row.w === 'string' &&
+		/^[as]{0,50}$/.test(row.w)
+	);
 }
 
 function tod_attention(name: string, notice: TodNotice): string {
