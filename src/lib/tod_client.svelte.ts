@@ -18,6 +18,7 @@ import {
 	type TodStreak
 } from './tod';
 import { ws_on, ws_send } from './ws';
+import { upload } from './attach';
 
 function turn_key(game: TodGame | null): string | undefined {
 	return game && 'n' in game ? `${game.i}:${game.n}:${tod_step(game)}` : game?.i;
@@ -32,6 +33,8 @@ export class TodClient {
 	fault = $state('');
 	reason = $state('');
 	draft = $state('');
+	image = $state<string | null>(null);
+	uploading = $state(false);
 	rewrites = $state(0);
 	peer_typing = $state<'t' | 'd' | 'i'>('i');
 	now = $state(Date.now());
@@ -282,16 +285,32 @@ export class TodClient {
 	async submit(): Promise<void> {
 		if (!this.can_type) return;
 		const x = this.draft.trim();
-		if (!x) {
+		const m = this.step === 'a' ? this.image : null;
+		if (!x && !m) {
 			this.reason = 'write something first';
 			return;
 		}
+		if (this.uploading) return;
 		const sent =
-			this.step === 'a' ? this.mutate('a', { x, z: this.rewrites }) : this.mutate('h', { x });
+			this.step === 'a' ? this.mutate('a', { x, z: this.rewrites, m }) : this.mutate('h', { x });
 		if (await sent) this.clear_draft();
 	}
 
+	async attach(file: File): Promise<void> {
+		if (!this.can_type || this.step !== 'a' || this.uploading) return;
+		if (!file.type.startsWith('image/')) {
+			this.reason = 'images only';
+			return;
+		}
+		this.uploading = true;
+		const saved = await upload(file).promise;
+		this.uploading = false;
+		if (saved.key) this.image = saved.key;
+		else this.reason = saved.error === 'cancelled' ? '' : 'image didn’t upload';
+	}
+
 	private clear_draft(): void {
+		this.image = null;
 		this.draft = '';
 		this.rewrites = 0;
 		this.last_length = 0;

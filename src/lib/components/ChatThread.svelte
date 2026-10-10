@@ -9,7 +9,7 @@
 	import { ws_on, ws_send, ws_drop } from '$lib/ws';
 	import { has_username, chat_url } from '$lib/links';
 	import { confirm_sent, mark_failed } from '$lib/chat_optimistic';
-	import { upload, image_from_event } from '$lib/attach';
+	import { upload, image_from_event, media_src } from '$lib/attach';
 	import MessageRow from '$lib/components/MessageRow.svelte';
 	import MediaViewer from '$lib/components/MediaViewer.svelte';
 	import { failed, openable, pending, type Row, type Up } from '$lib/msg';
@@ -30,6 +30,7 @@
 		Phone,
 		Video,
 		Paperclip,
+		Image as ImageIcon,
 		Clock,
 		Send as SendIcon,
 		Sticker,
@@ -786,12 +787,22 @@
 		</div>
 	{/if}
 
-	{#if tod_mode && tod.can_type}<p
-			class="shrink-0 border-t border-line pt-2 text-xs text-mute"
+	{#if tod_mode && tod.can_type}<div
+			class="flex shrink-0 items-center gap-2 border-t border-line pt-2 text-xs text-mute"
 			role="status"
 		>
-			no edits. what you send is final.
-		</p>{/if}
+			<span class="flex-1">no edits. what you send is final.</span>
+			{#if tod.uploading}<span>uploading image…</span>{/if}
+			{#if tod.image}<img
+					src={media_src(tod.image)}
+					alt="your answer"
+					class="h-10 w-10 rounded-md object-cover"
+				/><button
+					type="button"
+					class="text-mute hover:text-danger"
+					onclick={() => (tod.image = null)}>remove</button
+				>{/if}
+		</div>{/if}
 	<form
 		class="flex shrink-0 items-end gap-1.5 border-t border-line py-2.5"
 		use:ctrlEnter={() => send()}
@@ -803,6 +814,8 @@
 		ondrop={(e) => {
 			if (tod_mode) {
 				e.preventDefault();
+				const f = e.dataTransfer?.files?.[0];
+				if (f) void tod.attach(f);
 				return;
 			}
 			const f = e.dataTransfer?.files?.[0];
@@ -859,8 +872,30 @@
 				<Smile size={15} />
 			</button>
 		{/if}
+		{#if tod_mode && tod.can_type && tod.step === 'a'}
+			<label class="btn btn-icon cursor-pointer" aria-label="add image" title="add image">
+				<ImageIcon size={15} />
+				<input
+					type="file"
+					accept="image/png,image/jpeg,image/webp,image/gif"
+					class="hidden"
+					onchange={(e) => {
+						const f = e.currentTarget.files?.[0];
+						if (f) void tod.attach(f);
+						e.currentTarget.value = '';
+					}}
+				/>
+			</label>
+		{/if}
 		{#if tod_mode}
 			<textarea
+				onpaste={(e) => {
+					const f = image_from_event(e);
+					if (f) {
+						e.preventDefault();
+						void tod.attach(f);
+					}
+				}}
 				class="max-h-[132px] min-w-0 flex-1 resize-none overflow-y-hidden py-2 leading-[1.4]"
 				rows="1"
 				bind:value={tod.draft}
@@ -906,7 +941,9 @@
 		<button
 			class="btn btn-amber btn-icon"
 			type="submit"
-			disabled={tod_mode ? !tod.can_type || !tod.draft.trim() : busy}
+			disabled={tod_mode
+				? !tod.can_type || tod.uploading || (!tod.draft.trim() && !tod.image)
+				: busy}
 			aria-label={tod_mode ? 'send answer' : 'send message'}
 			title="send"
 		>

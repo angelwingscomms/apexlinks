@@ -61,7 +61,7 @@
 
 	function skip_cost(g: NonNullable<Row['gd']>): string {
 		if (g.n === tod_forfeit || !g.c) return '';
-		return g.c === 'b' ? ' · −1 life' : ' · picker −1 life';
+		return ' · −1 life';
 	}
 
 	function result_line(g: NonNullable<Row['gd']>): string {

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { media_src } from '$lib/attach';
 	import {
 		color_dot,
 		color_label,
@@ -41,13 +42,7 @@
 	const dot = $derived(play?.c ? color_dot[play.c] : '');
 	const headline = $derived(play?.w === null ? 'draw' : play?.w === me ? 'you won' : `${n} won`);
 	const forfeit = $derived(play && play.w !== null ? play.h[other(play.w)] : null);
-	const skip_label = $derived(
-		play?.s === 'o'
-			? 'skip forfeit'
-			: play?.c === 'r'
-				? `skip · ${n} loses a life`
-				: 'skip · you lose a life'
-	);
+	const skip_label = $derived(play?.s === 'o' ? 'skip forfeit' : 'skip · you lose a life');
 	const held = $derived(
 		play?.q
 			? [play.u[play.t], play.q.y === 'c' ? play.q.r : undefined].filter(
@@ -235,7 +230,7 @@
 							</div>
 							{#if play.s === 'p'}
 								<p class="text-center text-sm text-ink-soft">
-									skip 🔵, they lose a life. skip 🔴, you do.
+									whatever you pick, skipping costs them a life.
 								</p>
 							{/if}
 						{:else}
@@ -263,6 +258,11 @@
 							<h2 class="px-2 text-center font-display text-2xl leading-snug">{turn.q?.x}</h2>
 							<div class="rounded-2xl border border-line bg-panel-solid p-5">
 								<p class="text-lg break-words whitespace-pre-wrap">{turn.x}</p>
+								{#if turn.m}<img
+										src={media_src(turn.m)}
+										alt="their answer"
+										class="mx-auto max-h-80 rounded-xl object-contain"
+									/>{/if}
 							</div>
 							<p class="text-center text-xs text-mute">
 								answered in {Math.round(turn.d / 1000)}s · {turn.z
@@ -295,6 +295,11 @@
 							<p class="text-center font-display text-3xl">{n} is reading your answer…</p>
 							<div class="rounded-2xl border border-line bg-panel-solid p-5">
 								<p class="break-words whitespace-pre-wrap">{play.h[me]?.x}</p>
+								{#if play.h[me]?.m}<img
+										src={media_src(play.h[me]!.m!)}
+										alt="your answer"
+										class="mx-auto max-h-60 rounded-xl object-contain"
+									/>{/if}
 							</div>
 						{/if}
 					{:else if c.step === 'k'}

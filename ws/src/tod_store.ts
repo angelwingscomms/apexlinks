@@ -405,6 +405,7 @@ async function effect_messages(
 				f: players[turn.p],
 				t: players[other(turn.p)],
 				x: turn.k === 'a' ? sealed : '',
+				...(turn.m ? { im: turn.m } : {}),
 				d,
 				gd: {
 					i: g.i,
@@ -622,7 +623,7 @@ async function attempt(
 		}
 		case 'a':
 			return {
-				out: apply_tod(game, { ...base, k: 'a', x: command.x, z: command.z }, now),
+				out: apply_tod(game, { ...base, k: 'a', x: command.x, z: command.z, m: command.m }, now),
 				deck: null
 			};
 		case 'c':
@@ -730,7 +731,10 @@ async function handle_tod(
 		const eligibility = needs_eligibility(command, before)
 			? await eligible_tod(env, players, actor)
 			: undefined;
-		const sealed = command.k === 'a' || command.k === 'h' ? await encrypt_text(env, command.x) : '';
+		const sealed =
+			(command.k === 'a' || command.k === 'h') && command.x
+				? await encrypt_text(env, command.x)
+				: '';
 
 		return await storage.transaction(async (store) => {
 			const now = Date.now();

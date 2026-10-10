@@ -13,7 +13,7 @@ export const tod_rules = [
 	'9 lives. 9 rounds. hotter every round.',
 	'they pick 🔵 or 🔴 for you. you pick truth or dare.',
 	'open it: 90 seconds. no edits.',
-	'skip 🔵, you lose a life. skip 🔴, they do.'
+	'skip any card, you lose a life.'
 ] as const;
 
 export type TodPlayer = 0 | 1;
@@ -54,6 +54,7 @@ export type TodTurn = Readonly<{
 	b: 0 | 1; // the answer broke a rule and cost a life
 	r: 0 | TodReaction; // the other player's reaction: pending, ok, why, dodge
 	w: string | null; // answer to why, empty when passed, null until then
+	m: string | null; // image key sent with the answer
 }>;
 
 type TodBase = Readonly<{
@@ -125,7 +126,7 @@ export type TodCommand = Readonly<
 		| { k: 'd' | 'w' | 'e' | 's' } // decline, withdraw, end, skip
 		| { k: 'c'; c: TodColor } // color their card
 		| { k: 'k'; q: TodCard } // card the server drew for the chosen kind
-		| { k: 'a'; x: string; z: number } // answer the open card
+		| { k: 'a'; x: string; z: number; m: string | null } // answer the open card, text and/or image
 		| { k: 'r'; r: TodReaction } // ok, why, dodge
 		| { k: 'h'; x: string } // answer why, empty to pass
 	)
@@ -141,7 +142,7 @@ export type TodAction = Readonly<
 		| { k: 'd' | 'w' | 'e' | 's'; i: string } // decline, withdraw, end, skip
 		| { k: 'c'; i: string; c: TodColor } // color their card
 		| { k: 'k'; i: string; d: TodKind } // truth or dare, opens the card
-		| { k: 'a'; i: string; x: string; z: number } // answer the open card
+		| { k: 'a'; i: string; x: string; z: number; m: string | null } // answer the open card, text and/or image
 		| { k: 'r'; i: string; r: TodReaction } // ok, why, dodge
 		| { k: 'h'; i: string; x: string } // answer why, empty to pass
 	)
@@ -238,7 +239,7 @@ const action_keys: Record<string, readonly string[]> = {
 	s: [],
 	c: ['c'],
 	k: ['d'],
-	a: ['x', 'z'],
+	a: ['x', 'z', 'm'],
 	r: ['r'],
 	h: ['x']
 };
@@ -274,7 +275,17 @@ export function parse_tod_action(value: unknown): TodAction {
 	}
 	if (k === 'a') {
 		require_tod(is_int(value.z, 0, 99), 'input');
-		return { ...base, k, i, x: normalize_tod_answer(value.x), z: value.z };
+		const m = value.m ?? null;
+		require_tod(m === null || is_image_key(m), 'input');
+		require_tod(typeof value.x === 'string', 'input');
+		return {
+			...base,
+			k,
+			i,
+			x: m && !value.x.trim() ? '' : normalize_tod_answer(value.x),
+			z: value.z,
+			m
+		};
 	}
 	if (k === 'r') {
 		require_tod(value.r === 1 || value.r === 2 || value.r === 3, 'input');
@@ -311,6 +322,13 @@ function is_two(value: unknown, test: (item: unknown) => boolean): boolean {
 	return Array.isArray(value) && value.length === 2 && value.every(test);
 }
 
+export function is_image_key(value: unknown): value is string {
+	return (
+		typeof value === 'string' &&
+		/^[0-9a-f-]{36}\/[0-9a-f-]{36}\.(jpg|jpeg|png|webp|gif|avif|heic)$/.test(value)
+	);
+}
+
 function is_text(value: unknown): value is string {
 	return typeof value === 'string' && value.length <= answer_max;
 }
@@ -342,7 +360,8 @@ function is_tod_turn(value: unknown): value is TodTurn {
 		(value.q === null || is_tod_card(value.q)) &&
 		(value.k === 'a' || value.k === 's' || value.k === 't' || value.k === 'x') &&
 		is_text(value.x) &&
-		(value.k === 'a') === value.x.length > 0 &&
+		(value.m === null || is_image_key(value.m)) &&
+		(value.k === 'a') === (value.x.length > 0 || value.m !== null) &&
 		is_int(value.d, 0, tod_open_ms) &&
 		is_int(value.z, 0, 99) &&
 		(value.b === 0 || value.b === 1) &&
@@ -477,7 +496,14 @@ function lose_life(g: Draft, p: TodPlayer): void {
 	g.l = pair_set(g.l, p, Math.max(0, g.l[p] - 1));
 }
 
-function resolve_turn(g: Draft, k: TodTurn['k'], at: number, x = '', z = 0): TodEffect {
+function resolve_turn(
+	g: Draft,
+	k: TodTurn['k'],
+	at: number,
+	x = '',
+	z = 0,
+	m: string | null = null
+): TodEffect {
 	const p = g.t;
 	const c = g.c ?? 'b';
 	const q = g.q;
@@ -490,7 +516,7 @@ function resolve_turn(g: Draft, k: TodTurn['k'], at: number, x = '', z = 0): Tod
 	const d = answered ? Math.min(Math.max(at - g.o, 0), tod_open_ms) : tod_open_ms;
 	if (playing) {
 		if (b) lose_life(g, p);
-		if (!answered) lose_life(g, c === 'b' ? p : other(p));
+		if (!answered) lose_life(g, p);
 		g.m = pair_set(g.m, p, g.m[p] + d);
 		g.g = pair_set(g.g, p, g.g[p] + (answered ? c : 'k'));
 	}
@@ -506,7 +532,8 @@ function resolve_turn(g: Draft, k: TodTurn['k'], at: number, x = '', z = 0): Tod
 		z: answered ? z : 0,
 		b,
 		r: answered && playing ? 0 : 1,
-		w: null
+		w: null,
+		m: answered ? m : null
 	};
 	g.h = pair_set(g.h, p, turn);
 	if (playing) {
@@ -651,7 +678,17 @@ export function apply_tod(game: TodGame, command: TodCommand, now: number): Outc
 			break;
 		case 'a':
 			require_tod(step === 'a' && now <= game.o + tod_open_ms + tod_grace_ms, 'phase');
-			x.push(resolve_turn(g, 'a', now, normalize_tod_answer(command.x), command.z));
+			require_tod(command.m === null || command.m.startsWith(`${command.u}/`), 'input');
+			x.push(
+				resolve_turn(
+					g,
+					'a',
+					now,
+					command.m && !command.x.trim() ? '' : normalize_tod_answer(command.x),
+					command.z,
+					command.m
+				)
+			);
 			break;
 		case 's':
 			require_tod(step === 'k' || step === 'a', 'phase');
