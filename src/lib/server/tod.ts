@@ -2,12 +2,12 @@ import { isHttpError } from '@sveltejs/kit';
 import {
 	is_tod_reply,
 	normalize_tod_id,
-	parse_tod_lifecycle,
+	parse_tod_action,
 	TodError,
 	tod_failure,
 	tod_http,
 	tod_pair,
-	type TodLifecycle
+	type TodAction
 } from '../tod';
 import { get_secret, type QEnv } from './qdrant';
 import { assert_session_current } from './hub_client';
@@ -18,7 +18,7 @@ async function call_tod(
 	ws: Fetcher,
 	actor: string,
 	peer: string,
-	command?: TodLifecycle
+	command?: TodAction
 ): Promise<Response> {
 	const players = tod_pair(actor, peer);
 	const secret = await get_secret(env.SECRET, env.DEV_SECRET);
@@ -93,7 +93,7 @@ export async function post_tod(
 	try {
 		tod_pair(actor, peer);
 		await guard(platform, 'RL_SEND', actor);
-		const command = parse_tod_lifecycle(await request.json().catch(() => null));
+		const command = parse_tod_action(await request.json().catch(() => null));
 		await assert_session_current(env, ws, { id: actor }, session_v, true);
 		return await call_tod(env, ws, actor, peer, command);
 	} catch (cause) {

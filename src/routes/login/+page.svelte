@@ -12,6 +12,11 @@
 	let msg = $state('');
 	let ref_code = $state('');
 
+	// only same-site paths: '//host' and '/\host' both leave the site
+	const safe_next = (v: string | null) =>
+		v && v.startsWith('/') && !v.startsWith('//') && !v.startsWith('/\\') ? v : null;
+	const next = $derived(safe_next(page.url.searchParams.get('next')));
+
 	onMount(() => {
 		const from_url = page.url.searchParams.get('c')?.trim().toLowerCase() ?? '';
 		if (from_url) {
@@ -27,7 +32,11 @@
 	// ref_code is synced from localStorage in onMount (browser-only) — reading localStorage
 	// again here would 500 on SSR, which runs this on the server for every logged-out visitor
 	function google_href() {
-		return ref_code ? `/google?c=${encodeURIComponent(ref_code)}` : '/google';
+		const q = new URLSearchParams();
+		if (ref_code) q.set('c', ref_code);
+		if (next) q.set('next', next);
+		const qs = q.toString();
+		return qs ? `/google?${qs}` : '/google';
 	}
 
 	async function submit(e: Event) {
@@ -41,7 +50,7 @@
 		});
 		if (res.ok) {
 			if (mode === 'register') localStorage.removeItem(REF_KEY);
-			goto('/find');
+			goto(next ?? '/find');
 		} else
 			msg =
 				(await res.json().catch(() => ({}))).message ??

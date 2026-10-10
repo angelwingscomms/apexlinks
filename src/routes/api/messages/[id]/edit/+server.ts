@@ -2,7 +2,7 @@ import { json, error } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { env } from '$env/dynamic/private';
 import { edit_msg } from '$lib/server/chat';
-import { get_group, is_member } from '$lib/server/group';
+import { get_group } from '$lib/server/group';
 
 export const POST: RequestHandler = async ({ params, request, locals }) => {
 	if (!locals.user) throw error(401, 'auth');
@@ -34,7 +34,7 @@ export const POST: RequestHandler = async ({ params, request, locals }) => {
 			relayBody.members = targets;
 			relayBody.group = m.gr;
 		} else {
-			relayBody.to = targets[0];
+			relayBody.members = targets;
 		}
 		await locals.x2_ws
 			.fetch('https://x2-ws/relay', {

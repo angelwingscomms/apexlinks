@@ -1,127 +1,154 @@
-export const start_points = 9;
-export const win_points = 18;
-export const lose_points = 0;
+export const tod_lives = 9;
+export const tod_rounds = 9;
+export const tod_turns = 18;
+export const tod_forfeit = 19;
+export const tod_dodges = 3;
+export const tod_open_ms = 90_000;
+// the ring shows 90s; the server still takes an answer this long after, for the network
+export const tod_grace_ms = 5_000;
+export const tod_step_ms = 86_400_000;
 export const answer_max = 1800;
-export const prompt_max = 900;
+
+export const tod_rules = [
+	'9 lives. 9 rounds. hotter every round.',
+	'they pick 🔵 or 🔴 for you. you pick truth or dare.',
+	'open it: 90 seconds. no edits.',
+	'skip 🔵, you lose a life. skip 🔴, they do.'
+] as const;
 
 export type TodPlayer = 0 | 1;
 export type TodKind = 't' | 'd';
+export type TodColor = 'b' | 'r';
+export type TodRule = 'e' | 'w' | 'u' | 'q';
+export type TodReaction = 1 | 2 | 3;
+export type TodStep = 'c' | 'h' | 'r' | 'k' | 'a';
 
-export type TodPrompt = Readonly<{
-	i: string; // stable prompt id
+export const rule_label: Record<TodRule, string> = {
+	e: 'no letter e',
+	w: '5 words max',
+	u: 'all caps',
+	q: 'end with a question mark'
+};
+export const color_dot: Record<TodColor, string> = { b: '🔵', r: '🔴' };
+export const color_label: Record<TodColor, string> = { b: 'real', r: 'spicy' };
+
+export type TodCard = Readonly<{
+	i: string; // card id: level, color, kind, number, e.g. 7rd12
+	l: number; // level 1-9, the round it is played in
+	c: TodColor; // blue real or red spicy
 	k: TodKind; // truth or dare
-	x: string; // prompt text
-	e: 0 | 1; // explicit content
-	a: 'a' | 'c'; // address the prompt or report completion
+	y: 'a' | 'c'; // answer now, or a rule on this answer and the next
+	x: string; // card text
+	r?: TodRule; // rule a constraint card sets
+}>;
+
+export type TodTurn = Readonly<{
+	n: number; // turn number, tod_forfeit for the forfeit
+	p: TodPlayer; // who answered
+	c: TodColor; // color the other player picked
+	q: TodCard | null; // the card, null when it was never opened
+	k: 'a' | 's' | 't' | 'x'; // answered, skipped, out of time, expired unopened
+	x: string; // answer, empty unless answered
+	d: number; // ms from opening to sending, tod_open_ms unless answered
+	z: number; // rewrites counted while typing
+	b: 0 | 1; // the answer broke a rule and cost a life
+	r: 0 | TodReaction; // the other player's reaction: pending, ok, why, dodge
+	w: string | null; // answer to why, empty when passed, null until then
 }>;
 
 type TodBase = Readonly<{
 	i: string; // game id
 	p: readonly [string, string]; // user ids in sorted order
-	v: number; // game revision
+	v: number; // revision
 }>;
 
 export type TodInvitation = TodBase &
 	Readonly<{
-		s: 'i'; // awaiting acceptance
-		a: TodPlayer; // inviter
+		s: 'i'; // waiting for the other player
+		a: TodPlayer; // who dared
 	}>;
 
-type TodSession = TodBase &
+export type TodClosed = TodBase &
 	Readonly<{
-		c: readonly [number, number]; // points by player index
-		f: TodPlayer; // first player
-		t: TodPlayer; // current player
-		n: number; // current turn number, starting at 1
+		s: 'x'; // invitation closed
+		r: 'd' | 'w'; // declined or withdrawn
 	}>;
 
-export type TodChoice = TodSession &
+export type TodPlay = TodBase &
 	Readonly<{
-		s: 'c'; // choosing truth or dare
+		s: 'p' | 'o' | 'f'; // playing, forfeit owed, finished
+		f: TodPlayer; // first player, the one who dared
+		n: number; // current turn 1-18, 19 after the last turn and for the forfeit
+		t: TodPlayer; // who answers the current turn
+		l: readonly [number, number]; // lives
+		y: readonly [number, number]; // dodges left
+		m: readonly [number, number]; // ms spent answering, lower wins a tie
+		u: readonly [TodRule | null, TodRule | null]; // rule each player's next answer must keep
+		g: readonly [string, string]; // each player's turns: b or r answered, k not answered
+		h: readonly [TodTurn | null, TodTurn | null]; // each player's latest turn
+		c: TodColor | null; // color picked for the current card, null while it is picked
+		q: TodCard | null; // the current card once opened
+		o: number; // when the current card opened, 0 while sealed
+		e: number; // when the current step runs out
+		w: TodPlayer | null; // winner
+		r: 'z' | 'n' | 'e' | null; // how it ended: zero lives, nine rounds, ended early
 	}>;
 
-export type TodQuestion = TodSession &
-	Readonly<{
-		s: 'p'; // answering a fixed prompt
-		q: TodPrompt; // selected prompt
-	}>;
+export type TodGame = TodInvitation | TodClosed | TodPlay;
 
-export type TodReview = TodSession &
-	Readonly<{
-		s: 'r'; // awaiting peer approval
-		q: TodPrompt; // selected prompt
-		x: string; // explicitly shared answer
-	}>;
-
-export type TodActive = TodChoice | TodQuestion | TodReview;
-
-export type TodClosedInvitation = TodBase &
-	Readonly<{
-		s: 'f'; // closed invitation
-		r: 'd' | 'c'; // declined or cancelled
-		w: null; // no winner
-	}>;
-
-export type TodFinished = TodSession &
-	Readonly<{
-		s: 'f'; // finished game
-		r: 'w' | 'l' | 't' | 'e'; // 18 points, 0 points, tie, or ended
-		w: TodPlayer | null; // winner, absent for a tie or neutral end
-	}>;
-
-export type TodGame = TodInvitation | TodActive | TodClosedInvitation | TodFinished;
-
-type TodCommandBase = Readonly<{
-	i: string; // expected game id
-	v: number; // expected revision
-	u: string; // authenticated actor id
+export type TodBook = Readonly<{
+	n: number; // games decided between the pair
+	w: readonly [number, number]; // wins by player
 }>;
 
-export type TodCommand = TodCommandBase &
-	(
-		| Readonly<{
-				k: 'j'; // accept invitation
-				a: boolean; // actor confirms 18+
-				f: TodPlayer; // first player chosen by the server
-		  }>
-		| Readonly<{
-				k: 'p'; // choose a prompt
-				q: TodPrompt; // prompt drawn by the server
-		  }>
-		| Readonly<{
-				k: 'a' | 'r'; // accepted answer or request peer review
-				x: string; // submitted answer
-		  }>
-		| Readonly<{
-				k: 'd' | 'w' | 'y' | 'n' | 'c' | 's' | 'e'; // decline, withdraw, approve, reject, cancel review, skip, end
-		  }>
-	);
+export type TodStreak = Readonly<{
+	n: number; // days in a row both played
+	d: number; // last counted day
+	a: readonly [number, number]; // each player's last day with a move
+	f: number; // day a freeze covered, -1 never
+}>;
+
+export type TodEffect = Readonly<
+	| { k: 't'; t: TodTurn } // a turn resolved
+	| { k: 'y' | 'o'; p: TodPlayer; n: number } // p asked why, or called dodge, on turn n
+	| { k: 'h'; p: TodPlayer; n: number; x: string } // p answered why on turn n, empty when passed
+	| { k: 'f' } // the winner was decided or the game ended
+>;
+
+export type TodCommand = Readonly<
+	{
+		i: string; // expected game id
+		v: number; // expected revision
+		u: string; // authenticated actor id
+	} & (
+		| { k: 'j'; c: TodColor } // accept and color their first card
+		| { k: 'd' | 'w' | 'e' | 's' } // decline, withdraw, end, skip
+		| { k: 'c'; c: TodColor } // color their card
+		| { k: 'k'; q: TodCard } // card the server drew for the chosen kind
+		| { k: 'a'; x: string; z: number } // answer the open card
+		| { k: 'r'; r: TodReaction } // ok, why, dodge
+		| { k: 'h'; x: string } // answer why, empty to pass
+	)
+>;
+
+export type TodAction = Readonly<
+	{
+		j: string; // request id
+		v: number; // expected revision, 0 before the first invitation
+	} & (
+		| { k: 'i'; i: string | null; a: true } // dare them, or a rematch
+		| { k: 'j'; i: string; a: true; c: TodColor } // take the dare, color their first card
+		| { k: 'd' | 'w' | 'e' | 's'; i: string } // decline, withdraw, end, skip
+		| { k: 'c'; i: string; c: TodColor } // color their card
+		| { k: 'k'; i: string; d: TodKind } // truth or dare, opens the card
+		| { k: 'a'; i: string; x: string; z: number } // answer the open card
+		| { k: 'r'; i: string; r: TodReaction } // ok, why, dodge
+		| { k: 'h'; i: string; x: string } // answer why, empty to pass
+	)
+>;
 
 export type TodErrorCode =
-	'id' | 'pair' | 'adult' | 'denied' | 'stale' | 'phase' | 'text' | 'prompt' | 'input';
-
-type TodRequestBase = Readonly<{
-	j: string; // request id
-	v: number; // expected revision, 0 before the first invitation
-}>;
-
-export type TodLifecycle = TodRequestBase &
-	(
-		| Readonly<{
-				k: 'i'; // invite or rematch
-				i: string | null; // expected prior game, absent for the first invitation
-				a: true; // actor confirms 18+ and the mixed content disclosure
-		  }>
-		| Readonly<{
-				k: 'j'; // accept invitation
-				i: string; // expected game id
-				a: true; // actor confirms 18+ and the mixed content disclosure
-		  }>
-		| Readonly<{
-				k: 'd' | 'w' | 'e'; // decline, withdraw, or end
-				i: string; // expected game id
-		  }>
-	);
+	'id' | 'pair' | 'adult' | 'denied' | 'stale' | 'phase' | 'text' | 'card' | 'input';
 
 export type TodAcknowledgement = Readonly<{
 	i: string; // game affected by this request
@@ -142,9 +169,12 @@ export type TodFault =
 	| 'u'; // unavailable dependency
 
 export type TodReply = Readonly<{
-	g: TodGame | null; // current pair snapshot
-	r: TodAcknowledgement | null; // original committed outcome, including on a retry
+	g: TodGame | null; // current pair game
+	r: TodAcknowledgement | null; // committed outcome, also on a retry
 	e: TodFault | null; // failure code
+	s?: number; // server time, for the countdown
+	b?: TodBook | null; // games and wins between the pair
+	k?: TodStreak | null; // pair streak
 }>;
 
 export type TodFailure = Readonly<{
@@ -154,6 +184,25 @@ export type TodFailure = Readonly<{
 
 export const tod_headers = { 'cache-control': 'private, no-store' };
 const tod_uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const day_ms = 86_400_000;
+
+export class TodError extends Error {
+	readonly k: TodErrorCode; // failure code
+
+	constructor(code: TodErrorCode) {
+		super(`tod_${code}`);
+		this.name = 'TodError';
+		this.k = code;
+	}
+}
+
+function require_tod(value: unknown, code: TodErrorCode): asserts value {
+	if (!value) throw new TodError(code);
+}
+
+export const other = (p: TodPlayer): TodPlayer => (p === 0 ? 1 : 0);
+export const tod_round = (n: number): number => Math.min(tod_rounds, Math.ceil(n / 2));
+export const tod_heat = (l: number): string => (l <= 3 ? 'warm' : l <= 6 ? 'close' : 'deep');
 
 export function normalize_tod_id(value: unknown): string {
 	require_tod(typeof value === 'string' && tod_uuid.test(value), 'input');
@@ -174,127 +223,197 @@ export function parse_tod_pair(value: string): readonly [string, string] {
 	return players;
 }
 
-export function parse_tod_lifecycle(value: unknown): TodLifecycle {
-	require_tod(value && typeof value === 'object' && !Array.isArray(value), 'input');
-	const body = value as Record<string, unknown>;
-	require_tod(
-		body.k === 'i' || body.k === 'j' || body.k === 'd' || body.k === 'w' || body.k === 'e',
-		'input'
-	);
-	require_tod(
-		Object.keys(body).every((key) =>
-			(body.k === 'i' || body.k === 'j'
-				? ['k', 'j', 'i', 'v', 'a']
-				: ['k', 'j', 'i', 'v']
-			).includes(key)
-		),
-		'input'
-	);
-	require_tod(typeof body.v === 'number' && Number.isSafeInteger(body.v) && body.v >= 0, 'input');
-	const base = { j: normalize_tod_id(body.j), v: body.v };
-	if (body.k === 'i') {
-		require_tod(body.a === true, 'adult');
-		require_tod(body.i !== null || body.v === 0, 'input');
-		return { ...base, k: 'i', i: body.i === null ? null : normalize_tod_id(body.i), a: true };
-	}
-	const id = normalize_tod_id(body.i);
-	if (body.k === 'j') {
-		require_tod(body.a === true, 'adult');
-		return { ...base, k: 'j', i: id, a: true };
-	}
-	return { ...base, k: body.k, i: id };
+export function normalize_tod_answer(text: unknown): string {
+	require_tod(typeof text === 'string', 'text');
+	require_tod(text.trim().length > 0 && text.trim().length <= answer_max, 'text');
+	return text.trim();
 }
 
-function is_tod_object(value: unknown): value is Record<string, unknown> {
+const action_keys: Record<string, readonly string[]> = {
+	i: ['a'],
+	j: ['a', 'c'],
+	d: [],
+	w: [],
+	e: [],
+	s: [],
+	c: ['c'],
+	k: ['d'],
+	a: ['x', 'z'],
+	r: ['r'],
+	h: ['x']
+};
+
+export function parse_tod_action(value: unknown): TodAction {
+	require_tod(is_obj(value), 'input');
+	const k = value.k as string;
+	require_tod(typeof k === 'string' && k in action_keys, 'input');
+	require_tod(
+		Object.keys(value).every((key) => ['k', 'j', 'i', 'v', ...action_keys[k]].includes(key)),
+		'input'
+	);
+	require_tod(is_int(value.v), 'input');
+	const base = { j: normalize_tod_id(value.j), v: value.v };
+	if (k === 'i') {
+		require_tod(value.a === true, 'adult');
+		require_tod(value.i !== null || value.v === 0, 'input');
+		return { ...base, k, i: value.i === null ? null : normalize_tod_id(value.i), a: true };
+	}
+	const i = normalize_tod_id(value.i);
+	if (k === 'j') {
+		require_tod(value.a === true, 'adult');
+		require_tod(is_color(value.c), 'input');
+		return { ...base, k, i, a: true, c: value.c };
+	}
+	if (k === 'c') {
+		require_tod(is_color(value.c), 'input');
+		return { ...base, k, i, c: value.c };
+	}
+	if (k === 'k') {
+		require_tod(value.d === 't' || value.d === 'd', 'input');
+		return { ...base, k, i, d: value.d };
+	}
+	if (k === 'a') {
+		require_tod(is_int(value.z, 0, 99), 'input');
+		return { ...base, k, i, x: normalize_tod_answer(value.x), z: value.z };
+	}
+	if (k === 'r') {
+		require_tod(value.r === 1 || value.r === 2 || value.r === 3, 'input');
+		return { ...base, k, i, r: value.r };
+	}
+	if (k === 'h') {
+		require_tod(typeof value.x === 'string', 'input');
+		return { ...base, k, i, x: value.x.trim() ? normalize_tod_answer(value.x) : '' };
+	}
+	return { ...base, k: k as 'd' | 'w' | 'e' | 's', i };
+}
+
+function is_obj(value: unknown): value is Record<string, unknown> {
 	return !!value && typeof value === 'object' && !Array.isArray(value);
 }
 
-function is_tod_prompt(value: unknown): value is TodPrompt {
+function is_int(value: unknown, min = 0, max = Number.MAX_SAFE_INTEGER): value is number {
+	return Number.isSafeInteger(value) && (value as number) >= min && (value as number) <= max;
+}
+
+function is_id(value: unknown): value is string {
+	return typeof value === 'string' && tod_uuid.test(value) && value === value.toLowerCase();
+}
+
+function is_color(value: unknown): value is TodColor {
+	return value === 'b' || value === 'r';
+}
+
+function is_rule(value: unknown): value is TodRule {
+	return value === 'e' || value === 'w' || value === 'u' || value === 'q';
+}
+
+function is_two(value: unknown, test: (item: unknown) => boolean): boolean {
+	return Array.isArray(value) && value.length === 2 && value.every(test);
+}
+
+function is_text(value: unknown): value is string {
+	return typeof value === 'string' && value.length <= answer_max;
+}
+
+export function is_tod_card(value: unknown): value is TodCard {
 	return (
-		is_tod_object(value) &&
+		is_obj(value) &&
 		typeof value.i === 'string' &&
-		value.i.trim().length > 0 &&
-		typeof value.x === 'string' &&
-		value.x.trim().length > 0 &&
-		value.x.length <= prompt_max &&
+		/^[1-9][br][td]\d{2}$/.test(value.i) &&
+		value.i.slice(0, 3) === `${value.l}${value.c}${value.k}` &&
+		is_int(value.l, 1, tod_rounds) &&
+		is_color(value.c) &&
 		(value.k === 't' || value.k === 'd') &&
-		(value.e === 0 || value.e === 1) &&
-		(value.a === 'a' || (value.k === 'd' && value.a === 'c'))
+		(value.y === 'a'
+			? value.r === undefined
+			: value.y === 'c' && value.k === 'd' && is_rule(value.r)) &&
+		typeof value.x === 'string' &&
+		value.x.length > 0 &&
+		value.x.length <= 200
+	);
+}
+
+function is_tod_turn(value: unknown): value is TodTurn {
+	return (
+		is_obj(value) &&
+		is_int(value.n, 1, tod_forfeit) &&
+		(value.p === 0 || value.p === 1) &&
+		is_color(value.c) &&
+		(value.q === null || is_tod_card(value.q)) &&
+		(value.k === 'a' || value.k === 's' || value.k === 't' || value.k === 'x') &&
+		is_text(value.x) &&
+		(value.k === 'a') === value.x.length > 0 &&
+		is_int(value.d, 0, tod_open_ms) &&
+		is_int(value.z, 0, 99) &&
+		(value.b === 0 || value.b === 1) &&
+		is_int(value.r, 0, 3) &&
+		(value.w === null || is_text(value.w))
 	);
 }
 
 export function is_tod_game(value: unknown): value is TodGame {
 	if (
-		!is_tod_object(value) ||
-		typeof value.i !== 'string' ||
-		!tod_uuid.test(value.i) ||
-		value.i !== value.i.toLowerCase() ||
-		typeof value.v !== 'number' ||
-		!Number.isSafeInteger(value.v) ||
-		value.v < 0 ||
-		!Array.isArray(value.p) ||
-		value.p.length !== 2 ||
-		!value.p.every(
-			(id) => typeof id === 'string' && tod_uuid.test(id) && id === id.toLowerCase()
-		) ||
-		value.p[0] >= value.p[1]
+		!is_obj(value) ||
+		!is_id(value.i) ||
+		!is_int(value.v) ||
+		!is_two(value.p, is_id) ||
+		(value.p as string[])[0] >= (value.p as string[])[1]
 	)
 		return false;
-	if (value.s === 'i')
-		return (
-			(value.a === 0 || value.a === 1) && !('c' in value) && !('q' in value) && !('x' in value)
-		);
-	if (value.s === 'f' && (value.r === 'd' || value.r === 'c'))
-		return value.w === null && !('c' in value) && !('q' in value) && !('x' in value);
-	if (
-		!Array.isArray(value.c) ||
-		value.c.length !== 2 ||
-		!value.c.every(
-			(score) => Number.isInteger(score) && score >= lose_points && score <= win_points
-		) ||
-		(value.f !== 0 && value.f !== 1) ||
-		(value.t !== 0 && value.t !== 1) ||
-		typeof value.n !== 'number' ||
-		!Number.isSafeInteger(value.n) ||
-		value.n < 1
-	)
-		return false;
-	if (value.s === 'c') return !('q' in value) && !('x' in value);
-	if (value.s === 'p') return is_tod_prompt(value.q) && !('x' in value);
-	if (value.s === 'r')
-		return (
-			is_tod_prompt(value.q) &&
-			typeof value.x === 'string' &&
-			value.x.trim().length > 0 &&
-			value.x.length <= answer_max
-		);
+	if (value.s === 'i') return value.a === 0 || value.a === 1;
+	if (value.s === 'x') return value.r === 'd' || value.r === 'w';
+	if (value.s !== 'p' && value.s !== 'o' && value.s !== 'f') return false;
 	return (
-		value.s === 'f' &&
-		!('q' in value) &&
-		!('x' in value) &&
-		(value.r === 'w' || value.r === 'l'
-			? value.w === 0 || value.w === 1
-			: (value.r === 't' || value.r === 'e') && value.w === null)
+		(value.f === 0 || value.f === 1) &&
+		is_int(value.n, 1, tod_forfeit) &&
+		(value.t === 0 || value.t === 1) &&
+		is_two(value.l, (item) => is_int(item, 0, tod_lives)) &&
+		is_two(value.y, (item) => is_int(item, 0, tod_dodges)) &&
+		is_two(value.m, (item) => is_int(item)) &&
+		is_two(value.u, (item) => item === null || is_rule(item)) &&
+		is_two(value.g, (item) => typeof item === 'string' && /^[brk]{0,9}$/.test(item)) &&
+		is_two(value.h, (item) => item === null || is_tod_turn(item)) &&
+		(value.c === null || is_color(value.c)) &&
+		(value.q === null || is_tod_card(value.q)) &&
+		is_int(value.o) &&
+		is_int(value.e) &&
+		(value.w === null || value.w === 0 || value.w === 1) &&
+		(value.r === null || value.r === 'z' || value.r === 'n' || value.r === 'e') &&
+		(value.s === 'p'
+			? value.r === null && value.w === null
+			: value.s === 'o'
+				? value.r !== null && value.w !== null
+				: value.r !== null)
+	);
+}
+
+function is_book(value: unknown): value is TodBook {
+	return is_obj(value) && is_int(value.n) && is_two(value.w, (item) => is_int(item));
+}
+
+function is_streak(value: unknown): value is TodStreak {
+	return (
+		is_obj(value) &&
+		is_int(value.n) &&
+		is_int(value.d, -1) &&
+		is_two(value.a, (item) => is_int(item, -1)) &&
+		is_int(value.f, -1)
 	);
 }
 
 export function is_tod_reply(value: unknown): value is TodReply {
 	return (
-		is_tod_object(value) &&
+		is_obj(value) &&
 		(value.g === null || is_tod_game(value.g)) &&
 		(value.r === null || value.g !== null) &&
-		(value.r === null ||
-			(is_tod_object(value.r) &&
-				typeof value.r.i === 'string' &&
-				tod_uuid.test(value.r.i) &&
-				value.r.i === value.r.i.toLowerCase() &&
-				typeof value.r.v === 'number' &&
-				Number.isSafeInteger(value.r.v) &&
-				value.r.v >= 0)) &&
+		(value.r === null || (is_obj(value.r) && is_id(value.r.i) && is_int(value.r.v))) &&
 		(value.e === null ||
 			(typeof value.e === 'string' &&
 				['a', 'b', 'c', 'd', 'e', 'l', 'm', 'n', 'p', 's', 'u'].includes(value.e))) &&
-		(value.e === null || value.r === null)
+		(value.e === null || value.r === null) &&
+		(value.s === undefined || is_int(value.s)) &&
+		(value.b === undefined || value.b === null || is_book(value.b)) &&
+		(value.k === undefined || value.k === null || is_streak(value.k))
 	);
 }
 
@@ -310,124 +429,290 @@ export function tod_http(status: number, body: TodReply): Response {
 	return Response.json(body, { status, headers: tod_headers });
 }
 
-export class TodError extends Error {
-	readonly k: TodErrorCode; // failure code
-
-	constructor(code: TodErrorCode) {
-		super(`tod_${code}`);
-		this.name = 'TodError';
-		this.k = code;
-	}
+export function keeps_rule(rule: TodRule, text: string): boolean {
+	if (rule === 'e') return !/e/i.test(text);
+	if (rule === 'w') return text.trim().split(/\s+/).length <= 5;
+	if (rule === 'u') return text === text.toUpperCase();
+	return text.trim().endsWith('?');
 }
 
-function require_tod(value: unknown, code: TodErrorCode): asserts value {
-	if (!value) throw new TodError(code);
+export function tod_step(game: TodGame): TodStep | null {
+	if (game.s === 'o') return game.c === null ? 'c' : game.q ? 'a' : 'k';
+	if (game.s !== 'p') return null;
+	if (game.n <= tod_turns && game.c === null) return 'c';
+	const mine = game.h[game.t];
+	if (mine && mine.r === 2 && mine.w === null) return 'h';
+	const theirs = game.h[other(game.t)];
+	if (theirs && theirs.r === 0) return 'r';
+	if (game.n > tod_turns) return null;
+	return game.q ? 'a' : 'k';
 }
 
-export function normalize_tod_answer(text: string): string {
-	require_tod(typeof text === 'string', 'text');
-	require_tod(text.trim().length > 0 && text.trim().length <= answer_max, 'text');
-	return text.trim();
+export function tod_actor(game: TodGame): TodPlayer | null {
+	const step = tod_step(game);
+	if (!step || !('t' in game)) return null;
+	return step === 'c' ? other(game.t) : game.t;
 }
 
-export function invite_tod(
-	id: string,
-	inviter: string,
-	peer: string,
-	adult: boolean
-): TodInvitation {
+export function tod_due(game: TodGame): number | null {
+	const step = tod_step(game);
+	if (!step || !('e' in game)) return null;
+	return step === 'a' ? game.o + tod_open_ms + tod_grace_ms : game.e;
+}
+
+export function invite_tod(id: string, inviter: string, peer: string): TodInvitation {
 	require_tod(typeof id === 'string' && id.trim().length > 0, 'id');
-	require_tod(
-		typeof inviter === 'string' &&
-			typeof peer === 'string' &&
-			inviter.trim().length > 0 &&
-			peer.trim().length > 0 &&
-			inviter !== peer,
-		'pair'
-	);
-	require_tod(adult === true, 'adult');
-	const players: readonly [string, string] = inviter < peer ? [inviter, peer] : [peer, inviter];
+	const players = tod_pair(inviter, peer);
 	return { i: id, p: players, v: 0, s: 'i', a: players[0] === inviter ? 0 : 1 };
 }
 
-function settle_tod_turn(game: TodSession, delta: 1 | -1): TodChoice | TodFinished {
-	const scores: [number, number] = [game.c[0], game.c[1]];
-	scores[game.t] += delta;
-	const other = game.t === 0 ? 1 : 0;
-	const next = { ...game, c: scores };
-	if (scores[game.t] === lose_points) return { ...next, s: 'f', r: 'l', w: other };
-	if (scores[0] === win_points && scores[1] === win_points)
-		return { ...next, s: 'f', r: 't', w: null };
-	if (scores[game.t] === win_points) {
-		if (game.t === game.f && scores[other] === win_points - 1)
-			return { ...next, s: 'c', t: other, n: game.n + 1 };
-		return { ...next, s: 'f', r: 'w', w: game.t };
-	}
-	if (scores[game.f] === win_points) return { ...next, s: 'f', r: 'w', w: game.f };
-	return { ...next, s: 'c', t: other, n: game.n + 1 };
+type Draft = { -readonly [K in keyof TodPlay]: TodPlay[K] };
+type Outcome = { g: TodGame; x: TodEffect[] };
+
+function pair_set<T>(pair: readonly [T, T], p: TodPlayer, value: T): readonly [T, T] {
+	return p === 0 ? [value, pair[1]] : [pair[0], value];
 }
 
-export function apply_tod(game: TodGame, command: TodCommand): TodGame {
+function lose_life(g: Draft, p: TodPlayer): void {
+	g.l = pair_set(g.l, p, Math.max(0, g.l[p] - 1));
+}
+
+function resolve_turn(g: Draft, k: TodTurn['k'], at: number, x = '', z = 0): TodEffect {
+	const p = g.t;
+	const c = g.c ?? 'b';
+	const q = g.q;
+	const answered = k === 'a';
+	const playing = g.s === 'p';
+	const rules = [g.u[p], q?.y === 'c' ? (q.r ?? null) : null].filter(
+		(rule): rule is TodRule => rule !== null
+	);
+	const b: 0 | 1 = answered && rules.some((rule) => !keeps_rule(rule, x)) ? 1 : 0;
+	const d = answered ? Math.min(Math.max(at - g.o, 0), tod_open_ms) : tod_open_ms;
+	if (playing) {
+		if (b) lose_life(g, p);
+		if (!answered) lose_life(g, c === 'b' ? p : other(p));
+		g.m = pair_set(g.m, p, g.m[p] + d);
+		g.g = pair_set(g.g, p, g.g[p] + (answered ? c : 'k'));
+	}
+	g.u = pair_set(g.u, p, answered && q?.y === 'c' ? (q.r ?? null) : null);
+	const turn: TodTurn = {
+		n: g.n,
+		p,
+		c,
+		q: k === 'x' ? null : q,
+		k,
+		x: answered ? x : '',
+		d,
+		z: answered ? z : 0,
+		b,
+		r: answered && playing ? 0 : 1,
+		w: null
+	};
+	g.h = pair_set(g.h, p, turn);
+	if (playing) {
+		g.n += 1;
+		g.t = other(p);
+	}
+	g.c = null;
+	g.q = null;
+	g.o = 0;
+	g.e = at + tod_step_ms;
+	return { k: 't', t: turn };
+}
+
+function finish(g: Draft, x: TodEffect[], w: TodPlayer | null, r: 'z' | 'n', at: number): void {
+	g.w = w;
+	g.r = r;
+	x.push({ k: 'f' });
+	if (w === null) {
+		g.s = 'f';
+		return;
+	}
+	g.s = 'o';
+	g.n = tod_forfeit;
+	g.t = other(w);
+	g.c = null;
+	g.q = null;
+	g.o = 0;
+	g.e = at + tod_step_ms;
+}
+
+function settle(g: Draft, x: TodEffect[], at: number): void {
+	if (g.s === 'o') {
+		if (x.some((effect) => effect.k === 't')) g.s = 'f';
+		return;
+	}
+	if (g.s !== 'p') return;
+	if (g.l[0] === 0 || g.l[1] === 0) return finish(g, x, g.l[0] === 0 ? 1 : 0, 'z', at);
+	if (g.n > tod_turns && tod_step(g) === null) {
+		const w =
+			g.l[0] !== g.l[1]
+				? g.l[0] > g.l[1]
+					? 0
+					: 1
+				: g.m[0] !== g.m[1]
+					? g.m[0] < g.m[1]
+						? 0
+						: 1
+					: null;
+		finish(g, x, w, 'n', at);
+	}
+}
+
+function start_tod(game: TodInvitation, color: TodColor, at: number): TodPlay {
+	return {
+		i: game.i,
+		p: game.p,
+		v: game.v + 1,
+		s: 'p',
+		f: game.a,
+		n: 1,
+		t: game.a,
+		l: [tod_lives, tod_lives],
+		y: [tod_dodges, tod_dodges],
+		m: [0, 0],
+		u: [null, null],
+		g: ['', ''],
+		h: [null, null],
+		c: color,
+		q: null,
+		o: 0,
+		e: at + tod_step_ms,
+		w: null,
+		r: null
+	};
+}
+
+export function apply_tod(game: TodGame, command: TodCommand, now: number): Outcome {
 	require_tod(game.p.includes(command.u), 'denied');
 	require_tod(command.i === game.i && command.v === game.v, 'stale');
-	const actor = game.p[0] === command.u ? 0 : 1;
+	const actor: TodPlayer = game.p[0] === command.u ? 0 : 1;
 	const base = { i: game.i, p: game.p, v: game.v + 1 };
-
 	if (game.s === 'i') {
-		switch (command.k) {
-			case 'j':
-				require_tod(actor !== game.a, 'denied');
-				require_tod(command.a === true, 'adult');
-				require_tod(command.f === 0 || command.f === 1, 'pair');
-				return {
-					...base,
-					s: 'c',
-					c: [start_points, start_points],
-					f: command.f,
-					t: command.f,
-					n: 1
-				};
-			case 'd':
-				require_tod(actor !== game.a, 'denied');
-				return { ...base, s: 'f', r: 'd', w: null };
-			case 'w':
-				require_tod(actor === game.a, 'denied');
-				return { ...base, s: 'f', r: 'c', w: null };
-			default:
-				throw new TodError('phase');
+		if (command.k === 'j') {
+			require_tod(actor !== game.a, 'denied');
+			return { g: start_tod(game, command.c, now), x: [] };
 		}
+		if (command.k === 'd' || command.k === 'w') {
+			require_tod(command.k === 'd' ? actor !== game.a : actor === game.a, 'denied');
+			return { g: { ...base, s: 'x', r: command.k }, x: [] };
+		}
+		throw new TodError('phase');
 	}
-
-	require_tod(game.s !== 'f', 'phase');
-	const session = { ...base, c: game.c, f: game.f, t: game.t, n: game.n };
-	if (command.k === 'e') return { ...session, s: 'f', r: 'e', w: null };
-
-	if (command.k === 'y' || command.k === 'n') {
-		require_tod(game.s === 'r', 'phase');
-		require_tod(actor !== game.t, 'denied');
-		return command.k === 'y' ? settle_tod_turn(session, 1) : { ...session, s: 'p', q: game.q };
+	require_tod(game.s === 'p' || game.s === 'o', 'phase');
+	const g: Draft = { ...game, v: base.v };
+	const x: TodEffect[] = [];
+	if (command.k === 'e') {
+		require_tod(game.s === 'p', 'phase');
+		g.s = 'f';
+		g.r = 'e';
+		return { g, x: [{ k: 'f' }] };
 	}
-
-	require_tod(actor === game.t, 'denied');
+	require_tod(actor === tod_actor(game), 'denied');
+	const step = tod_step(game);
 	switch (command.k) {
-		case 'p':
-			require_tod(game.s === 'c', 'phase');
-			require_tod(is_tod_prompt(command.q), 'prompt');
-			return { ...session, s: 'p', q: { ...command.q } };
-		case 'a':
-			require_tod(game.s === 'p', 'phase');
-			normalize_tod_answer(command.x);
-			return settle_tod_turn(session, 1);
-		case 'r':
-			require_tod(game.s === 'p', 'phase');
-			return { ...session, s: 'r', q: game.q, x: normalize_tod_answer(command.x) };
 		case 'c':
-			require_tod(game.s === 'r', 'phase');
-			return { ...session, s: 'p', q: game.q };
+			require_tod(step === 'c', 'phase');
+			g.c = command.c;
+			g.e = now + tod_step_ms;
+			break;
+		case 'h': {
+			require_tod(step === 'h', 'phase');
+			const turn = game.h[actor]!;
+			g.h = pair_set(g.h, actor, { ...turn, w: command.x });
+			x.push({ k: 'h', p: actor, n: turn.n, x: command.x });
+			break;
+		}
+		case 'r': {
+			require_tod(step === 'r', 'phase');
+			const them = other(actor);
+			const turn = game.h[them]!;
+			if (command.r === 2) require_tod(turn.q?.k === 't' && game.n <= tod_turns, 'phase');
+			if (command.r === 3) require_tod(game.y[actor] > 0, 'phase');
+			g.h = pair_set(g.h, them, { ...turn, r: command.r });
+			if (command.r === 3) {
+				g.y = pair_set(g.y, actor, game.y[actor] - 1);
+				lose_life(g, them);
+			}
+			if (command.r !== 1) x.push({ k: command.r === 2 ? 'y' : 'o', p: actor, n: turn.n });
+			break;
+		}
+		case 'k':
+			require_tod(step === 'k', 'phase');
+			require_tod(
+				is_tod_card(command.q) &&
+					command.q.l === tod_round(game.n) &&
+					command.q.c === game.c &&
+					(game.s === 'p' || (command.q.k === 'd' && command.q.y === 'a')),
+				'card'
+			);
+			g.q = command.q;
+			g.o = now;
+			break;
+		case 'a':
+			require_tod(step === 'a' && now <= game.o + tod_open_ms + tod_grace_ms, 'phase');
+			x.push(resolve_turn(g, 'a', now, normalize_tod_answer(command.x), command.z));
+			break;
 		case 's':
-			require_tod(game.s === 'p' || game.s === 'r', 'phase');
-			return settle_tod_turn(session, -1);
+			require_tod(step === 'k' || step === 'a', 'phase');
+			x.push(resolve_turn(g, 's', now));
+			break;
 		default:
 			throw new TodError('phase');
 	}
+	settle(g, x, now);
+	return { g, x };
+}
+
+export function tick_tod(game: TodGame, now: number): Outcome | null {
+	if (game.s !== 'p' && game.s !== 'o') return null;
+	const g: Draft = { ...game };
+	const x: TodEffect[] = [];
+	for (let guard = 0; guard < 12; guard++) {
+		const due = tod_due(g);
+		if (due === null || now < due) break;
+		const step = tod_step(g);
+		if (step === 'a') x.push(resolve_turn(g, 't', due));
+		else if (step === 'c') {
+			g.c = 'b';
+			g.e = due + tod_step_ms;
+		} else if (step === 'h') {
+			const turn = g.h[g.t]!;
+			g.h = pair_set(g.h, g.t, { ...turn, w: '' });
+		} else if (step === 'r') {
+			const them = other(g.t);
+			g.h = pair_set(g.h, them, { ...g.h[them]!, r: 1 });
+		} else if (step === 'k') {
+			x.push(resolve_turn(g, 'x', due));
+			// the idle player also owes the next color; 🔵 keeps the game moving
+			if (g.s === 'p' && tod_step(g) === 'c') g.c = 'b';
+		}
+		settle(g, x, due);
+	}
+	if (x.length === 0 && JSON.stringify(g) === JSON.stringify(game)) return null;
+	return { g: { ...g, v: game.v + 1 }, x };
+}
+
+export function bump_streak(k: TodStreak | null, p: TodPlayer, now: number): TodStreak {
+	const day = Math.floor(now / day_ms);
+	const s = k ?? { n: 0, d: -1, a: [-1, -1], f: -1 };
+	const a = pair_set(s.a, p, day);
+	if (a[0] !== day || a[1] !== day || s.d === day) return { ...s, a };
+	if (s.d === day - 1) return { n: s.n + 1, d: day, a, f: s.f };
+	if (s.d === day - 2 && s.n > 0 && day - 1 - s.f >= 7)
+		return { n: s.n + 1, d: day, a, f: day - 1 };
+	return { n: 1, d: day, a, f: s.f };
+}
+
+export function streak_days(k: TodStreak | null | undefined, now: number): number {
+	if (!k) return 0;
+	const day = Math.floor(now / day_ms);
+	if (k.d >= day - 1) return k.n;
+	return k.d === day - 2 && day - 1 - k.f >= 7 ? k.n : 0;
+}
+
+export function tod_result_line(game: TodPlay, me: TodPlayer, link: string): string {
+	const dots = [...game.g[me]].map((c) => (c === 'k' ? '⚫' : color_dot[c as TodColor])).join('');
+	const round = Math.max(game.g[0].length, game.g[1].length);
+	return `tod ${game.l[me]}–${game.l[other(me)]} · round ${round} · ${dots} · ${link}`;
 }

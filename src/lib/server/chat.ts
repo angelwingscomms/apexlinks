@@ -69,6 +69,14 @@ export async function send_msg(env: QEnv, from: string, to: string, d: Draft): P
 	return store(env, { c: conv_id(from, to), f: from, t: to }, d);
 }
 
+export async function archive_tod_msg(env: QEnv, message: Message): Promise<void> {
+	if (await retrieve_one(env, message.id, false, true)) return;
+	await ensure(env);
+	await upsert(env, [
+		{ id: message.id, vector: {}, payload: message as unknown as Record<string, unknown> }
+	]);
+}
+
 // group messages reuse the message record and its `c` index: one conversation per group
 export const group_conv_id = (gid: string): string => `g:${gid}`;
 
@@ -183,6 +191,7 @@ export async function edit_msg(
 	if (!pt || pt.payload?.s !== 'm') throw new Error('not found');
 	const m = pt.payload as unknown as Message;
 	if (m.f !== uid) throw new Error('not author');
+	if (m.dx || m.gd) throw new Error('not editable');
 	const next = { ...m, x: new_text, e: Date.now() };
 	await upsert(env, [
 		{

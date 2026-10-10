@@ -48,6 +48,19 @@ export interface Message {
 	x: string; // text (may be empty when im or fl is set)
 	d: number; // ts
 	e?: number; // edited ts
+	gd?: {
+		i: string; // game id
+		n: number; // turn, 19 for the forfeit, 0 for the result
+		k: 'a' | 's' | 't' | 'x' | 'y' | 'o' | 'h' | 'f'; // answered, skipped, out of time, expired unopened, why asked, dodge called, why answered, result
+		q?: import('./tod').TodCard | null; // the card, on turn records
+		c?: import('./tod').TodColor; // colour picked, on turn records
+		d?: number; // ms to answer, on answers
+		z?: number; // rewrites, on answers
+		b?: 0 | 1; // broke the card rule, on answers
+		l?: readonly [number, number]; // lives after, by sorted player index
+		r?: 'z' | 'n' | 'e'; // how it ended, on the result
+		w?: string | null; // winner uid, on the result
+	}; // immutable truth or dare history
 	// view once — see src/lib/server/viewonce.ts. Content never rides in a thread payload:
 	// it is handed out once per recipient by /api/messages/[id]/view and then destroyed.
 	vo?: 1; // this message is view once

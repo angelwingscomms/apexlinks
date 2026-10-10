@@ -9,6 +9,9 @@ import { uuid_from } from '$lib/server/qdrant';
 import { attribute_referral, ensure_partner_code } from '$lib/server/partner';
 import { clear_pin } from '$lib/server/pin_state';
 
+// same rule as the login page: same-site paths only
+const safe_next = (v: string) => v.startsWith('/') && !v.startsWith('//') && !v.startsWith('/\\');
+
 const google_client = async (origin: string) =>
 	new Google(
 		await get_secret(env.GOOGLE_ID),
@@ -89,9 +92,11 @@ export const GET: RequestHandler = async ({ url, cookies, locals }) => {
 			picture: gu.picture,
 			email: gu.email
 		});
+		const next = cookies.get('oauth_next') ?? '';
 		cookies.delete('oauth_state', { path: '/' });
 		cookies.delete('oauth_verifier', { path: '/' });
-		throw redirect(302, '/find');
+		cookies.delete('oauth_next', { path: '/' });
+		throw redirect(302, safe_next(next) ? next : '/find');
 	}
 
 	// start leg: optional ?c= from client, else keep existing ref cookie
@@ -102,6 +107,17 @@ export const GET: RequestHandler = async ({ url, cookies, locals }) => {
 			httpOnly: true,
 			maxAge: 60 * 60 * 24 * 14,
 			sameSite: 'lax'
+		});
+	}
+
+	const next = url.searchParams.get('next') ?? '';
+	if (!reset && safe_next(next)) {
+		cookies.set('oauth_next', next, {
+			path: '/',
+			httpOnly: true,
+			maxAge: 600,
+			sameSite: 'lax',
+			secure: url.protocol === 'https:'
 		});
 	}
 

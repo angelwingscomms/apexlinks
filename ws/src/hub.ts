@@ -1,6 +1,15 @@
 import { get_secret, uuid_from, type SecretVal } from '../../src/lib/server/qdrant';
-import { fetch_tod } from './tod_store';
-import { tod_http } from '../../src/lib/tod';
+import {
+	fetch_tod,
+	flush_tod,
+	is_tod_event,
+	is_tod_notice,
+	tick_due_tod,
+	type TodNotice
+} from './tod_store';
+import { tod_http, normalize_tod_id } from '../../src/lib/tod';
+import { get_user_name } from '../../src/lib/server/user';
+import { chat_url } from '../../src/lib/links';
 import {
 	send_push,
 	clamp_payload,
@@ -13,8 +22,10 @@ interface Env {
 	CHAT_HUB: DurableObjectNamespace;
 	SECRET: SecretVal;
 	DEV_SECRET?: SecretVal;
-	QDRANT_URL?: SecretVal;
-	QDRANT_KEY?: SecretVal;
+	QDRANT_URL: SecretVal;
+	QDRANT_KEY: SecretVal;
+	MESSAGE_ENC_KEY?: SecretVal;
+	DEV_MESSAGE_ENC_KEY?: SecretVal;
 	DEV_QDRANT_URL?: SecretVal;
 	DEV_QDRANT_KEY?: SecretVal;
 	VAPID_PUBLIC?: SecretVal;
@@ -37,6 +48,7 @@ export const MAX_WATCHERS = 200;
 export class ChatHub implements DurableObject {
 	private state: DurableObjectState;
 	private env: Env;
+	private tod_work: Promise<void> | null = null;
 
 	constructor(state: DurableObjectState, env: Env) {
 		this.state = state;
@@ -51,11 +63,68 @@ export class ChatHub implements DurableObject {
 
 	async fetch(request: Request): Promise<Response> {
 		const url = new URL(request.url);
+		if (url.pathname === '/tod-deliver' && request.method === 'POST') {
+			const secret = await get_secret(this.env.SECRET, this.env.DEV_SECRET);
+			if (!secret || request.headers.get('authorization') !== `Bearer ${secret}`)
+				return new Response('denied', { status: 403 });
+			const body = (await request.json().catch(() => null)) as {
+				e?: unknown;
+				u?: unknown;
+				n?: unknown;
+			} | null;
+			if (
+				!body ||
+				!is_tod_event(body.e) ||
+				typeof body.u !== 'string' ||
+				!body.e.p.includes(body.u) ||
+				(body.n !== null && !is_tod_notice(body.n))
+			)
+				return new Response('bad', { status: 400 });
+			const notice = is_tod_notice(body.n) ? body.n : null;
+			const uid = normalize_tod_id(body.u);
+			if (!this.state.id.equals(this.env.CHAT_HUB.idFromName(uid)))
+				return new Response('denied', { status: 403 });
+			const event = body.e;
+			const peer = event.p[uid === event.p[0] ? 1 : 0];
+			const conv = event.p.join('|');
+			const fresh = await this.state.storage.transaction(async (store) => {
+				const previous = await store.get<{ i: string; v: number; d: number }>('tod-seen:' + conv);
+				if (previous && (previous.d > event.d || (previous.i === event.i && previous.v >= event.v)))
+					return false;
+				await store.put('tod-seen:' + conv, { i: event.i, v: event.v, d: event.d });
+				const current = await store.get<ConvEntry>('conv:' + conv);
+				if (!current || current.last <= event.d)
+					await store.put('conv:' + conv, { peer, last: event.d, preview: 'truth or dare' });
+				return true;
+			});
+			if (!fresh) return new Response('ok');
+			this.deliver(uid, event);
+			const watching = this.state.getWebSockets(uid).some((socket) => {
+				const attachment = socket.deserializeAttachment() as {
+					active?: boolean;
+					peer?: string;
+				} | null;
+				return attachment?.active !== false && attachment?.peer === peer;
+			});
+			if (notice && !watching && !(await this.is_muted(peer))) {
+				await this.bump_unread(conv, peer);
+				const name = await get_user_name(this.env, peer);
+				await this.send_push_notification({
+					title: 'x3',
+					body: tod_attention(name, notice),
+					url: chat_url(name, peer) + '?tod',
+					conv,
+					id: `${event.i}:${event.v}`,
+					ts: event.d
+				}).catch(() => console.error('[TOD] push unavailable'));
+			}
+			return new Response('ok');
+		}
 		if (url.pathname.startsWith('/tod/')) {
 			const secret = await get_secret(this.env.SECRET, this.env.DEV_SECRET);
 			if (!secret || request.headers.get('authorization') !== `Bearer ${secret}`)
 				return tod_http(403, { g: null, r: null, e: 'a' });
-			return fetch_tod(
+			const response = await fetch_tod(
 				this.state.storage,
 				{
 					...this.env,
@@ -64,6 +133,8 @@ export class ChatHub implements DurableObject {
 				},
 				request
 			);
+			this.state.waitUntil(this.drain_tod());
+			return response;
 		}
 		if (request.headers.get('upgrade') === 'websocket') {
 			const proto = request.headers.get('sec-websocket-protocol') ?? '';
@@ -268,8 +339,9 @@ export class ChatHub implements DurableObject {
 			const stub = this.env.CHAT_HUB.get(id);
 			await stub.fetch('https://dummy/signal', { method: 'POST', body: JSON.stringify(msg) });
 		} else if (msg.type === 'active') {
-			ws.serializeAttachment({ active: msg.on === true });
+			ws.serializeAttachment({ ...ws.deserializeAttachment(), active: msg.on === true });
 		} else if (msg.type === 'watch') {
+			ws.serializeAttachment({ ...ws.deserializeAttachment(), peer: msg.peer });
 			const id = this.env.CHAT_HUB.idFromName(msg.peer);
 			const stub = this.env.CHAT_HUB.get(id);
 			await stub.fetch('https://dummy/watch', {
@@ -277,6 +349,8 @@ export class ChatHub implements DurableObject {
 				body: JSON.stringify({ uid: self })
 			});
 		} else if (msg.type === 'unwatch') {
+			const attachment = ws.deserializeAttachment() as { active?: boolean; peer?: string } | null;
+			if (attachment?.peer === msg.peer) ws.serializeAttachment({ ...attachment, peer: undefined });
 			const id = this.env.CHAT_HUB.idFromName(msg.peer);
 			const stub = this.env.CHAT_HUB.get(id);
 			await stub.fetch('https://dummy/unwatch', {
@@ -290,6 +364,19 @@ export class ChatHub implements DurableObject {
 			const body = (await res.json()) as { online: boolean };
 			ws.send(JSON.stringify({ type: 'presence', uid: msg.peer, online: body.online }));
 		}
+	}
+
+	async alarm(): Promise<void> {
+		await tick_due_tod(this.state.storage);
+		await this.drain_tod();
+	}
+
+	private drain_tod(): Promise<void> {
+		if (!this.tod_work)
+			this.tod_work = flush_tod(this.state.storage, this.env).finally(() => {
+				this.tod_work = null;
+			});
+		return this.tod_work;
 	}
 
 	async webSocketClose(ws: WebSocket): Promise<void> {
@@ -437,7 +524,20 @@ export class ChatHub implements DurableObject {
 	}
 }
 
+function tod_attention(name: string, notice: TodNotice): string {
+	const dot = notice.c === 'r' ? '🔴' : '🔵';
+	if (notice.k === 'i') return `${name} dared you. truth or dare?`;
+	if (notice.k === 'j') return `${name} is in. they picked ${dot} for you.`;
+	if (notice.k === 'c') return `${name} picked ${dot} for you.`;
+	if (notice.k === 'o') return `you owe ${name} a dare. they picked ${dot}.`;
+	if (notice.k === 'w') return `you beat ${name}. pick their forfeit.`;
+	if (notice.k === 'l') return `${name} won. you owe them a dare.`;
+	if (notice.k === 'f') return `truth or dare with ${name} is over.`;
+	return `your move vs ${name}.`;
+}
+
 function build_relay_payload(type: string, body: Record<string, unknown>): Record<string, unknown> {
+	if (type === 'hide') return { type: 'hide', id: body.id };
 	if (type === 'edit') {
 		return { type: 'edit', id: body.id, from: body.from, text: body.text, e: body.e, ts: body.ts };
 	}

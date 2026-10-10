@@ -1,14 +1,21 @@
 import type { PageServerLoad } from './$types';
-import { error } from '@sveltejs/kit';
+import { error, redirect } from '@sveltejs/kit';
 import { env } from '$env/dynamic/private';
 import { get_messages, get_user_name, conv_id } from '$lib/server/chat';
 import { ensure } from '$lib/server/qdrant';
 import { is_muted } from '$lib/server/mute';
+import { validate_username } from '$lib/server/username';
 
-export const load: PageServerLoad = async ({ params, locals }) => {
+export const load: PageServerLoad = async ({ params, locals, url }) => {
 	if (!locals.user) throw error(401, 'auth');
 	await ensure(env);
 	const peer = params.id;
+	const username = await get_user_name(env, peer);
+	if (validate_username(username)) {
+		const target = new URL(`/@chat/${username}`, url);
+		target.search = url.search;
+		throw redirect(307, target);
+	}
 	const [msgs, name, muted] = await Promise.all([
 		get_messages(env, locals.user.id, peer),
 		get_user_name(env, peer),

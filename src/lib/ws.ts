@@ -61,6 +61,7 @@ async function open() {
 			console.log('[WS-CLIENT] sending queued handshake msg', m);
 			s.send(m);
 		}
+		for (const fn of subs) fn({ type: 'ws_up' });
 		clearTimeout(heartbeatTimer!);
 		heartbeatTimer = setTimeout(function tick() {
 			if (sock?.readyState === WebSocket.OPEN) {
@@ -77,12 +78,14 @@ async function open() {
 	};
 	s.onmessage = (ev) => {
 		lastMessage = Date.now();
-		console.log('[WS-CLIENT] message received', ev.data);
 		let m: Msg;
 		try {
 			m = JSON.parse(ev.data);
 		} catch (e) {
-			console.error('[WS-CLIENT] failed to parse incoming message', ev.data, e);
+			console.error(
+				'[WS-CLIENT] failed to parse incoming message',
+				e instanceof Error ? e.name : 'unknown'
+			);
 			return;
 		}
 		console.log('[WS-CLIENT] dispatching to', subs.size, 'subscribers, type=', m.type);

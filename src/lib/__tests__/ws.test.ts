@@ -69,7 +69,7 @@ describe('shared ws', () => {
 		expect(sock.sent).toContain(JSON.stringify({ type: 'watch', peer: 'p' }));
 
 		sock.onmessage!({ data: JSON.stringify({ type: 'msg', text: 'hi' }) });
-		expect(got).toEqual([{ type: 'msg', text: 'hi' }]);
+		expect(got).toEqual([{ type: 'ws_up' }, { type: 'msg', text: 'hi' }]);
 	});
 
 	it('reconnects after a drop and replays the kept handshake', async () => {

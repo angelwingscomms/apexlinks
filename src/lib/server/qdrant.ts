@@ -63,6 +63,7 @@ export type QEnv = {
 	DEV_SECRET?: SecretVal;
 	VOXELL_KEY?: SecretVal;
 	MESSAGE_ENC_KEY?: SecretVal;
+	DEV_MESSAGE_ENC_KEY?: SecretVal;
 	// local dev only (ws/.dev.vars): the ws worker's Secrets Store is empty there
 	DEV_QDRANT_URL?: SecretVal;
 	DEV_QDRANT_KEY?: SecretVal;

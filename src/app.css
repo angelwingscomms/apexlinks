@@ -21,6 +21,7 @@
 
 	/* one alarm colour, for hang up and failures */
 	--color-danger: #e2674c;
+	--color-tod-blue: #3974d8;
 
 	/* hairlines */
 	--color-line: rgba(236, 231, 221, 0.1);

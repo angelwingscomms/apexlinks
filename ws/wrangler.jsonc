@@ -34,6 +34,11 @@
 	// same way for the same reason — a plain blank var gets silently reset on every deploy.
 	"secrets_store_secrets": [
 		{
+			"binding": "MESSAGE_ENC_KEY",
+			"store_id": "45748cb1c67946df943075fa14cb8815",
+			"secret_name": "MESSAGE_ENC_KEY"
+		},
+		{
 			"binding": "QDRANT_URL",
 			"store_id": "45748cb1c67946df943075fa14cb8815",
 			"secret_name": "QDRANT_URL"
