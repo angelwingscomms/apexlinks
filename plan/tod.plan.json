@@ -52,7 +52,7 @@
 			},
 			"playthrough": {
 				"s": "plan/tod_play.ts plays one full 1:1 game between QA identities a and b through the live local API and exits 0.\n1. Log both in with POST http://localhost:7227/api/auth/login {e, p} from the credentials file; one cookie jar each.\n2. Clear the pair through GET and POST /api/tod/<peer uid>: end a game in s p, withdraw or decline an invitation; s o and s f need nothing.\n3. a invites, b accepts with 🔴; then loop on GET and act as tod_step and tod_actor from ../src/lib/tod.ts say: colors alternate b and r, kinds t and d, every answer is 'NO?' (it keeps all four rules), reactions are ok except one why (answered) and one dodge; wait 400 ms between posts (RL_SEND allows 30 per 10 s).\n4. Play the forfeit to s f; assert the book's n grew by 1 and that GET /api/messages?u=<b uid> as a holds at least 18 gd rows for this game id.\n5. --until=<step> stops as soon as tod_step reaches that step, for screenshots.\nFix any server defect it exposes in this step; never weaken an assertion.",
-				"d": 0,
+				"d": 1,
 				"v": "test -f /home/ed/.local/state/x3-tod-qa/credentials.json",
 				"t": "node plan/tod_play.ts"
 			},

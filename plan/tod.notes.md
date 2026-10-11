@@ -1,0 +1,1 @@
+- 2026-10-11 mutating /api calls from scripts need header origin: http://localhost:7227 (src/hooks.server.ts same_origin guard returns 403 bad_origin otherwise)
