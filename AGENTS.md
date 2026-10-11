@@ -20,6 +20,10 @@ Global conventions live in `~/.agents/AGENTS.md`. This file holds only what is s
 
 - `get_secret(v)` for the `SecretVal` abstraction lives in `$lib/server/qdrant`; `ws` has its own shared helper.
 
+## Video calls (standing, 2026-10-11)
+
+Implement now: `docs/mlvc-calls.md`. Low-bitrate talking-head WebRTC in `src/lib/call.ts` (AV1>VP9>H264, 540p24, adaptive bitrate). Do **not** vendor microsoft/MLVC. Talk stays audio-only. No SFU, no Worker encoder.
+
 ## local QA
 
 - Concurrent cold app pages once hit `SQLITE_BUSY_RECOVERY`; `curl -s -o /dev/null -w '%{http_code}' http://localhost:7227/login` returned200, then reopening worked without reset. Warm one app origin before the second; never delete `.wrangler` state for this symptom. QA identities/origins live in `docs/tod-qa-context.md`.
