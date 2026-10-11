@@ -7,7 +7,7 @@ type Who = { name: string; uid: string; peer: string; jar: Map<string, string> }
 
 const base = 'http://localhost:7227';
 const creds = JSON.parse(
-	readFileSync('/home/ed/.local/state/x3-tod-qa/credentials.json', 'utf8')
+	readFileSync('/home/ed/.local/state/red-tod-qa/credentials.json', 'utf8')
 ) as Record<string, { email: string; password: string; uid: string }>;
 const until = process.argv.find((arg) => arg.startsWith('--until='))?.slice(8) ?? null;
 const sleep = (ms: number) => new Promise((done) => setTimeout(done, ms));

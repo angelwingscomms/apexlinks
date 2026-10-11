@@ -26,11 +26,11 @@ async function run(href: string, method = 'GET') {
 }
 
 describe('the old hosts after the rename', () => {
-	it('sends pages to x3 for good, path and query intact', async () => {
-		for (const host of ['x2.apexlinks.org', 'y2.apexlinks.org']) {
+	it('sends pages to red for good, path and query intact', async () => {
+		for (const host of ['x2.apexlinks.org', 'y2.apexlinks.org', 'x3.apexlinks.org']) {
 			expect(await run(`https://${host}/rooms?q=maps`)).toMatchObject({
 				status: 301,
-				location: 'https://x3.apexlinks.org/rooms?q=maps'
+				location: 'https://red.apexlinks.org/rooms?q=maps'
 			});
 		}
 	});
@@ -50,7 +50,7 @@ describe('the old hosts after the rename', () => {
 		expect(await run('https://x2.apexlinks.org/login', 'POST')).toBeInstanceOf(Response);
 	});
 
-	it('leaves x3 alone', async () => {
-		expect(await run('https://x3.apexlinks.org/rooms')).toBeInstanceOf(Response);
+	it('leaves red alone', async () => {
+		expect(await run('https://red.apexlinks.org/rooms')).toBeInstanceOf(Response);
 	});
 });

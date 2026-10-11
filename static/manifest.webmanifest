@@ -1,7 +1,7 @@
 {
 	"id": "/",
-	"name": "x3",
-	"short_name": "x3",
+	"name": "red",
+	"short_name": "red",
 	"description": "Talk to someone picked by what you are into — voice first, then rooms and threads if you click.",
 	"lang": "en",
 	"dir": "ltr",
@@ -11,7 +11,7 @@
 	"display": "standalone",
 	"display_override": ["standalone", "minimal-ui"],
 	"launch_handler": { "client_mode": "navigate-existing" },
-	"theme_color": "#d98b5f",
+	"theme_color": "#e11d2e",
 	"background_color": "#0b0b0c",
 	"prefer_related_applications": false,
 	"icons": [

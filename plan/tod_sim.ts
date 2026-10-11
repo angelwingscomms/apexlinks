@@ -105,8 +105,8 @@ for (let run = 0; run < 3000; run++) {
 	check(JSON.stringify(g.l) === '[8,9]' && g.n === 2, 'an expired sealed card costs a life');
 	check(T.tod_step(g) === 'k' && t.x.length === 1, 'expiry colors the next card and moves on');
 	check(
-		T.tod_result_line(g, 0, 'x3.apexlinks.org/d/ed') ===
-			'tod 8–9 · round 1 · ⚫ · x3.apexlinks.org/d/ed',
+		T.tod_result_line(g, 0, 'red.apexlinks.org/d/ed') ===
+			'tod 8–9 · round 1 · ⚫ · red.apexlinks.org/d/ed',
 		'result line'
 	);
 }

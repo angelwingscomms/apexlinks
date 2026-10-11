@@ -69,10 +69,10 @@
 </script>
 
 <svelte:head>
-	<title>x3 find — meet people who share your interests</title>
+	<title>red find — meet people who share your interests</title>
 	<meta
 		name="description"
-		content="search x3 by what someone is actually into — interests, age, and location — instead of whoever is nearest. no signup needed to look."
+		content="search red by what someone is actually into — interests, age, and location — instead of whoever is nearest. no signup needed to look."
 	/>
 </svelte:head>
 

@@ -126,7 +126,7 @@
 		if (!avail.ok) {
 			park_err =
 				avail.reason === 'ios-needs-install'
-					? 'add x3 to your home screen first, then notifications work.'
+					? 'add red to your home screen first, then notifications work.'
 					: 'this browser cannot send notifications.';
 			return;
 		}
@@ -231,15 +231,15 @@
 </script>
 
 <svelte:head>
-	<title>x3 — talk to someone who gets it</title>
+	<title>red — talk to someone who gets it</title>
 	<meta
 		name="description"
 		content="press one button and you are talking to someone picked by what you are into, not by luck. voice only, no profile to perform for."
 	/>
 	<link rel="canonical" href="{origin}/talk" />
 	<meta property="og:type" content="website" />
-	<meta property="og:site_name" content="x3" />
-	<meta property="og:title" content="x3 — talk to someone who gets it" />
+	<meta property="og:site_name" content="red" />
+	<meta property="og:title" content="red — talk to someone who gets it" />
 	<meta
 		property="og:description"
 		content="an omegle alternative that matches you by what you are into, not by luck. voice first, no signup wall before you talk."
@@ -247,7 +247,7 @@
 	<meta property="og:url" content="{origin}/talk" />
 	<meta property="og:image" content="{origin}/icons/icon-512-maskable.png" />
 	<meta name="twitter:card" content="summary" />
-	<meta name="twitter:title" content="x3 — talk to someone who gets it" />
+	<meta name="twitter:title" content="red — talk to someone who gets it" />
 	<meta
 		name="twitter:description"
 		content="an omegle alternative that matches you by what you are into — voice first, no signup wall."
@@ -290,7 +290,7 @@
 		</div>
 	{:else}
 		<div class="reveal flex max-w-[520px] flex-col items-center gap-5">
-			<div class="eyebrow">x3 · voice match</div>
+			<div class="eyebrow">red · voice match</div>
 			<h1 class="display text-[clamp(30px,6vw,54px)]">
 				talk to someone<br /><em class="italic text-accent">who gets it</em>.
 			</h1>

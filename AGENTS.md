@@ -1,4 +1,4 @@
-# x3
+# red
 
 Global conventions live in `~/.agents/AGENTS.md`. This file holds only what is specific to this repo.
 

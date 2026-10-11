@@ -1,6 +1,6 @@
 # x2 video calls — implement now
 
-Ed 2026-10-11: ship this immediately. Standing order for Claude in `~/i/x2` (live name y2 / package x3). Product goal is Microsoft MLVC's: talking-head video that stays watchable on a bad Nigerian uplink. Do **not** vendor [microsoft/MLVC](https://github.com/microsoft/MLVC).
+Ed 2026-10-11: ship this immediately. Standing order for Claude in `~/i/red` (live name red / worker y2). Product goal is Microsoft MLVC's: talking-head video that stays watchable on a bad Nigerian uplink. Do **not** vendor [microsoft/MLVC](https://github.com/microsoft/MLVC).
 
 ## Forbidden (not the best way)
 

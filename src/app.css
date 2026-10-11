@@ -14,10 +14,10 @@
 	--color-mute: #6f6a60;
 	--color-faint: #43403a;
 
-	/* one restrained accent — warm ember */
-	--color-accent: #d98b5f;
-	--color-accent-soft: rgba(217, 139, 95, 0.14);
-	--color-accent-ink: #1a110b;
+	/* one restrained accent — red */
+	--color-accent: #e11d2e;
+	--color-accent-soft: rgba(225, 29, 46, 0.14);
+	--color-accent-ink: #fff8f7;
 
 	/* one alarm colour, for hang up and failures */
 	--color-danger: #e2674c;
@@ -89,7 +89,7 @@
 		@apply border-accent bg-accent font-medium text-accent-ink;
 	}
 	.btn-amber:hover {
-		@apply border-[#e79a6c] bg-[#e79a6c] text-accent-ink;
+		@apply border-[#f03344] bg-[#f03344] text-accent-ink;
 	}
 
 	/* square-ish icon-only button, sized to match .btn's height */

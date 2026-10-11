@@ -42,14 +42,14 @@ describe('InstallBanner', () => {
 	it('stays hidden until the browser reports the app installable', async () => {
 		render(InstallBanner);
 		await vi.advanceTimersByTimeAsync(1000);
-		expect(screen.queryByText(/install x3/i)).toBeNull();
+		expect(screen.queryByText(/install red/i)).toBeNull();
 	});
 
 	it('shows the banner once the browser fires beforeinstallprompt', async () => {
 		canInstallMock.mockReturnValue(true);
 		render(InstallBanner);
 		await vi.advanceTimersByTimeAsync(1000);
-		expect(screen.getByText(/install x3/i)).toBeTruthy();
+		expect(screen.getByText(/install red/i)).toBeTruthy();
 	});
 
 	it('stays hidden if it was already dismissed within the re-ask window', async () => {
@@ -57,7 +57,7 @@ describe('InstallBanner', () => {
 		hiddenMock.mockReturnValue(true);
 		render(InstallBanner);
 		await vi.advanceTimersByTimeAsync(1000);
-		expect(screen.queryByText(/install x3/i)).toBeNull();
+		expect(screen.queryByText(/install red/i)).toBeNull();
 	});
 
 	it('triggers the native prompt when tapped', async () => {
@@ -74,7 +74,7 @@ describe('InstallBanner', () => {
 		await vi.advanceTimersByTimeAsync(1000);
 		await fireEvent.click(screen.getByLabelText(/dismiss/i));
 		expect(dismissMock).toHaveBeenCalled();
-		expect(screen.queryByText(/install x3/i)).toBeNull();
+		expect(screen.queryByText(/install red/i)).toBeNull();
 	});
 
 	it('stops polling once torn down', async () => {
@@ -82,6 +82,6 @@ describe('InstallBanner', () => {
 		unmount();
 		canInstallMock.mockReturnValue(true);
 		await vi.advanceTimersByTimeAsync(2000);
-		expect(screen.queryByText(/install x3/i)).toBeNull();
+		expect(screen.queryByText(/install red/i)).toBeNull();
 	});
 });

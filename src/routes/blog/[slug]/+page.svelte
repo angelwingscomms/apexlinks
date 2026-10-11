@@ -11,8 +11,8 @@
 			description: post.description,
 			datePublished: post.published,
 			mainEntityOfPage: url,
-			author: { '@type': 'Organization', name: 'x3', url: data.origin },
-			publisher: { '@type': 'Organization', name: 'x3', url: data.origin }
+			author: { '@type': 'Organization', name: 'red', url: data.origin },
+			publisher: { '@type': 'Organization', name: 'red', url: data.origin }
 		},
 		...(post.faq.length
 			? [
@@ -31,8 +31,8 @@
 			'@context': 'https://schema.org',
 			'@type': 'BreadcrumbList',
 			itemListElement: [
-				{ '@type': 'ListItem', position: 1, name: 'x3', item: data.origin },
-				{ '@type': 'ListItem', position: 2, name: 'x3 reads', item: `${data.origin}/blog` },
+				{ '@type': 'ListItem', position: 1, name: 'red', item: data.origin },
+				{ '@type': 'ListItem', position: 2, name: 'red reads', item: `${data.origin}/blog` },
 				{ '@type': 'ListItem', position: 3, name: post.title, item: url }
 			]
 		}
@@ -44,7 +44,7 @@
 	<meta name="description" content={post.description} />
 	<link rel="canonical" href={url} />
 	<meta property="og:type" content="article" />
-	<meta property="og:site_name" content="x3" />
+	<meta property="og:site_name" content="red" />
 	<meta property="og:title" content={post.title} />
 	<meta property="og:description" content={post.description} />
 	<meta property="og:url" content={url} />
@@ -60,7 +60,7 @@
 
 <article class="mx-auto w-full max-w-[720px] py-10">
 	<nav class="text-[12px] text-mute">
-		<a href="/talk" class="hover:text-ink">x3</a>
+		<a href="/talk" class="hover:text-ink">red</a>
 		<span aria-hidden="true"> · </span>
 		<a href="/blog" class="hover:text-ink">reads</a>
 	</nav>
@@ -81,7 +81,7 @@
 	<footer class="mt-10 border-t border-line pt-6">
 		<p class="text-[14px] leading-[1.6] text-ink-soft">
 			Prefer talking to reading? <a href="/talk" class="text-accent underline underline-offset-2"
-				>search rooms on x3</a
+				>search rooms on red</a
 			> built around whatever you're into — no account to look.
 		</p>
 	</footer>

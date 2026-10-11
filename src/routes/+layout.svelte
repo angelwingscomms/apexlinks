@@ -71,8 +71,8 @@
 	{#if !bare}
 		<header class="shrink-0 border-b border-line bg-base/80 backdrop-blur-md">
 			<nav class="wrap flex items-center justify-between gap-4 py-2.5">
-				<a href="/" class="shrink-0" aria-label="x3 home">
-					<img src="/logo.svg" alt="x3" class="h-5 w-5" />
+				<a href="/" class="shrink-0" aria-label="red home">
+					<img src="/logo.svg" alt="red" class="h-5 w-5" />
 				</a>
 				<!-- links live in the bottom bar on phones; only the sign-out stays up here -->
 				<div class="flex items-center justify-end gap-5">

@@ -19,7 +19,7 @@ const DISALLOW = [
 
 export function GET({ url }) {
 	const body =
-		'# x3: crawl the marketing and discover pages, leave the app behind the login wall out\n' +
+		'# red: crawl the marketing and discover pages, leave the app behind the login wall out\n' +
 		'User-agent: *\n' +
 		DISALLOW.map((d) => `Disallow: ${d}\n`).join('') +
 		`\nSitemap: ${url.origin}/sitemap.xml\n`;

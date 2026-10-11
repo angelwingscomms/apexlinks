@@ -124,7 +124,7 @@ export class ChatHub implements DurableObject {
 				await this.bump_unread(conv, peer);
 				const name = await get_user_name(this.env, peer);
 				await this.send_push_notification({
-					title: 'x3',
+					title: 'red',
 					body: tod_attention(name, notice),
 					url: chat_url(name, peer) + '?tod',
 					conv,

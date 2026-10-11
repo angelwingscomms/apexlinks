@@ -71,7 +71,7 @@ export function may_cache(url: string, ctx: SwContext, pin: boolean): boolean {
  */
 export function redact(data: NotifyPayload): NotifyPayload {
 	if (!data) return data;
-	return { title: 'x3', body: 'new message', url: data.url, unread: data.unread };
+	return { title: 'red', body: 'new message', url: data.url, unread: data.unread };
 }
 
 export function stale_caches(names: string[], current: string): string[] {
@@ -113,7 +113,7 @@ export function notification_from(data: NotifyPayload): {
 	};
 } {
 	const p = data ?? {};
-	const title = p.title || 'x3';
+	const title = p.title || 'red';
 	const has_image = !!p.image;
 	const body = p.body || (has_image ? 'sent a photo' : 'new message');
 	const url = target_url(p);
@@ -153,7 +153,7 @@ export function target_url(data: { url?: string } | null, origin?: string): stri
 		origin ||
 		(typeof self !== 'undefined' && 'location' in self
 			? self.location.origin
-			: 'https://x3.apexlinks.org');
+			: 'https://red.apexlinks.org');
 	try {
 		const u = new URL(raw, base);
 		if (u.origin !== new URL(base).origin) return '/find';

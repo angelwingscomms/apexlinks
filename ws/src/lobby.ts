@@ -240,7 +240,7 @@ export class MatchLobby implements DurableObject {
 					method: 'POST',
 					headers: { 'content-type': 'application/json' },
 					body: JSON.stringify({
-						title: 'x3',
+						title: 'red',
 						body,
 						// deep-links straight into the search, so the moment is not spent on a button
 						url: '/?talk=1'

@@ -17,7 +17,7 @@
 			{
 				'@context': 'https://schema.org',
 				'@type': 'WebSite',
-				name: 'x3',
+				name: 'red',
 				url: data.o + '/',
 				description:
 					'meet people by what you are into — voice talks, rooms, people search and a board.'
@@ -25,7 +25,7 @@
 			{
 				'@context': 'https://schema.org',
 				'@type': 'WebApplication',
-				name: 'x3',
+				name: 'red',
 				url: data.o + '/',
 				applicationCategory: 'SocialApplication',
 				operatingSystem: 'Any',
@@ -105,15 +105,15 @@
 </script>
 
 <svelte:head>
-	<title>x3 — meet people by what you are into</title>
+	<title>red — meet people by what you are into</title>
 	<meta
 		name="description"
-		content="x3 matches you by what you are into: one-tap voice talks with a shared question, rooms built around one thing, people search by interests, and a board. no signup to start."
+		content="red matches you by what you are into: one-tap voice talks with a shared question, rooms built around one thing, people search by interests, and a board. no signup to start."
 	/>
 	<link rel="canonical" href="{data.o}/" />
 	<meta property="og:type" content="website" />
-	<meta property="og:site_name" content="x3" />
-	<meta property="og:title" content="x3 — meet people by what you are into" />
+	<meta property="og:site_name" content="red" />
+	<meta property="og:title" content="red — meet people by what you are into" />
 	<meta
 		property="og:description"
 		content="one-tap voice talks with someone picked for what you share, rooms, people search and a board. no signup to start."
@@ -121,7 +121,7 @@
 	<meta property="og:url" content="{data.o}/" />
 	<meta property="og:image" content="{data.o}/icons/icon-512-maskable.png" />
 	<meta name="twitter:card" content="summary" />
-	<meta name="twitter:title" content="x3 — meet people by what you are into" />
+	<meta name="twitter:title" content="red — meet people by what you are into" />
 	<meta
 		name="twitter:description"
 		content="one-tap voice talks with someone picked for what you share, rooms, people search and a board."
@@ -131,12 +131,12 @@
 
 <div class="mx-auto flex w-full max-w-[720px] flex-col gap-16 pb-10">
 	<section class="reveal flex flex-col items-start gap-5 pt-6">
-		<div class="eyebrow">x3</div>
+		<div class="eyebrow">red</div>
 		<h1 class="display text-[clamp(34px,7vw,64px)]">
 			meet people by<br /><em class="italic text-accent">what you are into</em>.
 		</h1>
 		<p class="max-w-[560px] text-[15px] leading-[1.7] text-ink-soft">
-			x3 is one place to find people who get it. talk by voice with someone picked for what you
+			red is one place to find people who get it. talk by voice with someone picked for what you
 			share, join rooms built around one thing, search people by their interests, and post to
 			everyone on the board. no signup to start.
 		</p>

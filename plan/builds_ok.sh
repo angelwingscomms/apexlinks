@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# exit 0 only when the newest Workers Builds run of HEAD succeeded for both x3 workers
+# exit 0 only when the newest Workers Builds run of HEAD succeeded for both red workers
 set -uo pipefail
 cd "$(dirname "$0")/.."
 head=$(git rev-parse --short HEAD)

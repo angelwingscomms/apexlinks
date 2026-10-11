@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { safe_next } from '../safe_url';
 
-const O = 'https://x3.apexlinks.org';
+const O = 'https://red.apexlinks.org';
 
 describe('safe_next', () => {
 	it('keeps a same-origin path', () => {

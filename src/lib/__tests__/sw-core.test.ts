@@ -327,7 +327,7 @@ describe('notifications under an app lock', () => {
 
 	it('says nothing about the sender, the message, or the photo', () => {
 		const n = notification_from(redact(p));
-		expect(n.title).toBe('x3');
+		expect(n.title).toBe('red');
 		expect(n.options.body).toBe('new message');
 		expect(n.options.image).toBeUndefined();
 		// the click target survives — it is never drawn, it just picks the thread to open
