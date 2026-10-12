@@ -88,7 +88,7 @@
 		"c": {
 			"levels_1_3": {
 				"s": "levels 1-3 meet the about-us bar.\n1. Write plan/about_us.py: for each level argument load ~/.local/state/red-tod-deck/L<n>.json, strip the phrases tell me, show me, give me, send me, paste me and describe me from each card, then count bt and rt cards matching \\b(me|my|us|our|we)\\b; print 'L<n> bt <count> rt <count>'; exit 1 when any requested level has bt below 7, or rt below 4 for levels 1-4.\n2. In ~/.local/state/red-tod-deck/v2/1.json, 2.json and 3.json rewrite the weakest bt cards, and rt cards where a level is short, until each level passes.\n3. Run convert.py, check.py for these levels and near.py.",
-				"d": 0,
+				"d": 1,
 				"v": "test -f /home/ed/.local/state/red-tod-deck/v2/1.json",
 				"t": "cd /home/ed/.local/state/red-tod-deck && python3 convert.py && for n in 1 2 3; do python3 check.py L$n.json $n || exit 1; done && python3 near.py && cd /home/ed/i/red && python3 plan/about_us.py 1 2 3"
 			},
