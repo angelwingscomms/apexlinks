@@ -117,7 +117,7 @@
 	},
 	"stats_script": {
 		"s": "scripts/tod-stats.mjs prints the 1:1 funnel from archived game rows, counts only.\n1. Options in the style of scripts/backfill-conv-index.mjs: --url and --key (env QDRANT_URL and QDRANT_KEY), --collection (default x2live), --since=<epoch ms>, --help prints usage.\n2. Scroll with filter s = m and with_payload ['gd', 'c', 'd'], keep rows that have gd, group them by gd.i.\n3. Print one 'key value' line each: games, finished (has a k f row), ended_zero, ended_nine and ended_early (r z, n, e), reached_round_1 to reached_round_9 (ceil of the highest n up to 18, over 2), forfeits_answered (n 19, k a), answered, skipped, timed_out and expired split by c b and r, why_asked, dodges, reactions by e, custom_turns (u 1), median_answer_ms, median_rewrites, pairs_with_2plus_games (distinct gd.i per c), games_per_day for the last 14 days.\nNever print uids, names, answers or card text.",
-		"d": 0,
+		"d": 1,
 		"t": "node --check scripts/tod-stats.mjs && node scripts/tod-stats.mjs --help | grep -q since && env $(grep -E '^QDRANT_(URL|KEY)=' .env | xargs) node scripts/tod-stats.mjs | grep -q '^games '"
 	},
 	"ship_1on1": {
