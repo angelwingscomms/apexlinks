@@ -99,7 +99,7 @@
 			},
 			"levels_7_9": {
 				"s": "levels 7-9 meet the about-us bar: rewrite the weakest bt cards in ~/.local/state/red-tod-deck/v2/7.json, 8.json and 9.json until python3 plan/about_us.py 7 8 9 passes; then run convert.py, check.py for these levels and near.py. Keep the about-us cards that already exist, keep blue non-sexual at this depth, and do not touch levels 1-6.",
-				"d": 0,
+				"d": 1,
 				"t": "cd /home/ed/.local/state/red-tod-deck && python3 convert.py && for n in 7 8 9; do python3 check.py L$n.json $n || exit 1; done && python3 near.py && cd /home/ed/i/red && python3 plan/about_us.py 7 8 9"
 			},
 			"ship_deck": {
