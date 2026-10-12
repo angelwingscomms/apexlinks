@@ -215,6 +215,32 @@
 			noScroll: true
 		});
 	}
+	function read_quiet_at(peer: string): number {
+		try {
+			return Number(localStorage.getItem(`tod-quiet:${peer}`)) || 0;
+		} catch {
+			return 0;
+		}
+	}
+	let quiet_at = $state(read_quiet_at(data.peer));
+	function hide_quiet() {
+		const at = Date.now();
+		try {
+			localStorage.setItem(`tod-quiet:${data.peer}`, String(at));
+		} catch {
+			// storage blocked: the row still hides for this view
+		}
+		quiet_at = at;
+	}
+	let quiet_row = $derived.by(() => {
+		if (tod_mode || !tod.loaded || tod.notice) return false;
+		if (tod.game && tod.game.s !== 'x' && tod.game.s !== 'f') return false;
+		const last = messages.at(-1);
+		if (!last || !messages.some((m) => m.f === me) || !messages.some((m) => m.f === data.peer))
+			return false;
+		const now = Date.now();
+		return now - last.d > 3_600_000 && now - quiet_at > 604_800_000;
+	});
 	async function reload_history() {
 		const response = await fetch(`/api/messages?u=${encodeURIComponent(data.peer)}`, {
 			cache: 'no-store'
@@ -704,6 +730,17 @@
 				onclick={toggle_tod}
 				><span>{tod.notice}</span><span class="text-accent">open game</span></button
 			>{/if}
+		{#if quiet_row}<div
+				class="flex shrink-0 items-center gap-3 border-b border-line py-2 text-sm text-ink-soft"
+			>
+				<button
+					class="flex min-w-0 flex-1 items-center justify-between gap-3 text-left"
+					onclick={toggle_tod}
+					><span>quiet in here. dare {data.peer_name}?</span><span class="text-accent">play</span
+					></button
+				>
+				<button class="btn btn-ghost text-mute" aria-label="hide" onclick={hide_quiet}>×</button>
+			</div>{/if}
 		<div
 			class="thread flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto py-4"
 			bind:this={threadEl}

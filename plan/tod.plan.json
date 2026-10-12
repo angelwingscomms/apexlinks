@@ -111,7 +111,7 @@
 	},
 	"quiet_prompt": {
 		"s": "a quiet DM invites a game: boredom and dead chats are the top stated reason people start truth or dare over chat. In src/lib/components/ChatThread.svelte, right after the tod.notice button in the non-tod branch, add a row styled like that button, shown only when all of these hold:\n1. not tod_mode, tod.loaded, no tod.notice, and tod.game is null or has s x or s f;\n2. messages holds a row from me and a row from data.peer;\n3. the newest message's d is more than 3_600_000 ms ago;\n4. localStorage 'tod-quiet:' + data.peer is missing or older than 604_800_000 ms (wrap in try/catch; a failure counts as missing).\nText on the left 'quiet in here. dare {data.peer_name}?', 'play' on the right in text-accent; tapping the row calls toggle_tod(); a small × (aria-label 'hide') stores Date.now() under the key and hides the row. Look at it in a quiet chat.",
-		"d": 0,
+		"d": 1,
 		"v": "grep -q 'tod.notice' src/lib/components/ChatThread.svelte",
 		"t": "grep -q 'quiet in here' src/lib/components/ChatThread.svelte && grep -q 'tod-quiet:' src/lib/components/ChatThread.svelte && bash plan/tod_check.sh && pnpm build"
 	},
