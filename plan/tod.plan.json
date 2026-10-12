@@ -83,7 +83,7 @@
 	},
 	"about_us": {
 		"s": "platonic cards that ask about the other player. Over text only disclosures that read as 'about us' built closeness (Jiang 2011), and today 6 of 270 blue truths ask about the other player. Rewrite existing cards in place; every cell stays at 30. Shapes: a guess about me, how i come across, which of my answers you doubt, what you would ask me with no rules, what we would agree on. Blue is never sexual; red keeps its level's heat. Voice: lowercase, spoken, 25 to 90 chars, would i actually ask this, no mad-libs, and 'tell me' is never the only link to me. Heat: levels 1-3 light guesses about tastes and habits, 4-6 how i come across and what you would trust me with, 7-9 honest verdicts on me and on us.",
-		"d": 0,
+		"d": 1,
 		"t": "python3 plan/about_us.py 1 2 3 4 5 6 7 8 9",
 		"c": {
 			"levels_1_3": {
@@ -104,7 +104,7 @@
 			},
 			"ship_deck": {
 				"s": "the new deck is in the app: set tod_deck_version = 4 in ~/.local/state/red-tod-deck/gen.py, run python3 gen.py, run pnpm build, then commit src/lib/data/tod_deck.ts and plan/about_us.py. Version 4 reshuffles every stored pair deck, which is intended.",
-				"d": 0,
+				"d": 1,
 				"t": "grep -q 'tod_deck_version = 4' src/lib/data/tod_deck.ts && test $(grep -c '{i:\"' src/lib/data/tod_deck.ts) -eq 1080 && python3 plan/about_us.py 1 2 3 4 5 6 7 8 9 && pnpm build"
 			}
 		}
