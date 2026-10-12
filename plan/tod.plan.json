@@ -190,7 +190,7 @@
 			},
 			"room_store": {
 				"s": "the Room DO serves the game.\n1. ws/src/room.ts routes GET /seat?u=<uid> and POST /seat with body {u, h, a}; members come from its own m: keys (list_members).\n2. ws/src/seat_store.ts runs each request in one storage.transaction: read 'seat' (is_seat_record, else empty_seat()), tick_seat, then for POST apply_seat with ctx m = members, h from the body, draw from the seat-deck:<l><c><k> order through ws/src/deck_order.ts (seat_cell ids, seat_deck_version; load that cell before apply, since a k action names it), pick and flip from crypto.getRandomValues; write the record and the deck only when they changed.\n3. Reply 200 {v: seat_view(record, u, now), x: effects}; a SeatError replies {e: code, v: view} with 400 for input, text and adult, 403 for member and denied, 409 for stale, phase and few; anything else replies 503 {e: 'u'}.",
-				"d": 0,
+				"d": 1,
 				"v": "grep -q 'list_members' ws/src/room.ts",
 				"t": "test -f ws/src/seat_store.ts && grep -q '/seat' ws/src/room.ts && bash plan/tod_check.sh && pnpm build"
 			},

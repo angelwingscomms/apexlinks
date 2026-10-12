@@ -16,7 +16,7 @@ total=$(printf '%s\n' "$errors" | grep -c ' ERROR ')
 room=$(printf '%s\n' "$errors" | grep -c '~\[handle\]/+page.svelte')
 mine=$(printf '%s\n' "$errors" | grep -E 'src/lib/tod\.ts|tod_client|src/lib/seat|seat_client|TodPanel|SeatBar|MessageRow|ChatThread|routes/d/|api/tod|api/seat|server/(tod|seat|chat|group|msg_relay)\.ts|src/lib/types\.ts')
 ws=$(pnpm exec tsc --ignoreConfig --noEmit --strict --skipLibCheck --target ES2022 --module ESNext \
-	--moduleResolution bundler --types @cloudflare/workers-types --lib ES2022 \
+	--moduleResolution bundler --types @cloudflare/workers-types --lib ES2022 --allowImportingTsExtensions \
 	ws/src/tod_store.ts ws/src/hub.ts ws/src/room.ts 2>&1 | grep -E '^(ws/src/|src/lib/tod|src/lib/seat)')
 echo "tod_check: svelte-check $total errors outside tests/ (max 48), room page $room (max 4)"
 fail=0

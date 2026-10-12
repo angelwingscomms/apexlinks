@@ -1,3 +1,5 @@
+import { handle_seat } from './seat_store';
+
 export class Room implements DurableObject {
 	private state: DurableObjectState;
 
@@ -7,6 +9,10 @@ export class Room implements DurableObject {
 
 	async fetch(request: Request): Promise<Response> {
 		const url = new URL(request.url);
+
+		if (url.pathname === '/seat' && (request.method === 'GET' || request.method === 'POST')) {
+			return handle_seat(this.state.storage, request);
+		}
 
 		if (url.pathname === '/join' && request.method === 'POST') {
 			const { uid } = (await request.json()) as { uid: string };
