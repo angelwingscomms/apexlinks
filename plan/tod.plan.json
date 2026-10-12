@@ -138,21 +138,21 @@
 			},
 			"rules": {
 				"s": "src/lib/seat.ts holds every group rule as pure functions, the way src/lib/tod.ts does for 1:1; it imports TodColor, normalize_tod_answer and normalize_tod_id from ./tod instead of copying them, and maps their TodError to its own SeatError",
-				"d": 0,
+				"d": 1,
 				"c": {
 					"types": {
 						"s": "src/lib/seat.ts defines the data, with these single-letter keys commented at each definition:\n1. SeatKind 't' | 'd' | 'p'; SeatCard {i id like 2bp07, l level 1-3, c TodColor, k SeatKind, x text}.\n2. SeatTurn {t holder uid, f dealer uid, c TodColor, n seat number, k SeatKind or null, q SeatCard or null, o dealt at, a opened at (0 while choosing)}.\n3. SeatRecord {z 1, v revision, c Record<uid, readonly [joined at, 0 | 1 adult]>, u last activity, n seats this session, s SeatTurn or null, l last holder or null}.\n4. SeatAction, each with v: {k j, a boolean}, {k l}, {k d, c}, {k k, o}, {k a, x}, {k n, m uid}, {k s}.\n5. SeatEffect: {k d | k | s | o | x, s}, {k a, s, x}, {k n, s, m, f 'h' | 't'}.\n6. SeatView {v, c [uid, adult][] oldest first, n, s with q null for everyone but the holder while k is p, e server time}.\n7. seat_min 3, seat_open_ms 90_000, seat_grace_ms 5_000, seat_pick_ms 120_000, seat_idle_ms 7_200_000, seat_level(n) is 1 up to 3, 2 up to 8, else 3; SeatError codes input, member, adult, denied, stale, phase, few, text; parse_seat_action, is_seat_record, empty_seat(), seat_view(record, viewer, now).",
-						"d": 0,
+						"d": 1,
 						"t": "grep -q 'export function parse_seat_action' src/lib/seat.ts && grep -q 'export function seat_view' src/lib/seat.ts && grep -q 'export function empty_seat' src/lib/seat.ts && bash plan/tod_check.sh"
 					},
 					"apply": {
 						"s": "src/lib/seat.ts gains tick_seat(record, now) and apply_seat(record, action, actor, now, ctx) with ctx = {m room member uids, h room allows spicy, draw(l, c, k) returns a SeatCard, pick(uids) returns one uid, flip() returns 'h' or 't'}; both return {r, x}, bump v on any change and set u = now on any move.\n1. tick: choosing past o + seat_pick_ms gives effect x, clears the seat and removes the holder from the circle; an open card past a + seat_open_ms + seat_grace_ms gives effect o; no seat and now - u > seat_idle_ms resets the circle, n and l with no effect.\n2. j: actor must be in ctx.m; a true counts as adult only when ctx.h; rejoining updates it. l: leaves the circle, and a holder passes first.\n3. d (v must match): dealer in the circle and no open seat; c b needs seat_min circle members still in ctx.m; c r needs ctx.h, an adult dealer and seat_min adult members; target = pick(eligible minus the dealer, and minus l when anyone remains).\n4. k: holder while choosing; q = draw(seat_level(n), c, o) and a = now. a: kind t or d, in time, text normalized like a tod answer. n: kind p only, m another circle member, f = flip(). s: holder passes. a, n and s set l to the holder and clear the seat.",
-						"d": 0,
+						"d": 1,
 						"t": "grep -q 'export function apply_seat' src/lib/seat.ts && grep -q 'export function tick_seat' src/lib/seat.ts && bash plan/tod_check.sh"
 					},
 					"sim": {
 						"s": "plan/seat_sim.ts fuzzes the seat rules the way plan/tod_sim.ts fuzzes tod: 2000 sessions of 3 to 6 members with random joins (half adult), leaves, deals (b, and r when a random h is on), takes, answers, names, passes and time jumps past every clock. After every step: is_seat_record holds; the holder was in the circle when dealt; no deal happened with fewer than seat_min eligible; r deals reach only adults; seat_view hides q from everyone but the holder while k is p; both coin sides occur; illegal moves throw SeatError and nothing else. Fix rule bugs it finds in src/lib/seat.ts. The last line is 'seat_sim ok'.",
-						"d": 0,
+						"d": 1,
 						"t": "node plan/seat_sim.ts | grep -q 'seat_sim ok' && bash plan/tod_check.sh"
 					}
 				}
