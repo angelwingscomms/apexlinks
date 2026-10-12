@@ -132,6 +132,7 @@ export class CallMesh {
 			// one getUserMedia for both devices fails as a unit, so a missing or busy
 			// camera costs the mic too. Retry without video: the call still works, and
 			// the caller reports the downgrade by counting video tracks on the stream.
+			if (gen !== this.session) throw new Error('call_ended');
 			if (!video) throw e;
 			s = await get({ audio: true, video: false });
 		}
@@ -209,6 +210,7 @@ export class CallMesh {
 	}
 
 	async setVideo(on: boolean): Promise<void> {
+		for (const st of this.sends.values()) st.healthy = undefined;
 		if (!this.local) return;
 		if (on) {
 			const get = this.o.getMedia ?? default_media;
@@ -216,7 +218,7 @@ export class CallMesh {
 			const s = await get({ video: VIDEO });
 			if (gen !== this.session) {
 				for (const t of s.getTracks()) t.stop();
-				return;
+				throw new Error('call_ended');
 			}
 			for (const t of s.getVideoTracks()) {
 				t.contentHint = 'motion';
@@ -334,8 +336,8 @@ export class CallMesh {
 		return st.chain;
 	}
 
-	private live_video(pc: RTCPeerConnection): boolean {
-		return pc.getSenders().some((x) => x.track?.kind === 'video' && x.track.readyState === 'live');
+	private live_sender(pc: RTCPeerConnection): RTCRtpSender | undefined {
+		return pc.getSenders().find((x) => x.track?.kind === 'video' && x.track.readyState === 'live');
 	}
 
 	/** a missing or failed sample ends the healthy streak; a gone peer gets no new state */
@@ -404,10 +406,12 @@ export class CallMesh {
 	}
 
 	private async sample(uid: string, pc: RTCPeerConnection): Promise<void> {
-		if (!this.live_video(pc)) {
+		const sender = this.live_sender(pc);
+		if (!sender) {
 			this.break_streak(uid);
 			return;
 		}
+		const track = sender.track;
 		let r: RTCStatsReport;
 		try {
 			r = await pc.getStats();
@@ -415,7 +419,8 @@ export class CallMesh {
 			this.break_streak(uid);
 			return;
 		}
-		if (this.pcs.get(uid) !== pc || !this.live_video(pc)) {
+		const cur = this.live_sender(pc);
+		if (this.pcs.get(uid) !== pc || cur?.track !== track) {
 			this.break_streak(uid);
 			return;
 		}

@@ -813,6 +813,51 @@ describe('CallMesh video tuning', () => {
 		});
 	});
 
+	it('video off then on with the same ssrc restarts the healthy streak', async () => {
+		const { mesh, pcs } = harness('alice', { getMedia: vi.fn(av_media) });
+		await mesh.open(true);
+		await mesh.invite('bob');
+		const f = feed(pcs[0]);
+
+		await vi.advanceTimersByTimeAsync(4000); // low
+		const before = writes(video_of(pcs[0])).length;
+		f.bw = 600_000;
+		await vi.advanceTimersByTimeAsync(4000); // healthy from t=6s
+		await mesh.setVideo(false);
+		await mesh.setVideo(true); // a new track, same outbound ssrc
+
+		await vi.advanceTimersByTimeAsync(4000);
+		expect(writes(video_of(pcs[0])).slice(before)).not.toContain(400_000);
+
+		await vi.advanceTimersByTimeAsync(4000);
+		expect(last_encoding(video_of(pcs[0]))).toMatchObject({
+			maxBitrate: 400_000,
+			scaleResolutionDownBy: 1
+		});
+	});
+
+	it('a stats result for a replaced track is ignored', async () => {
+		const { mesh, pcs } = harness('alice', { getMedia: vi.fn(av_media) });
+		await mesh.open(true);
+		await mesh.invite('bob');
+		const f = feed(pcs[0]);
+
+		await vi.advanceTimersByTimeAsync(4000); // low
+		const real = pcs[0].getStats.getMockImplementation()!;
+		const before = writes(video_of(pcs[0])).length;
+		let release!: (r: Map<string, unknown>) => void;
+		pcs[0].getStats.mockImplementationOnce(() => new Promise((r) => (release = r)));
+		await vi.advanceTimersByTimeAsync(2000); // a tick samples the old track; its stats stay pending
+		await mesh.setVideo(false);
+		await mesh.setVideo(true); // a new track
+
+		f.bw = 600_000;
+		release((await real()) as Map<string, unknown>);
+		await vi.advanceTimersByTimeAsync(0);
+		await vi.advanceTimersByTimeAsync(4000);
+		expect(writes(video_of(pcs[0])).slice(before)).not.toContain(400_000);
+	});
+
 	it('parameter writes run one at a time and the last budget wins', async () => {
 		const { mesh, pcs } = harness('alice', { getMedia: av_media });
 		await mesh.open(true);
@@ -853,6 +898,44 @@ describe('CallMesh video tuning', () => {
 		await expect(p).rejects.toThrow('call_ended');
 		expect(tracks[1].stop).toHaveBeenCalled();
 		expect(vi.getTimerCount()).toBe(0);
+	});
+
+	it('hangup during a failed video request does not start a second capture', async () => {
+		let reject!: (e: unknown) => void;
+		const getMedia = vi
+			.fn(async (_c: MediaStreamConstraints) => fakeStream().stream)
+			.mockImplementationOnce(() => new Promise<MediaStream>((_, rej) => (reject = rej)));
+		const { mesh } = harness('alice', { getMedia });
+
+		const p = mesh.open(true);
+		p.catch(() => {});
+		mesh.hangup();
+		reject(Object.assign(new Error('denied'), { name: 'NotAllowedError' }));
+
+		await expect(p).rejects.toThrow('call_ended');
+		expect(getMedia).toHaveBeenCalledTimes(1);
+	});
+
+	it('a video toggle cancelled by hangup rejects and stops the new track', async () => {
+		const getMedia = vi.fn(async (_c: MediaStreamConstraints) => fakeStream().stream);
+		const { mesh } = harness('alice', { getMedia });
+		await mesh.open(false);
+
+		let release!: (s: MediaStream) => void;
+		getMedia.mockImplementationOnce(() => new Promise<MediaStream>((r) => (release = r)));
+		const p = mesh.setVideo(true);
+		p.catch(() => {});
+		mesh.hangup();
+
+		const vtrack = track('video');
+		release({
+			getTracks: () => [vtrack],
+			getVideoTracks: () => [vtrack],
+			getAudioTracks: () => []
+		} as unknown as MediaStream);
+
+		await expect(p).rejects.toThrow('call_ended');
+		expect(vtrack.stop).toHaveBeenCalled();
 	});
 
 	it('hangup stops the stats timer', async () => {
