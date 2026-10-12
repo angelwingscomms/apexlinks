@@ -31,6 +31,7 @@ import {
 	type TodStreak
 } from '../../src/lib/tod';
 import { tod_card, tod_cell, tod_deck_version } from '../../src/lib/data/tod_deck';
+import { next_deck, read_deck, type TodDeck } from './deck_order';
 import { get_user } from '../../src/lib/server/user';
 import { uuid_from, get_secret, type QEnv } from '../../src/lib/server/qdrant';
 import { archive_tod_msg } from '../../src/lib/server/chat';
@@ -78,12 +79,6 @@ type TodReceipt = Readonly<{
 	i: string; // affected game id
 	v: number; // committed revision
 	d: number; // commit time
-}>;
-
-type TodDeck = Readonly<{
-	v: number; // deck version
-	o: readonly string[]; // shuffled card ids of one level, colour and kind
-	c: number; // next card index
 }>;
 
 type TodStore = Pick<DurableObjectStorage, 'get' | 'put' | 'list' | 'delete'>;
@@ -317,48 +312,6 @@ function read_receipt(value: unknown): TodReceipt | null {
 	)
 		throw new Error('tod_bad_storage');
 	return row as unknown as TodReceipt;
-}
-
-function read_deck(value: unknown, ids: readonly string[]): TodDeck | null {
-	if (!is_obj(value)) return null;
-	if (
-		value.v !== tod_deck_version ||
-		!Array.isArray(value.o) ||
-		value.o.length !== ids.length ||
-		new Set(value.o).size !== ids.length ||
-		!value.o.every((id) => typeof id === 'string' && ids.includes(id)) ||
-		!is_int(value.c) ||
-		value.c > value.o.length
-	)
-		return null;
-	return value as unknown as TodDeck;
-}
-
-function random_index(limit: number): number {
-	const range = 0x1_0000_0000;
-	const ceiling = Math.floor(range / limit) * limit;
-	const bytes = new Uint32Array(1);
-	let value = ceiling;
-	while (value >= ceiling) {
-		crypto.getRandomValues(bytes);
-		value = bytes[0];
-	}
-	return value % limit;
-}
-
-function shuffled_deck(ids: readonly string[], last: string | null): TodDeck {
-	const order = [...ids];
-	for (let index = order.length - 1; index > 0; index--) {
-		const next = random_index(index + 1);
-		[order[index], order[next]] = [order[next], order[index]];
-	}
-	if (last && order[0] === last) [order[0], order[1]] = [order[1], order[0]];
-	return { v: tod_deck_version, o: order, c: 0 };
-}
-
-function next_deck(stored: TodDeck | null, ids: readonly string[]): TodDeck {
-	if (stored && stored.c < stored.o.length) return stored;
-	return shuffled_deck(ids, stored ? stored.o[stored.o.length - 1] : null);
 }
 
 function set_pair<T>(pair: readonly [T, T], p: TodPlayer, value: T): [T, T] {
@@ -654,7 +607,11 @@ async function attempt(
 			const ids = tod_cell(level, game.c, command.d)
 				.filter((card) => !forfeit || card.y === 'a')
 				.map((card) => card.i);
-			const deck = next_deck(read_deck(await store.get(key), ids), ids);
+			const deck = next_deck(
+				read_deck(await store.get(key), ids, tod_deck_version),
+				ids,
+				tod_deck_version
+			);
 			const card: TodCard | undefined = tod_card(deck.o[deck.c]);
 			if (!card) throw new Error('tod_bad_deck');
 			return {

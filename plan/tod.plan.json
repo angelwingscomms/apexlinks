@@ -132,7 +132,7 @@
 		"c": {
 			"deck_order": {
 				"s": "refactor first: random_index, shuffled_deck, next_deck and read_deck move out of ws/src/tod_store.ts into ws/src/deck_order.ts as helpers that take the card ids and the deck version as arguments, so the seat store can share them. The stored shape {v, o, c} and every 1:1 behavior stay identical; tod_store passes tod_deck_version and the tod_cell ids exactly as it does now.",
-				"d": 0,
+				"d": 1,
 				"v": "grep -q 'function shuffled_deck' ws/src/tod_store.ts",
 				"t": "test -f ws/src/deck_order.ts && grep -q deck_order ws/src/tod_store.ts && ! grep -q 'function random_index' ws/src/tod_store.ts && bash plan/tod_check.sh && pnpm build && node plan/tod_play.ts"
 			},
