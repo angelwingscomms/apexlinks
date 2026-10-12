@@ -14,7 +14,7 @@
 	import MessageMenu from './MessageMenu.svelte';
 	import { sticker_src } from '$lib/stickers';
 	import { clock } from '$lib/time';
-	import { color_dot, tod_forfeit, tod_round } from '$lib/tod';
+	import { color_dot, emoji_label, tod_forfeit, tod_round } from '$lib/tod';
 	import { failed, pending, has_attachment, openable, burnt, type Item, type Row } from '$lib/msg';
 
 	let {
@@ -129,6 +129,8 @@
 					{:else if g.k === 'h'}
 						why
 						{#if !m.x}<p class="mt-0.5 italic">passed on why</p>{/if}
+					{:else if g.k === 'e'}
+						{g.e ? emoji_label[g.e] : ''}
 					{:else}
 						{result_line(g)}
 					{/if}

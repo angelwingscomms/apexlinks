@@ -65,7 +65,7 @@
 	},
 	"reactions": {
 		"s": "answers get a visible reaction: closeness over text runs through the partner's response, and today 'ok' leaves no trace for the answerer. Emoji codes: 1 😂, 2 🔥, 3 😳; plain ok stays r 1 with no emoji. The field is optional everywhere, so stored games need no upgrade and the two Workers can deploy in either order.",
-		"d": 0,
+		"d": 1,
 		"t": "node plan/tod_sim.ts | grep -q 'tod_sim ok' && node plan/tod_play.ts",
 		"c": {
 			"rules": {
@@ -76,7 +76,7 @@
 			},
 			"panel": {
 				"s": "players react and see reactions.\n1. src/lib/tod_client.svelte.ts: react(r, e?) sends e only when given.\n2. src/lib/components/TodPanel.svelte, step r on my move: the ok button becomes a row of four equal buttons 😂 🔥 😳 ok (the emoji buttons send r 1 with their e) above the existing why? and dodge row.\n3. When it is my move and play.h[me].e is set, the first line of main reads '{n} reacted {emoji}'.\n4. src/lib/components/MessageRow.svelte: gd k 'e' rows show the emoji in the row header, in a branch placed before the result-line else.\n5. plan/tod_play.ts reacts once with 😂 and asserts a gd k 'e' row in the history.\nLook at the react step and the reacted line in the browser before marking.",
-				"d": 0,
+				"d": 1,
 				"t": "grep -q 'emoji_label' src/lib/components/TodPanel.svelte && grep -q \"k === 'e'\" src/lib/components/MessageRow.svelte && bash plan/tod_check.sh && pnpm build && node plan/tod_play.ts"
 			}
 		}

@@ -4,6 +4,7 @@
 		color_dot,
 		color_label,
 		custom_max,
+		emoji_label,
 		keeps_rule,
 		nerve_line,
 		other,
@@ -239,6 +240,11 @@
 				</header>
 
 				<main class="flex flex-col gap-6">
+					{#if c.my_move && play.h[me]?.e}
+						<p class="text-center text-sm text-ink-soft">
+							{n} reacted {emoji_label[play.h[me]!.e!]}
+						</p>
+					{/if}
 					{#if c.step === 'c'}
 						{#if c.my_move}
 							<h2 class="text-center font-display text-4xl">pick {n}’s {noun}</h2>
@@ -318,9 +324,28 @@
 									>{/if}
 							</p>
 							<div class="flex flex-col gap-2">
-								<button class="btn btn-amber min-h-14" {disabled} onclick={() => c.react(1)}
-									>ok</button
-								>
+								<div class="grid grid-cols-4 gap-2">
+									<button
+										class="btn min-h-14 min-w-0 text-xl"
+										{disabled}
+										onclick={() => c.react(1, 1)}>{emoji_label[1]}</button
+									>
+									<button
+										class="btn min-h-14 min-w-0 text-xl"
+										{disabled}
+										onclick={() => c.react(1, 2)}>{emoji_label[2]}</button
+									>
+									<button
+										class="btn min-h-14 min-w-0 text-xl"
+										{disabled}
+										onclick={() => c.react(1, 3)}>{emoji_label[3]}</button
+									>
+									<button
+										class="btn btn-amber min-h-14 min-w-0"
+										{disabled}
+										onclick={() => c.react(1)}>ok</button
+									>
+								</div>
 								<div class="flex gap-2">
 									{#if turn.q?.k === 't' && play.n <= tod_turns}
 										<button class="btn min-w-0 flex-1" {disabled} onclick={() => c.react(2)}

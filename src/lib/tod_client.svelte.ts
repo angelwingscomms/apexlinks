@@ -10,6 +10,7 @@ import {
 	type TodAction,
 	type TodBook,
 	type TodColor,
+	type TodEmoji,
 	type TodGame,
 	type TodKind,
 	type TodNerve,
@@ -310,8 +311,8 @@ export class TodClient {
 	async skip(): Promise<void> {
 		await this.mutate('s');
 	}
-	async react(r: TodReaction): Promise<void> {
-		await this.mutate('r', { r });
+	async react(r: TodReaction, e?: TodEmoji): Promise<void> {
+		await this.mutate('r', { r, ...(e ? { e } : {}) });
 	}
 	async pass_why(): Promise<void> {
 		await this.mutate('h', { x: '' });

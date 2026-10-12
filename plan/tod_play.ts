@@ -86,6 +86,7 @@ async function play_out(): Promise<T.TodReply> {
 	let kinds = 0;
 	let whys = 0;
 	let dodges = 0;
+	let emoji_sent = false;
 	for (let guard = 0; guard < 400; guard++) {
 		const reply = await read(a);
 		const g = reply.g as T.TodPlay;
@@ -108,7 +109,9 @@ async function play_out(): Promise<T.TodReply> {
 			const dodge = !why && !dodges && g.n > 6 && g.y[actor] > 0;
 			if (why) whys++;
 			if (dodge) dodges++;
-			await act(who, { ...at, k: 'r', r: why ? 2 : dodge ? 3 : 1 });
+			const emoji = !why && !dodge && !emoji_sent;
+			if (emoji) emoji_sent = true;
+			await act(who, { ...at, k: 'r', r: why ? 2 : dodge ? 3 : 1, ...(emoji ? { e: 1 } : {}) });
 		}
 	}
 	fail('the game never finished');
@@ -137,13 +140,19 @@ if ((reply.b?.n ?? 0) !== games_before + 1)
 	fail(`book went from ${games_before} to ${reply.b?.n ?? 0}`);
 
 let rows = 0;
-for (let tries = 0; tries < 20 && rows < 18; tries++) {
+let reactions = 0;
+for (let tries = 0; tries < 20 && (rows < 18 || reactions < 1); tries++) {
 	await sleep(1000);
 	const res = await call(a, `/api/messages?u=${b.uid}`);
-	const body = (await res.json().catch(() => ({ r: [] }))) as { r?: { gd?: { i: string } }[] };
-	rows = (body.r ?? []).filter((m) => m.gd?.i === id).length;
+	const body = (await res.json().catch(() => ({ r: [] }))) as {
+		r?: { gd?: { i: string; k?: string } }[];
+	};
+	const mine = (body.r ?? []).filter((m) => m.gd?.i === id);
+	rows = mine.length;
+	reactions = mine.filter((m) => m.gd?.k === 'e').length;
 }
 if (rows < 18) fail(`only ${rows} history rows for game ${id}`);
+if (reactions < 1) fail(`no reaction row (gd k e) in history for game ${id}`);
 console.log(
 	`tod_play ok · game ${id} · ended ${done.r} · lives ${done.l.join('-')} · ${rows} rows`
 );
