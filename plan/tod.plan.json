@@ -42,7 +42,7 @@
 	},
 	"prove": {
 		"s": "prove the shipped 1:1 game end to end on the local stack before changing it; nobody has played it start to finish yet",
-		"d": 0,
+		"d": 1,
 		"t": "node plan/tod_play.ts",
 		"c": {
 			"gates": {
@@ -58,7 +58,7 @@
 			},
 			"look": {
 				"s": "every 1:1 screen looks right for both players. Use agent-browser sessions tod-qa-a on http://localhost:7227 and tod-qa-b on http://[::1]:7227 (log in at /login with the credentials file if a session is logged out) and drive states with node plan/tod_play.ts --until=<step> or the UI. Save PNGs to /home/ed/.local/state/red-tod-plan/shots/1on1/: idle, invited (both sides), color, sealed, open with the ring running, react, why, forfeit, finished, and the open card at 390 px wide. Look at each one. Fix only defects: overflow, clipped or wrong text, a name on the wrong side, dead or missing buttons, console errors. No redesign, no new features.",
-				"d": 0,
+				"d": 1,
 				"t": "test $(ls /home/ed/.local/state/red-tod-plan/shots/1on1/*.png 2>/dev/null | wc -l) -ge 10 && bash plan/tod_check.sh && pnpm build"
 			}
 		}
