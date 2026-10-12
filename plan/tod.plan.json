@@ -70,7 +70,7 @@
 		"c": {
 			"rules": {
 				"s": "the rules, the store and the history carry reactions.\n1. src/lib/tod.ts: export type TodEmoji = 1 | 2 | 3 and emoji_label: Record<TodEmoji, string>; TodTurn, TodCommand r and TodAction r gain optional e: TodEmoji, valid only with r 1; parse_tod_action accepts key e; is_tod_turn accepts e absent, or 1 to 3 with r 1; apply_tod case r stores e on the turn and, when present, pushes the new TodEffect {k: 'e', p: actor, n: turn.n, e}.\n2. ws/src/tod_store.ts: attempt passes e through; effect_messages archives an e effect as a gd row {i, n, k: 'e', e} with id uuid_from(`tod:${g.i}:${effect.n}:e`). Trap: its final else turns any unhandled effect into the result row, so the new branch goes before it.\n3. src/lib/types.ts: gd.k gains 'e' and gd gains e, commented.\n4. plan/tod_sim.ts sends a random e with some r 1 reactions and asserts the turn kept it.",
-				"d": 0,
+				"d": 1,
 				"v": "grep -q 'export type TodReaction = 1 | 2 | 3' src/lib/tod.ts",
 				"t": "grep -q 'emoji_label' src/lib/tod.ts && grep -q ':e`' ws/src/tod_store.ts && node plan/tod_sim.ts | grep -q 'tod_sim ok' && bash plan/tod_check.sh && pnpm build"
 			},

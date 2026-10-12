@@ -52,7 +52,7 @@ export interface Message {
 	gd?: {
 		i: string; // game id
 		n: number; // turn, 19 for the forfeit, 0 for the result
-		k: 'a' | 's' | 't' | 'x' | 'y' | 'o' | 'h' | 'f'; // answered, skipped, out of time, expired unopened, why asked, dodge called, why answered, result
+		k: 'a' | 's' | 't' | 'x' | 'y' | 'o' | 'h' | 'f' | 'e'; // answered, skipped, out of time, expired unopened, why asked, dodge called, why answered, result, reaction emoji
 		q?: import('./tod').TodCard | null; // the card, on turn records
 		c?: import('./tod').TodColor; // colour picked, on turn records
 		d?: number; // ms to answer, on answers
@@ -61,6 +61,7 @@ export interface Message {
 		l?: readonly [number, number]; // lives after, by sorted player index
 		r?: 'z' | 'n' | 'e'; // how it ended, on the result
 		w?: string | null; // winner uid, on the result
+		e?: 1 | 2 | 3; // reaction emoji, on reaction rows
 		u?: 0 | 1; // the other player wrote the card
 	}; // immutable truth or dare history
 	// view once — see src/lib/server/viewonce.ts. Content never rides in a thread payload:

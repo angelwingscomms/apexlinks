@@ -458,6 +458,17 @@ async function effect_messages(
 				d,
 				gd: { i: g.i, n: effect.n, k: 'h' }
 			});
+		} else if (effect.k === 'e') {
+			out.push({
+				s: 'm',
+				id: await uuid_from(`tod:${g.i}:${effect.n}:e`),
+				c,
+				f: players[effect.p],
+				t: players[other(effect.p)],
+				x: '',
+				d,
+				gd: { i: g.i, n: effect.n, k: 'e', e: effect.e }
+			});
 		} else {
 			out.push({
 				s: 'm',
@@ -664,7 +675,14 @@ async function attempt(
 		case 'h':
 			return { out: apply_tod(game, { ...base, k: 'h', x: command.x }, now), deck: null };
 		case 'r':
-			return { out: apply_tod(game, { ...base, k: 'r', r: command.r }, now), deck: null };
+			return {
+				out: apply_tod(
+					game,
+					{ ...base, k: 'r', r: command.r, ...(command.e === undefined ? {} : { e: command.e }) },
+					now
+				),
+				deck: null
+			};
 		case 'd':
 		case 'w':
 		case 'e':

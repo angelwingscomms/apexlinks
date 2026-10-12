@@ -66,7 +66,13 @@ for (let run = 0; run < 3000; run++) {
 			const options = [1];
 			if (theirs.q?.k === 't' && g.n <= T.tod_turns) options.push(2);
 			if (g.y[actor] > 0) options.push(3);
-			play(s, u, { k: 'r', r: pick(options) });
+			const r = pick(options);
+			const e = r === 1 && Math.random() < 0.5 ? pick([1, 2, 3]) : undefined;
+			play(s, u, { k: 'r', r, ...(e === undefined ? {} : { e }) });
+			check(
+				e === undefined || (s.g as T.TodPlay).h[T.other(actor)]?.e === e,
+				`reaction lost its emoji ${e}`
+			);
 		} else if (step === 'k') {
 			const kind = g.s === 'o' ? 'd' : pick(['t', 'd'] as const);
 			const rule = kind === 'd' && g.s === 'p' && Math.random() < 0.2;

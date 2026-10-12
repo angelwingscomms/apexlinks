@@ -25,6 +25,7 @@ export type TodKind = 't' | 'd';
 export type TodColor = 'b' | 'r';
 export type TodRule = 'e' | 'w' | 'u' | 'q';
 export type TodReaction = 1 | 2 | 3;
+export type TodEmoji = 1 | 2 | 3;
 export type TodStep = 'c' | 'h' | 'r' | 'k' | 'a';
 
 export const rule_label: Record<TodRule, string> = {
@@ -35,6 +36,7 @@ export const rule_label: Record<TodRule, string> = {
 };
 export const color_dot: Record<TodColor, string> = { b: '🔵', r: '🔴' };
 export const color_label: Record<TodColor, string> = { b: 'real', r: 'spicy' };
+export const emoji_label: Record<TodEmoji, string> = { 1: '😂', 2: '🔥', 3: '😳' };
 
 export type TodCard = Readonly<{
 	i: string; // card id: level, color, kind, number, e.g. 7rd12
@@ -60,6 +62,7 @@ export type TodTurn = Readonly<{
 	w: string | null; // answer to why, empty when passed, null until then
 	m: string | null; // image key sent with the answer
 	u: 0 | 1; // the other player wrote this card
+	e?: TodEmoji; // reaction emoji, only with r 1
 }>;
 
 type TodBase = Readonly<{
@@ -131,6 +134,7 @@ export type TodEffect = Readonly<
 	| { k: 'h'; p: TodPlayer; n: number; x: string } // p answered why on turn n, empty when passed
 	| { k: 'f' } // the winner was decided or the game ended
 	| { k: 'n'; p: TodPlayer; c: TodColor } // p ended the game on their own sealed or open card
+	| { k: 'e'; p: TodPlayer; n: number; e: TodEmoji } // p reacted with an emoji on turn n
 >;
 
 export type TodCommand = Readonly<
@@ -144,7 +148,7 @@ export type TodCommand = Readonly<
 		| { k: 'c'; c: TodColor; x: string | null } // color their card, x when they wrote it
 		| { k: 'k'; q: TodCard } // card the server drew for the chosen kind
 		| { k: 'a'; x: string; z: number; m: string | null } // answer the open card, text and/or image
-		| { k: 'r'; r: TodReaction } // ok, why, dodge
+		| { k: 'r'; r: TodReaction; e?: TodEmoji } // ok, why, dodge; e: reaction emoji, only with r 1
 		| { k: 'h'; x: string } // answer why, empty to pass
 	)
 >;
@@ -161,7 +165,7 @@ export type TodAction = Readonly<
 		| { k: 'o'; i: string | null; o: boolean } // take custom cards from this player or not
 		| { k: 'k'; i: string; d: TodKind } // truth or dare, opens the card
 		| { k: 'a'; i: string; x: string; z: number; m: string | null } // answer the open card, text and/or image
-		| { k: 'r'; i: string; r: TodReaction } // ok, why, dodge
+		| { k: 'r'; i: string; r: TodReaction; e?: TodEmoji } // ok, why, dodge; e: reaction emoji, only with r 1
 		| { k: 'h'; i: string; x: string } // answer why, empty to pass
 	)
 >;
@@ -267,7 +271,7 @@ const action_keys: Record<string, readonly string[]> = {
 	o: ['o'],
 	k: ['d'],
 	a: ['x', 'z', 'm'],
-	r: ['r'],
+	r: ['r', 'e'],
 	h: ['x']
 };
 
@@ -326,7 +330,9 @@ export function parse_tod_action(value: unknown): TodAction {
 	}
 	if (k === 'r') {
 		require_tod(value.r === 1 || value.r === 2 || value.r === 3, 'input');
-		return { ...base, k, i, r: value.r };
+		if (value.e === undefined) return { ...base, k, i, r: value.r };
+		require_tod(is_emoji(value.e) && value.r === 1, 'input');
+		return { ...base, k, i, r: value.r, e: value.e };
 	}
 	if (k === 'h') {
 		require_tod(typeof value.x === 'string', 'input');
@@ -349,6 +355,10 @@ function is_id(value: unknown): value is string {
 
 function is_color(value: unknown): value is TodColor {
 	return value === 'b' || value === 'r';
+}
+
+function is_emoji(value: unknown): value is TodEmoji {
+	return value === 1 || value === 2 || value === 3;
 }
 
 function is_rule(value: unknown): value is TodRule {
@@ -404,6 +414,7 @@ function is_tod_turn(value: unknown): value is TodTurn {
 		is_int(value.z, 0, 99) &&
 		(value.b === 0 || value.b === 1) &&
 		is_int(value.r, 0, 3) &&
+		(value.e === undefined || (is_emoji(value.e) && value.r === 1)) &&
 		(value.w === null || is_text(value.w))
 	);
 }
@@ -708,12 +719,17 @@ export function apply_tod(game: TodGame, command: TodCommand, now: number): Outc
 			const turn = game.h[them]!;
 			if (command.r === 2) require_tod(turn.q?.k === 't' && game.n <= tod_turns, 'phase');
 			if (command.r === 3) require_tod(game.y[actor] > 0, 'phase');
-			g.h = pair_set(g.h, them, { ...turn, r: command.r });
+			g.h = pair_set(g.h, them, {
+				...turn,
+				r: command.r,
+				...(command.e === undefined ? {} : { e: command.e })
+			});
 			if (command.r === 3) {
 				g.y = pair_set(g.y, actor, game.y[actor] - 1);
 				lose_life(g, them);
 			}
 			if (command.r !== 1) x.push({ k: command.r === 2 ? 'y' : 'o', p: actor, n: turn.n });
+			if (command.e !== undefined) x.push({ k: 'e', p: actor, n: turn.n, e: command.e });
 			break;
 		}
 		case 'k':
