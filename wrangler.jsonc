@@ -125,7 +125,7 @@
 		// pin unlock and pin reset. The escalating lockout on the user record is the real
 		// defence — this only caps the burst before it gets there.
 		{ "name": "RL_PIN", "namespace_id": "1006", "simple": { "limit": 10, "period": 60 } },
-		// anonymous board posts — the one fully-open write endpoint, so it gets its own cap
+		// anonymous board posts and whatsapp group adds — open writes, so they get their own cap
 		{ "name": "RL_POST", "namespace_id": "1007", "simple": { "limit": 10, "period": 60 } },
 		{ "name": "RL_AUTH", "namespace_id": "1008", "simple": { "limit": 10, "period": 60 } }
 	],
