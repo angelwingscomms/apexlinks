@@ -241,7 +241,7 @@
 	},
 	"ship_group": {
 		"s": "group mode is live.\n1. node plan/seat_play.ts, node plan/tod_play.ts and pnpm build pass on the local stack.\n2. git log origin/master..HEAD shows only commits made by this plan's steps; if anything else is there, block and list it. Then git push origin master.\n3. Run bash plan/builds_ok.sh every 60 s for up to 20 minutes, with the same transient-retry rule as ship_1on1 (cf builds create 38553b59-eb84-4f1b-add4-01914a982c23 for the app, cf builds create 4a0202b5-8a38-4d26-8fa9-954072733af0 for ws); any other failure blocks with the build log.\n4. https://red.apexlinks.org/rooms returns 200.",
-		"d": 0,
+		"d": 1,
 		"t": "test \"$(git rev-parse HEAD)\" = \"$(git rev-parse origin/master)\" && bash plan/builds_ok.sh && curl -s -o /dev/null -w '%{http_code}' https://red.apexlinks.org/rooms | grep -q 200"
 	}
 }
