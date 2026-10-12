@@ -1,7 +1,17 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { CallMesh, type CallSignal, type MeshOpts, DISCONNECT_GRACE_MS } from '../call';
 
-type FakeSender = { track: unknown; replaceTrack: (t: unknown) => Promise<void> };
+type FakeSender = {
+	track: unknown;
+	replaceTrack: (t: unknown) => Promise<void>;
+	getParameters: ReturnType<typeof vi.fn>;
+	setParameters: ReturnType<typeof vi.fn>;
+};
+
+type FakeTransceiver = {
+	receiver: { track: { kind: string } };
+	setCodecPreferences: ReturnType<typeof vi.fn>;
+};
 
 class FakePC {
 	config?: RTCConfiguration;
@@ -9,7 +19,11 @@ class FakePC {
 	remoteDescription: unknown = null;
 	ice: unknown[] = [];
 	senders: FakeSender[] = [];
+	transceivers: FakeTransceiver[] = [];
+	params_queue: { encodings: Record<string, unknown>[] }[] = [];
+	log: string[] = [];
 	closed = false;
+	getStats = vi.fn(async () => new Map());
 	onicecandidate: ((e: { candidate: unknown }) => void) | null = null;
 	ontrack: ((e: { streams: unknown[] }) => void) | null = null;
 	onconnectionstatechange: (() => void) | null = null;
@@ -18,9 +32,11 @@ class FakePC {
 		this.config = config;
 	}
 	async createOffer() {
+		this.log.push('createOffer');
 		return { type: 'offer', sdp: 'OFFER' };
 	}
 	async createAnswer() {
+		this.log.push('createAnswer');
 		return { type: 'answer', sdp: 'ANSWER' };
 	}
 	async setLocalDescription(d: unknown) {
@@ -37,7 +53,9 @@ class FakePC {
 			track: t,
 			replaceTrack: async (nt: unknown) => {
 				sender.track = nt;
-			}
+			},
+			getParameters: vi.fn(() => this.params_queue.shift() ?? { encodings: [{}] }),
+			setParameters: vi.fn().mockResolvedValue(undefined)
 		};
 		this.senders.push(sender);
 		return sender;
@@ -45,14 +63,28 @@ class FakePC {
 	getSenders() {
 		return this.senders;
 	}
+	getTransceivers() {
+		return this.transceivers;
+	}
 	close() {
 		this.closed = true;
 	}
 }
 
-type FakeTrack = { kind: string; enabled: boolean; stop: ReturnType<typeof vi.fn> };
+type FakeTrack = {
+	kind: string;
+	enabled: boolean;
+	readyState: string;
+	contentHint?: string;
+	stop: ReturnType<typeof vi.fn>;
+};
 
-const track = (kind: string): FakeTrack => ({ kind, enabled: true, stop: vi.fn() });
+const track = (kind: string): FakeTrack => ({
+	kind,
+	enabled: true,
+	readyState: 'live',
+	stop: vi.fn()
+});
 
 /** returns the MediaStream-shaped fake plus its track array, so tests can assert on stop() */
 function fakeStream(): { stream: MediaStream; tracks: FakeTrack[] } {
@@ -66,6 +98,8 @@ function fakeStream(): { stream: MediaStream; tracks: FakeTrack[] } {
 	} as unknown as MediaStream;
 	return { stream, tracks };
 }
+
+const live: CallMesh[] = [];
 
 function harness(me: string, opts: Partial<MeshOpts> = {}) {
 	const sent: { to: string; signal: CallSignal }[] = [];
@@ -89,8 +123,39 @@ function harness(me: string, opts: Partial<MeshOpts> = {}) {
 		},
 		...opts
 	});
+	live.push(mesh);
 	return { mesh, sent, remotes, pcs, made, defaultMakePC };
 }
+
+/** audio + video stream, so the sender list has a live video sender */
+const av_media = async (_c: MediaStreamConstraints): Promise<MediaStream> => {
+	const { stream, tracks } = fakeStream();
+	tracks.push(track('video'));
+	return stream;
+};
+
+const video_of = (pc: FakePC) => pc.senders.find((s) => (s.track as FakeTrack).kind === 'video')!;
+const audio_of = (pc: FakePC) => pc.senders.find((s) => (s.track as FakeTrack).kind === 'audio')!;
+const last_encoding = (s: FakeSender) => s.setParameters.mock.calls.at(-1)?.[0].encodings[0];
+
+const H264_A = { mimeType: 'video/H264', sdpFmtpLine: 'profile-level-id=42e01f' };
+const H264_B = { mimeType: 'video/H264', sdpFmtpLine: 'profile-level-id=640c1f' };
+const VP8 = { mimeType: 'video/VP8' };
+const AV1 = { mimeType: 'video/AV1', sdpFmtpLine: 'profile-id=0' };
+const VP9 = { mimeType: 'video/VP9' };
+const RTX = { mimeType: 'video/rtx' };
+
+beforeEach(() => {
+	vi.stubGlobal('RTCRtpReceiver', {
+		getCapabilities: () => ({ codecs: [H264_A, VP8, AV1, RTX, H264_B, VP9] })
+	});
+});
+
+afterEach(() => {
+	for (const m of live.splice(0)) m.hangup(true);
+	vi.useRealTimers();
+	vi.unstubAllGlobals();
+});
 
 describe('CallMesh glare avoidance', () => {
 	it('offers to a joiner whose uid sorts above mine', async () => {
@@ -264,7 +329,13 @@ describe('CallMesh video renegotiation', () => {
 
 		await mesh.setVideo(true);
 
-		expect(media_calls).toContainEqual({ video: true });
+		expect(media_calls).toContainEqual({
+			video: expect.objectContaining({
+				width: { ideal: 960, max: 960 },
+				height: { ideal: 540, max: 540 },
+				frameRate: { ideal: 24, max: 24 }
+			})
+		});
 		// a fresh video sender was added (not replaceTrack'd onto the audio sender)
 		expect(pcs[0].senders.some((s) => (s.track as FakeTrack).kind === 'video')).toBe(true);
 		// turning video on renegotiates — a new offer goes out on the existing connection
@@ -311,6 +382,7 @@ describe('CallMesh TURN credential fetch', () => {
 				return pc as unknown as RTCPeerConnection;
 			}
 		});
+		live.push(mesh);
 		await mesh.open(false);
 		await mesh.handle('bob', { type: 'join' });
 
@@ -338,6 +410,7 @@ describe('CallMesh TURN credential fetch', () => {
 				return pc as unknown as RTCPeerConnection;
 			}
 		});
+		live.push(mesh);
 		await mesh.open(false);
 		await mesh.handle('bob', { type: 'join' });
 		await mesh.handle('carol', { type: 'join' });
@@ -359,6 +432,7 @@ describe('CallMesh TURN credential fetch', () => {
 				return pc as unknown as RTCPeerConnection;
 			}
 		});
+		live.push(mesh);
 		await mesh.open(false);
 		await mesh.handle('bob', { type: 'join' });
 
@@ -448,5 +522,174 @@ describe('CallMesh.open camera fallback', () => {
 
 		await expect(mesh.open(true)).rejects.toMatchObject({ name: 'NotAllowedError' });
 		expect(mesh.active).toBe(false);
+	});
+});
+
+describe('CallMesh video tuning', () => {
+	beforeEach(() => {
+		vi.useFakeTimers();
+	});
+
+	it('open asks for 960x540 at 24 fps and marks video as motion', async () => {
+		const getMedia = vi.fn(av_media);
+		const { mesh } = harness('alice', { getMedia });
+
+		const stream = await mesh.open(true);
+
+		expect(getMedia.mock.calls[0][0]).toEqual({
+			audio: true,
+			video: expect.objectContaining({
+				width: { ideal: 960, max: 960 },
+				height: { ideal: 540, max: 540 },
+				frameRate: { ideal: 24, max: 24 }
+			})
+		});
+		expect(stream.getVideoTracks()[0].contentHint).toBe('motion');
+	});
+
+	it('codec order is AV1, then VP9, then H264, keeping every entry', async () => {
+		const pcs: FakePC[] = [];
+		const { mesh } = harness('alice', {
+			makePC: (config) => {
+				const pc = new FakePC(config);
+				pc.transceivers.push({
+					receiver: { track: { kind: 'video' } },
+					setCodecPreferences: vi.fn(() => {
+						pc.log.push('setCodecPreferences');
+					})
+				});
+				pcs.push(pc);
+				return pc as unknown as RTCPeerConnection;
+			}
+		});
+		await mesh.open(false);
+		await mesh.invite('bob');
+
+		expect(pcs[0].transceivers[0].setCodecPreferences).toHaveBeenCalledWith([
+			AV1,
+			VP9,
+			H264_A,
+			H264_B,
+			VP8,
+			RTX
+		]);
+		expect(pcs[0].log).toEqual(['setCodecPreferences', 'createOffer']);
+	});
+
+	it('one peer gets 400 kbps at scale 1 and 24 fps; audio sender untouched', async () => {
+		const { mesh, pcs } = harness('alice', { getMedia: av_media });
+		await mesh.open(true);
+		await mesh.invite('bob');
+
+		expect(last_encoding(video_of(pcs[0]))).toMatchObject({
+			maxBitrate: 400_000,
+			scaleResolutionDownBy: 1,
+			maxFramerate: 24
+		});
+		expect(audio_of(pcs[0]).setParameters).not.toHaveBeenCalled();
+	});
+
+	it('empty encodings are retried on the next tick', async () => {
+		const pcs: FakePC[] = [];
+		const { mesh } = harness('alice', {
+			getMedia: av_media,
+			makePC: (config) => {
+				const pc = new FakePC(config);
+				pc.params_queue.push({ encodings: [] });
+				pcs.push(pc);
+				return pc as unknown as RTCPeerConnection;
+			}
+		});
+		await mesh.open(true);
+		await mesh.invite('bob');
+		expect(video_of(pcs[0]).setParameters).not.toHaveBeenCalled();
+
+		await vi.advanceTimersByTimeAsync(2000);
+
+		expect(last_encoding(video_of(pcs[0]))).toMatchObject({ maxBitrate: 400_000 });
+	});
+
+	it('room of three remote peers gets 133333 at scale 2, then 200000 after one leaves', async () => {
+		const { mesh, pcs } = harness('alice', { getMedia: av_media });
+		await mesh.open(true);
+		await mesh.invite('bob');
+		await mesh.invite('carol');
+		await mesh.invite('dave');
+
+		for (const pc of pcs) {
+			expect(last_encoding(video_of(pc))).toMatchObject({
+				maxBitrate: 133_333,
+				scaleResolutionDownBy: 2
+			});
+		}
+
+		await mesh.handle('bob', { type: 'bye' });
+		await vi.advanceTimersByTimeAsync(0);
+
+		for (const pc of pcs.slice(1)) {
+			expect(last_encoding(video_of(pc))).toMatchObject({
+				maxBitrate: 200_000,
+				scaleResolutionDownBy: 1
+			});
+		}
+	});
+
+	it('low bandwidth downshifts to 150 kbps at scale 2, and recovery needs six healthy seconds', async () => {
+		const { mesh, pcs } = harness('alice', { getMedia: av_media });
+		await mesh.open(true);
+		await mesh.invite('bob');
+
+		let bw = 200_000;
+		let sent = 0;
+		pcs[0].getStats.mockImplementation(async () => {
+			sent += 100;
+			return new Map<string, unknown>([
+				['p', { id: 'p', type: 'candidate-pair', nominated: true, availableOutgoingBitrate: bw }],
+				['o', { id: 'o', type: 'outbound-rtp', kind: 'video', packetsSent: sent }],
+				['r', { id: 'r', type: 'remote-inbound-rtp', localId: 'o', packetsLost: 0 }]
+			]);
+		});
+
+		await vi.advanceTimersByTimeAsync(4000);
+		expect(last_encoding(video_of(pcs[0]))).toMatchObject({
+			maxBitrate: 150_000,
+			scaleResolutionDownBy: 2
+		});
+
+		bw = 600_000;
+		await vi.advanceTimersByTimeAsync(4000); // healthy streak starts at the first good tick (t=6s)
+		expect(last_encoding(video_of(pcs[0]))).toMatchObject({ maxBitrate: 150_000 });
+
+		await vi.advanceTimersByTimeAsync(4000); // six healthy seconds have passed
+		expect(last_encoding(video_of(pcs[0]))).toMatchObject({
+			maxBitrate: 400_000,
+			scaleResolutionDownBy: 1
+		});
+	});
+
+	it('hangup stops the stats timer', async () => {
+		const { mesh, pcs } = harness('alice', { getMedia: av_media });
+		await mesh.open(true);
+		await mesh.invite('bob');
+		await vi.advanceTimersByTimeAsync(2000);
+		expect(pcs[0].getStats).toHaveBeenCalled();
+
+		mesh.hangup();
+		const calls = pcs[0].getStats.mock.calls.length;
+		await vi.advanceTimersByTimeAsync(10_000);
+
+		expect(pcs[0].getStats.mock.calls.length).toBe(calls);
+		expect(vi.getTimerCount()).toBe(0);
+	});
+
+	it('rejected stats do not throw out of the timer', async () => {
+		const { mesh, pcs } = harness('alice', { getMedia: av_media });
+		await mesh.open(true);
+		await mesh.invite('bob');
+		pcs[0].getStats.mockRejectedValue(new Error('stats gone'));
+
+		await vi.advanceTimersByTimeAsync(2000);
+
+		expect(pcs[0].getStats).toHaveBeenCalled();
 	});
 });
