@@ -4,7 +4,7 @@
 # folder belongs to other work and its error count moves on its own, so it is left out
 set -uo pipefail
 cd "$(dirname "$0")/.."
-out=$(pnpm check 2>&1)
+out=$(pnpm exec svelte-kit sync && pnpm exec svelte-check --tsconfig ./tsconfig.json --output machine 2>&1)
 line=$(printf '%s\n' "$out" | grep ' COMPLETED ' | tail -1)
 if [ -z "$line" ]; then
 	printf '%s\n' "$out" | tail -20

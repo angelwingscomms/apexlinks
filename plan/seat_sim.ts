@@ -91,8 +91,14 @@ function verify_move(
 	check(S.is_seat_record(after), `invalid record after ${action.k}`);
 	check(after.v === before.v + 1 && after.u === now, `${action.k} did not bump v and u`);
 	if (after.s) check(after.c[after.s.t] !== undefined, `holder left the circle on ${action.k}`);
-	if (action.k === 'j') check(after.c[actor]?.[1] === (action.a && h ? 1 : 0), 'join adult flag');
-	if (action.k === 'l') check(after.c[actor] === undefined, 'leave kept the member');
+	if (action.k === 'j') {
+		check(after.c[actor]?.[1] === (action.a && h ? 1 : 0), 'join adult flag');
+		check(effect?.k === 'c', 'join did not refresh the circle');
+	}
+	if (action.k === 'l') {
+		check(after.c[actor] === undefined, 'leave kept the member');
+		check(effect?.k === (before.s?.t === actor ? 's' : 'c'), 'leave did not refresh the circle');
+	}
 	if (action.k === 'd') {
 		const seat = after.s;
 		if (!seat) {

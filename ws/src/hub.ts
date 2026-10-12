@@ -612,6 +612,7 @@ function build_relay_payload(type: string, body: Record<string, unknown>): Recor
 	if (type === 'viewed') {
 		return { type: 'viewed', id: body.id, by: body.by, gone: body.gone };
 	}
+	if (type === 'seat') return { type: 'seat', group: body.group };
 	return {
 		type: 'msg',
 		id: body.id,

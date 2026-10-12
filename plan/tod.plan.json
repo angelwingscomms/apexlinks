@@ -218,23 +218,23 @@
 			},
 			"client": {
 				"s": "src/lib/seat_client.svelte.ts exports class SeatClient(room, me) with $state view, busy, fault, draft and now.\n1. start() returns stop: refresh on ws_up and on msg events for this group that carry sg (ws_on from $lib/ws), on visibilitychange, and once when the open seat's pick or answer clock passes zero (that GET runs the lazy tick); a 250 ms clock offset by the view's e.\n2. Actions post {k, v, ...} to /api/seat/<room>: join(adult), leave(), deal(c), take(o), answer() sends draft, name(uid), pass(); nothing else posts while busy; a 409 applies the returned view and sets fault to 'the game moved on'.\n3. Getters: in_circle, adult, holder (I am in the seat), pick_left_ms, answer_left_ms, can_deal (no open seat and at least seat_min in the circle).",
-				"d": 0,
+				"d": 1,
 				"t": "grep -q 'export class SeatClient' src/lib/seat_client.svelte.ts && bash plan/tod_check.sh && pnpm build"
 			},
 			"bar": {
 				"s": "src/lib/components/SeatBar.svelte with props {s: SeatClient, names, spicy} sits between the room header and the thread, for members only; src/routes/~[handle]/+page.svelte creates the client with untrack (as ChatThread does for TodClient), starts it in onMount and stops it in onDestroy. One line tall unless I am acting:\n1. not in the circle: 'truth or dare · {k} in' and 'i’m in'; spicy rooms add an 'i’m 18 or older' checkbox that sets adult.\n2. in the circle, no seat: 'deal' (spicy rooms: '🔵 deal' and '🔴 deal', 🔴 disabled unless I am adult) and 'i’m out'; below seat_min it reads 'need 3 in the circle'.\n3. someone else holds the seat: '{name} is in the seat' and a countdown.\n4. I hold it, choosing: truth, dare, paranoia, pass, and a countdown.\n5. open truth or dare: the card, a 90 s countdown, a textarea, send, pass.\n6. paranoia: the question marked 'only you see this', one button per other circle name, pass.\nLook at it at 390 px and on desktop.",
-				"d": 0,
+				"d": 1,
 				"t": "test -f src/lib/components/SeatBar.svelte && grep -q 'SeatBar' 'src/routes/~[handle]/+page.svelte' && bash plan/tod_check.sh && pnpm build"
 			},
 			"play": {
 				"s": "plan/seat_play.ts proves the group game through the live local API with three identities.\n1. If the credentials file lacks c, register todqa_c_<6 hex>@example.invalid with a random 16-char password (POST /api/auth/register), log in, and save {email, password, uid, username} under c, keeping mode 0600.\n2. a creates a room (POST /api/groups {name: 'tod qa room'}); b and c join (POST /api/groups/<id> {action: 'join'}); a deletes it (DELETE /api/groups/<id>) in a finally block.\n3. All three join the circle; deals cover a truth answered, a dare answered, paranoia named (log the coin), a pass, and a 🔴 deal refused with 403; then a PATCHes spicy true, b and c rejoin with a true, and a 🔴 deal works.\n4. GET /api/messages?g=<id> holds sg rows of kinds d, k, a, n and s.\n5. --keep skips the delete and stops once all three are in the circle, printing the room id.\nExit 0 on success; fix defects it exposes in this step.",
-				"d": 0,
+				"d": 1,
 				"v": "test -f /home/ed/.local/state/red-tod-qa/credentials.json",
 				"t": "node plan/seat_play.ts"
 			},
 			"look": {
 				"s": "the seat looks right in every state. Run node plan/seat_play.ts --keep, then open the printed room in agent-browser sessions tod-qa-a (http://localhost:7227) and tod-qa-b (http://[::1]:7227) and drive moves from the bar or the script. Save PNGs to /home/ed/.local/state/red-tod-plan/shots/seat/: not in the circle, in the circle, someone else in the seat, choosing, open truth, paranoia as holder and as watcher, the history rows, and the bar at 390 px. Look at each one. Fix only defects, then delete the room as a (DELETE /api/groups/<id>).",
-				"d": 0,
+				"d": 1,
 				"t": "test $(ls /home/ed/.local/state/red-tod-plan/shots/seat/*.png 2>/dev/null | wc -l) -ge 8 && bash plan/tod_check.sh && pnpm build"
 			}
 		}

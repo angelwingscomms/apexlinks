@@ -26,7 +26,7 @@ const kind_word: Record<SeatKind, string> = { t: 'truth', d: 'dare', p: 'paranoi
 const quiet_text = { s: 'passed', o: 'ran out of time', x: "wasn't around" } as const;
 
 function seat_message(
-	effect: SeatEffect,
+	effect: Exclude<SeatEffect, { k: 'c' }>,
 	names: Record<string, string>
 ): { from: string; text: string; sg: NonNullable<Message['sg']> } {
 	const holder = names[effect.s.t] ?? effect.s.t;
@@ -67,6 +67,7 @@ async function post_effect(
 	g: GroupView,
 	effect: SeatEffect
 ): Promise<void> {
+	if (effect.k === 'c') return relay_to(env, ws, g.members, { type: 'seat', group: g.id });
 	const names = await get_user_names(env, [
 		effect.s.t,
 		effect.s.f,

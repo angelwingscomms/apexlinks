@@ -52,6 +52,7 @@ export type SeatAction = Readonly<
 >;
 
 export type SeatEffect = Readonly<
+	| { k: 'c' } // circle changed
 	| { k: 'd' | 'k' | 's' | 'o' | 'x'; s: SeatTurn } // dealt, kind taken, passed, open card ran out, choosing ran out
 	| { k: 'a'; s: SeatTurn; x: string } // answered
 	| { k: 'n'; s: SeatTurn; m: string; f: 'h' | 't' } // named a member, coin flip heads or tails
@@ -291,12 +292,15 @@ export function apply_seat(
 	if (action.k === 'j') {
 		const adult = action.a && ctx.h ? 1 : 0;
 		const joined = record.c[actor]?.[0] ?? now;
-		return { r: bump(record, { c: { ...record.c, [actor]: [joined, adult] } }, now), x: [] };
+		return {
+			r: bump(record, { c: { ...record.c, [actor]: [joined, adult] } }, now),
+			x: [{ k: 'c' }]
+		};
 	}
 	if (action.k === 'l') {
 		const change = { c: without(record.c, actor) };
 		const seat = record.s?.t === actor ? record.s : null;
-		if (!seat) return { r: bump(record, change, now), x: [] };
+		if (!seat) return { r: bump(record, change, now), x: [{ k: 'c' }] };
 		return { r: end_seat(record, seat, change, now), x: [{ k: 's', s: seat }] };
 	}
 	require_seat(action.v === record.v, 'stale');
