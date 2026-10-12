@@ -79,12 +79,17 @@ type FakeTrack = {
 	stop: ReturnType<typeof vi.fn>;
 };
 
-const track = (kind: string): FakeTrack => ({
-	kind,
-	enabled: true,
-	readyState: 'live',
-	stop: vi.fn()
-});
+const track = (kind: string): FakeTrack => {
+	const t: FakeTrack = {
+		kind,
+		enabled: true,
+		readyState: 'live',
+		stop: vi.fn(() => {
+			t.readyState = 'ended';
+		})
+	};
+	return t;
+};
 
 /** returns the MediaStream-shaped fake plus its track array, so tests can assert on stop() */
 function fakeStream(): { stream: MediaStream; tracks: FakeTrack[] } {
@@ -137,6 +142,53 @@ const av_media = async (_c: MediaStreamConstraints): Promise<MediaStream> => {
 const video_of = (pc: FakePC) => pc.senders.find((s) => (s.track as FakeTrack).kind === 'video')!;
 const audio_of = (pc: FakePC) => pc.senders.find((s) => (s.track as FakeTrack).kind === 'audio')!;
 const last_encoding = (s: FakeSender) => s.setParameters.mock.calls.at(-1)?.[0].encodings[0];
+const writes = (s: FakeSender): number[] =>
+	s.setParameters.mock.calls.map((c) => c[0].encodings[0].maxBitrate as number);
+
+/** steerable stats for the video sender: bw is the selected pair's bitrate; the remote report moves only while remote_fresh */
+function feed(pc: FakePC) {
+	const f = { bw: 200_000, ssrc: 1, remote_fresh: true, fail: false, ts: 0, sent: 0, lost: 0 };
+	pc.getStats.mockImplementation(async () => {
+		if (f.fail) throw new Error('stats gone');
+		f.sent += 100;
+		if (f.remote_fresh) f.ts += 1;
+		return new Map<string, unknown>([
+			['t', { id: 't', type: 'transport', selectedCandidatePairId: 'p' }],
+			[
+				'p',
+				{
+					id: 'p',
+					type: 'candidate-pair',
+					nominated: true,
+					state: 'succeeded',
+					availableOutgoingBitrate: f.bw
+				}
+			],
+			[
+				'o',
+				{
+					id: 'o',
+					type: 'outbound-rtp',
+					kind: 'video',
+					ssrc: f.ssrc,
+					transportId: 't',
+					packetsSent: f.sent
+				}
+			],
+			[
+				'r',
+				{
+					id: 'r',
+					type: 'remote-inbound-rtp',
+					localId: 'o',
+					timestamp: f.ts,
+					packetsLost: f.lost
+				}
+			]
+		]);
+	});
+	return f;
+}
 
 const H264_A = { mimeType: 'video/H264', sdpFmtpLine: 'profile-level-id=42e01f' };
 const H264_B = { mimeType: 'video/H264', sdpFmtpLine: 'profile-level-id=640c1f' };
@@ -639,16 +691,7 @@ describe('CallMesh video tuning', () => {
 		await mesh.open(true);
 		await mesh.invite('bob');
 
-		let bw = 200_000;
-		let sent = 0;
-		pcs[0].getStats.mockImplementation(async () => {
-			sent += 100;
-			return new Map<string, unknown>([
-				['p', { id: 'p', type: 'candidate-pair', nominated: true, availableOutgoingBitrate: bw }],
-				['o', { id: 'o', type: 'outbound-rtp', kind: 'video', packetsSent: sent }],
-				['r', { id: 'r', type: 'remote-inbound-rtp', localId: 'o', packetsLost: 0 }]
-			]);
-		});
+		const f = feed(pcs[0]);
 
 		await vi.advanceTimersByTimeAsync(4000);
 		expect(last_encoding(video_of(pcs[0]))).toMatchObject({
@@ -656,7 +699,7 @@ describe('CallMesh video tuning', () => {
 			scaleResolutionDownBy: 2
 		});
 
-		bw = 600_000;
+		f.bw = 600_000;
 		await vi.advanceTimersByTimeAsync(4000); // healthy streak starts at the first good tick (t=6s)
 		expect(last_encoding(video_of(pcs[0]))).toMatchObject({ maxBitrate: 150_000 });
 
@@ -665,6 +708,151 @@ describe('CallMesh video tuning', () => {
 			maxBitrate: 400_000,
 			scaleResolutionDownBy: 1
 		});
+	});
+
+	it('bandwidth comes from the transport-selected pair, not the last nominated pair', async () => {
+		const { mesh, pcs } = harness('alice', { getMedia: av_media });
+		await mesh.open(true);
+		await mesh.invite('bob');
+		pcs[0].getStats.mockImplementation(
+			async () =>
+				new Map<string, unknown>([
+					['t', { id: 't', type: 'transport', selectedCandidatePairId: 'p2' }],
+					[
+						'p2',
+						{
+							id: 'p2',
+							type: 'candidate-pair',
+							nominated: true,
+							state: 'succeeded',
+							availableOutgoingBitrate: 600_000
+						}
+					],
+					[
+						'p1',
+						{
+							id: 'p1',
+							type: 'candidate-pair',
+							nominated: true,
+							state: 'succeeded',
+							availableOutgoingBitrate: 100_000
+						}
+					],
+					['o', { id: 'o', type: 'outbound-rtp', kind: 'video', transportId: 't', packetsSent: 0 }]
+				])
+		);
+
+		for (let i = 0; i < 3; i++) await vi.advanceTimersByTimeAsync(2000);
+
+		expect(last_encoding(video_of(pcs[0]))).toMatchObject({
+			maxBitrate: 400_000,
+			scaleResolutionDownBy: 1
+		});
+	});
+
+	it('a repeated remote report never counts as healthy', async () => {
+		const { mesh, pcs } = harness('alice', { getMedia: av_media });
+		await mesh.open(true);
+		await mesh.invite('bob');
+		const f = feed(pcs[0]);
+
+		await vi.advanceTimersByTimeAsync(4000); // low
+		expect(last_encoding(video_of(pcs[0]))).toMatchObject({ maxBitrate: 150_000 });
+		const before = writes(video_of(pcs[0])).length;
+
+		f.bw = 600_000;
+		f.remote_fresh = false; // the remote report stops moving while our packets keep going out
+		await vi.advanceTimersByTimeAsync(12_000);
+
+		expect(writes(video_of(pcs[0])).slice(before)).not.toContain(400_000);
+	});
+
+	it('a failed stats read breaks the healthy streak', async () => {
+		const { mesh, pcs } = harness('alice', { getMedia: av_media });
+		await mesh.open(true);
+		await mesh.invite('bob');
+		const f = feed(pcs[0]);
+
+		await vi.advanceTimersByTimeAsync(4000); // low
+		f.bw = 600_000;
+		await vi.advanceTimersByTimeAsync(4000); // healthy from t=6s
+		f.fail = true;
+		await vi.advanceTimersByTimeAsync(2000); // the failed read at t=10s breaks the streak
+		f.fail = false;
+		await vi.advanceTimersByTimeAsync(6000); // healthy again from t=12s: 4 s in at t=16s
+		expect(last_encoding(video_of(pcs[0]))).toMatchObject({ maxBitrate: 150_000 });
+
+		await vi.advanceTimersByTimeAsync(2000); // six healthy seconds at t=18s
+		expect(last_encoding(video_of(pcs[0]))).toMatchObject({
+			maxBitrate: 400_000,
+			scaleResolutionDownBy: 1
+		});
+	});
+
+	it('ending video and resuming it restarts the healthy streak', async () => {
+		const { mesh, pcs } = harness('alice', { getMedia: av_media });
+		await mesh.open(true);
+		await mesh.invite('bob');
+		const f = feed(pcs[0]);
+
+		await vi.advanceTimersByTimeAsync(4000); // low
+		f.bw = 600_000;
+		await vi.advanceTimersByTimeAsync(4000); // healthy from t=6s
+		await mesh.setVideo(false);
+		await vi.advanceTimersByTimeAsync(2000); // ticks with no live video sender at t=10s break the streak
+		f.ssrc = 2; // the resumed video is a new stream
+		await mesh.setVideo(true);
+
+		await vi.advanceTimersByTimeAsync(8000); // healthy from t=14s (the resume tick at t=12s only resets the baseline): 4 s in at t=18s
+		expect(last_encoding(video_of(pcs[0]))).toMatchObject({ maxBitrate: 150_000 });
+
+		await vi.advanceTimersByTimeAsync(2000); // six healthy seconds at t=20s
+		expect(last_encoding(video_of(pcs[0]))).toMatchObject({
+			maxBitrate: 400_000,
+			scaleResolutionDownBy: 1
+		});
+	});
+
+	it('parameter writes run one at a time and the last budget wins', async () => {
+		const { mesh, pcs } = harness('alice', { getMedia: av_media });
+		await mesh.open(true);
+		await mesh.invite('bob');
+		await mesh.invite('carol');
+		await mesh.invite('dave');
+		const bob = video_of(pcs[0]);
+		const base = bob.setParameters.mock.calls.length;
+
+		let release!: () => void;
+		bob.setParameters.mockImplementationOnce(
+			() => new Promise<void>((resolve) => (release = () => resolve()))
+		);
+		await mesh.handle('carol', { type: 'bye' }); // first write for bob pends on the gate
+		await mesh.handle('dave', { type: 'bye' }); // second write for bob must queue behind it
+		await vi.advanceTimersByTimeAsync(0);
+		expect(bob.setParameters.mock.calls.length).toBe(base + 1);
+
+		release();
+		await vi.advanceTimersByTimeAsync(0);
+		expect(bob.setParameters.mock.calls.length).toBe(base + 2);
+		expect(last_encoding(bob)).toMatchObject({ maxBitrate: 400_000, scaleResolutionDownBy: 1 });
+	});
+
+	it('a capture that resolves after hangup starts no timer and stops its tracks', async () => {
+		let release!: (s: MediaStream) => void;
+		const getMedia = vi.fn(() => new Promise<MediaStream>((r) => (release = r)));
+		const { mesh } = harness('alice', { getMedia });
+
+		const p = mesh.open(true);
+		p.catch(() => {});
+		mesh.hangup();
+
+		const { stream, tracks } = fakeStream();
+		tracks.push(track('video'));
+		release(stream);
+
+		await expect(p).rejects.toThrow('call_ended');
+		expect(tracks[1].stop).toHaveBeenCalled();
+		expect(vi.getTimerCount()).toBe(0);
 	});
 
 	it('hangup stops the stats timer', async () => {

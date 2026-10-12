@@ -37,7 +37,16 @@ const VIDEO: MediaTrackConstraints = {
 };
 const ADAPT_MS = 2000;
 
-type SendStat = { low: boolean; pending: boolean; lost?: number; sent?: number; healthy?: number };
+type SendStat = {
+	low: boolean;
+	pending: boolean;
+	lost?: number;
+	sent?: number;
+	healthy?: number;
+	ssrc?: number;
+	rts?: number;
+	chain: Promise<void>;
+};
 type RemoteInbound = RTCReceivedRtpStreamStats & { localId?: string };
 
 /** how long a 'disconnected' peer connection gets to recover before we treat it as gone */
@@ -63,6 +72,8 @@ export function media_error(e: unknown): string {
 			return 'no camera or mic was found on this device.';
 		case 'NotReadableError':
 			return 'the camera or mic is already in use by another app — close it and try again.';
+		case 'call_ended':
+			return 'the call ended before it started.';
 		default:
 			return `could not start the call (${name || 'unknown error'}).`;
 	}
@@ -81,6 +92,7 @@ export class CallMesh {
 	private timer: ReturnType<typeof setInterval> | null = null;
 	private adapting = false;
 	private sends = new Map<string, SendStat>();
+	private session = 0;
 
 	constructor(opts: MeshOpts) {
 		this.o = opts;
@@ -112,15 +124,22 @@ export class CallMesh {
 	async open(video: boolean): Promise<MediaStream> {
 		if (this.local) return this.local;
 		const get = this.o.getMedia ?? default_media;
+		const gen = this.session;
+		let s: MediaStream;
 		try {
-			this.local = await get({ audio: true, video: video ? VIDEO : false });
+			s = await get({ audio: true, video: video ? VIDEO : false });
 		} catch (e) {
 			// one getUserMedia for both devices fails as a unit, so a missing or busy
 			// camera costs the mic too. Retry without video: the call still works, and
 			// the caller reports the downgrade by counting video tracks on the stream.
 			if (!video) throw e;
-			this.local = await get({ audio: true, video: false });
+			s = await get({ audio: true, video: false });
 		}
+		if (gen !== this.session) {
+			for (const t of s.getTracks()) t.stop();
+			throw new Error('call_ended');
+		}
+		this.local = s;
 		for (const t of this.local.getVideoTracks()) t.contentHint = 'motion';
 		if (this.timer === null) this.timer = setInterval(() => void this.adapt(), ADAPT_MS);
 		return this.local;
@@ -193,7 +212,12 @@ export class CallMesh {
 		if (!this.local) return;
 		if (on) {
 			const get = this.o.getMedia ?? default_media;
+			const gen = this.session;
 			const s = await get({ video: VIDEO });
+			if (gen !== this.session) {
+				for (const t of s.getTracks()) t.stop();
+				return;
+			}
 			for (const t of s.getVideoTracks()) {
 				t.contentHint = 'motion';
 				this.local.addTrack(t);
@@ -225,6 +249,7 @@ export class CallMesh {
 
 	/** leave the call. `silent` skips the bye signals (socket already down). */
 	hangup(silent = false): void {
+		this.session++;
 		if (this.timer !== null) clearInterval(this.timer);
 		this.timer = null;
 		this.sends.clear();
@@ -297,10 +322,26 @@ export class CallMesh {
 	private stat(uid: string): SendStat {
 		let st = this.sends.get(uid);
 		if (!st) {
-			st = { low: false, pending: false };
+			st = { low: false, pending: false, chain: Promise.resolve() };
 			this.sends.set(uid, st);
 		}
 		return st;
+	}
+
+	private write(uid: string, pc: RTCPeerConnection): Promise<void> {
+		const st = this.stat(uid);
+		st.chain = st.chain.then(() => this.applyOne(uid, pc));
+		return st.chain;
+	}
+
+	private live_video(pc: RTCPeerConnection): boolean {
+		return pc.getSenders().some((x) => x.track?.kind === 'video' && x.track.readyState === 'live');
+	}
+
+	/** a missing or failed sample ends the healthy streak; a gone peer gets no new state */
+	private break_streak(uid: string): void {
+		const st = this.sends.get(uid);
+		if (st) st.healthy = undefined;
 	}
 
 	private budget(low: boolean): { maxBitrate: number; scale: number } {
@@ -335,6 +376,7 @@ export class CallMesh {
 	}
 
 	private async applyOne(uid: string, pc: RTCPeerConnection): Promise<void> {
+		if (this.pcs.get(uid) !== pc) return;
 		const sender = pc
 			.getSenders()
 			.find((x) => x.track?.kind === 'video' && x.track.readyState === 'live');
@@ -358,52 +400,76 @@ export class CallMesh {
 	}
 
 	private async applyAll(): Promise<void> {
-		for (const [uid, pc] of [...this.pcs]) await this.applyOne(uid, pc);
+		for (const [uid, pc] of [...this.pcs]) await this.write(uid, pc);
 	}
 
 	private async sample(uid: string, pc: RTCPeerConnection): Promise<void> {
-		const sender = pc
-			.getSenders()
-			.find((x) => x.track?.kind === 'video' && x.track.readyState === 'live');
-		if (!sender) return;
+		if (!this.live_video(pc)) {
+			this.break_streak(uid);
+			return;
+		}
 		let r: RTCStatsReport;
 		try {
 			r = await pc.getStats();
 		} catch {
+			this.break_streak(uid);
 			return;
 		}
-		if (this.pcs.get(uid) !== pc) return;
+		if (this.pcs.get(uid) !== pc || !this.live_video(pc)) {
+			this.break_streak(uid);
+			return;
+		}
 		let out: RTCOutboundRtpStreamStats | undefined;
 		let inb: RemoteInbound | undefined;
-		let pair: RTCIceCandidatePairStats | undefined;
 		r.forEach((s) => {
 			if (s.type === 'outbound-rtp' && (s as RTCOutboundRtpStreamStats).kind === 'video')
 				out = s as RTCOutboundRtpStreamStats;
-			if (s.type === 'candidate-pair' && (s as RTCIceCandidatePairStats).nominated)
-				pair = s as RTCIceCandidatePairStats;
 		});
 		if (out)
 			r.forEach((s) => {
 				if (s.type === 'remote-inbound-rtp' && (s as RemoteInbound).localId === out!.id)
 					inb = s as RemoteInbound;
 			});
-		const st = this.stat(uid);
-		const bw = pair?.availableOutgoingBitrate;
-		const sent = out?.packetsSent;
-		const lost = inb?.packetsLost;
-		let ds = 0,
-			dl = 0,
-			loss_known = false;
-		if (sent !== undefined && lost !== undefined) {
-			if (st.sent !== undefined && st.lost !== undefined) {
-				ds = sent - st.sent;
-				dl = lost - st.lost;
-				loss_known = ds > 0;
-			}
-			st.sent = sent;
-			st.lost = lost;
+		let pair: RTCIceCandidatePairStats | undefined;
+		const tr = out?.transportId
+			? (r.get(out.transportId) as RTCTransportStats | undefined)
+			: undefined;
+		if (tr) {
+			pair = tr.selectedCandidatePairId
+				? (r.get(tr.selectedCandidatePairId) as RTCIceCandidatePairStats | undefined)
+				: undefined;
+		} else {
+			const nominated: RTCIceCandidatePairStats[] = [];
+			r.forEach((s) => {
+				const p = s as RTCIceCandidatePairStats;
+				if (s.type === 'candidate-pair' && p.nominated && p.state === 'succeeded')
+					nominated.push(p);
+			});
+			if (nominated.length === 1) pair = nominated[0];
 		}
-		const loss = loss_known ? dl / ds : undefined;
+		const st = this.stat(uid);
+		if (out && out.ssrc !== st.ssrc) {
+			st.ssrc = out.ssrc;
+			st.sent = undefined;
+			st.lost = undefined;
+			st.rts = undefined;
+			st.healthy = undefined;
+		}
+		const bw = pair?.availableOutgoingBitrate;
+		let loss: number | undefined;
+		if (
+			out !== undefined &&
+			inb !== undefined &&
+			inb.timestamp !== st.rts &&
+			out.packetsSent !== undefined &&
+			inb.packetsLost !== undefined
+		) {
+			if (st.sent !== undefined && st.lost !== undefined && out.packetsSent > st.sent)
+				loss = (inb.packetsLost - st.lost) / (out.packetsSent - st.sent);
+			st.sent = out.packetsSent;
+			st.lost = inb.packetsLost;
+			st.rts = inb.timestamp;
+		}
 		const bad = (bw !== undefined && bw < 250_000) || (loss !== undefined && loss > 0.05);
 		const good = bw !== undefined && bw > 500_000 && loss !== undefined && loss < 0.02;
 		const now = Date.now();
@@ -420,7 +486,7 @@ export class CallMesh {
 				changed = true;
 			}
 		} else if (st.low) st.healthy = undefined;
-		if (changed) await this.applyOne(uid, pc);
+		if (changed) await this.write(uid, pc);
 	}
 
 	private async adapt(): Promise<void> {
@@ -428,7 +494,7 @@ export class CallMesh {
 		this.adapting = true;
 		try {
 			for (const [uid, pc] of [...this.pcs]) {
-				if (this.stat(uid).pending) await this.applyOne(uid, pc);
+				if (this.stat(uid).pending) await this.write(uid, pc);
 				await this.sample(uid, pc).catch(() => {});
 			}
 		} finally {
