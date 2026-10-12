@@ -59,6 +59,7 @@
 	let etags = $state(g.tags ?? []);
 	let etagInput = $state('');
 	let eroom_state = $state(g.roomState ?? 'a');
+	let espicy = $state(g.spicy === true);
 	function eaddTag() {
 		const t = etagInput.trim();
 		if (t && !etags.includes(t)) etags = [...etags, t];
@@ -466,7 +467,8 @@
 				state: eregion,
 				city: ecity,
 				tags: etags,
-				room_state: eroom_state
+				room_state: eroom_state,
+				spicy: espicy
 			})
 		});
 		if (res.ok) {
@@ -541,6 +543,7 @@
 				im: m.image as string | undefined,
 				sk: m.sticker as string | undefined,
 				fw: m.fw as boolean | undefined,
+				sg: m.sg as Row['sg'],
 				d: m.ts as number
 			});
 		});
@@ -623,6 +626,10 @@
 				<option value="p">paused</option>
 				<option value="c">closed</option>
 			</select>
+			<label class="flex items-center gap-2 text-[13.5px] text-ink-soft">
+				<input type="checkbox" bind:checked={espicy} />
+				allow 🔴 spicy truth or dare (18+)
+			</label>
 			<div
 				class="flex min-h-[38px] flex-wrap items-center gap-2 rounded-[10px] border border-line bg-panel-solid px-3 py-2 transition-colors duration-300 focus-within:border-accent"
 			>

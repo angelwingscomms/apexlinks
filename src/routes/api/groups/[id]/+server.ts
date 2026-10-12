@@ -21,6 +21,7 @@ export const PATCH: RequestHandler = async ({ params, request, locals }) => {
 		country?: string;
 		state?: string;
 		city?: string;
+		spicy?: boolean;
 	};
 	const g = await update_group(env, params.id, locals.user.id, {
 		name: b?.name,
@@ -28,7 +29,8 @@ export const PATCH: RequestHandler = async ({ params, request, locals }) => {
 		tags: b?.tags,
 		country: b?.country,
 		state: b?.state,
-		city: b?.city
+		city: b?.city,
+		spicy: typeof b?.spicy === 'boolean' ? b.spicy : undefined
 	});
 	if (!g) throw error(403, 'owner only');
 	return json({ g });

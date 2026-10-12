@@ -38,6 +38,7 @@ export type Draft = {
 	sticker?: string;
 	forwarded?: boolean;
 	view_once?: boolean;
+	sg?: Message['sg'];
 };
 
 async function store(env: QEnv, base: Pick<Message, 'c' | 'f' | 't' | 'gr'>, d: Draft) {
@@ -52,6 +53,7 @@ async function store(env: QEnv, base: Pick<Message, 'c' | 'f' | 't' | 'gr'>, d: 
 		...(d.reply_to ? { rp: d.reply_to } : {}),
 		...(d.sticker ? { sk: d.sticker } : {}),
 		...(d.forwarded ? { fw: true } : {}),
+		...(d.sg ? { sg: d.sg } : {}),
 		d: Date.now()
 	};
 	// the kind is recorded up front because it is the one thing a view-once message still has

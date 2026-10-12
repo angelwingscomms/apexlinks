@@ -64,6 +64,16 @@ export interface Message {
 		e?: 1 | 2 | 3; // reaction emoji, on reaction rows
 		u?: 0 | 1; // the other player wrote the card
 	}; // immutable truth or dare history
+	sg?: {
+		k: 'd' | 'k' | 'a' | 'n' | 's' | 'o' | 'x'; // dealt, took, answered, named, passed, out of time, wasn't around
+		t?: string; // holder uid, on d
+		n?: number; // seat number, on d
+		c?: import('./tod').TodColor; // colour, on d, k, a, n
+		o?: import('./seat').SeatKind; // kind, on k
+		q?: import('./seat').SeatCard | null; // card, on k, a, n (null for paranoia unless heads)
+		m?: string; // named uid, on n
+		f?: 'h' | 't'; // coin flip, on n
+	}; // immutable group seat move, circle history
 	// view once — see src/lib/server/viewonce.ts. Content never rides in a thread payload:
 	// it is handed out once per recipient by /api/messages/[id]/view and then destroyed.
 	vo?: 1; // this message is view once

@@ -196,13 +196,13 @@
 			},
 			"messages": {
 				"s": "seat moves can travel as group messages.\n1. src/lib/types.ts: Message gains sg, each key commented: k 'd' | 'k' | 'a' | 'n' | 's' | 'o' | 'x' (dealt, took, answered, named, passed, out of time, wasn't around); t holder uid on d; n seat number on d; c TodColor on d, k, a, n; o SeatKind on k; q SeatCard or null on k, a, n (null for paranoia unless heads); m named uid on n; f 'h' | 't' on n.\n2. src/lib/server/chat.ts: Draft gains optional sg and store() copies it onto the message.\n3. ws/src/hub.ts: build_relay_payload's msg shape passes sg through.\n4. src/routes/~[handle]/+page.svelte: add_msg receives sg: m.sg from the event.\n5. src/lib/components/MessageRow.svelte gives sg rows a header like gd rows: d '🎲 truth or dare'; k and a '{dot} {truth|dare|paranoia}' plus q's text; n '🤫 paranoia · heads|tails' plus q's text or 'the question stays buried'.",
-				"d": 0,
+				"d": 1,
 				"v": "grep -q 'function build_relay_payload' ws/src/hub.ts",
 				"t": "grep -q 'sg?' src/lib/types.ts && grep -q 'sg: body.sg' ws/src/hub.ts && grep -q 'sg: m.sg' 'src/routes/~[handle]/+page.svelte' && bash plan/tod_check.sh && pnpm build"
 			},
 			"room_setting": {
 				"s": "the room owner can allow spicy.\n1. src/lib/server/group.ts: Group gains hs?: 0 | 1 (room allows spicy truth or dare; only 1 is on); GroupView gains spicy?: boolean, which view() sets when hs is 1; update_group accepts spicy?: boolean and writes hs 1 or 0 (a spicy-only edit takes the put_payload path, so nothing is re-embedded).\n2. src/routes/api/groups/[id]/+server.ts: PATCH passes b.spicy to update_group only when it is a boolean.\n3. src/routes/~[handle]/+page.svelte: the edit-room modal gets a checkbox 'allow 🔴 spicy truth or dare (18+)' bound to espicy (starting from g.spicy === true), sent as spicy by save_edits; g updates from the reply.",
-				"d": 0,
+				"d": 1,
 				"v": "grep -q 'export async function update_group' src/lib/server/group.ts",
 				"t": "grep -q 'hs?' src/lib/server/group.ts && grep -q 'spicy' 'src/routes/api/groups/[id]/+server.ts' && grep -q 'spicy truth or dare' 'src/routes/~[handle]/+page.svelte' && bash plan/tod_check.sh && pnpm build"
 			},

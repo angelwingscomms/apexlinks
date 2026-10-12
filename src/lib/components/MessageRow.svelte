@@ -136,6 +136,24 @@
 					{/if}
 				</div>
 			{/if}
+			{#if m.sg}
+				{@const s = m.sg}
+				{@const kind = s.o ?? s.q?.k}
+				<div class="mb-2 text-[11px] opacity-70">
+					{#if s.k === 'd'}
+						🎲 truth or dare
+					{:else if s.k === 'k' || s.k === 'a'}
+						{s.c ? color_dot[s.c] : ''}
+						{kind === 't' ? 'truth' : kind === 'd' ? 'dare' : 'paranoia'}
+						{#if s.q}<p class="mt-0.5 whitespace-pre-wrap">{s.q.x}</p>{/if}
+					{:else if s.k === 'n'}
+						🤫 paranoia · {s.f === 'h' ? 'heads' : 'tails'}
+						<p class="mt-0.5 whitespace-pre-wrap">{s.q?.x ?? 'the question stays buried'}</p>
+					{:else}
+						{s.k === 's' ? 'passed' : s.k === 'o' ? 'out of time' : "wasn't around"}
+					{/if}
+				</div>
+			{/if}
 			{#if m.fw}
 				<div class="mb-1 text-[9.5px] uppercase tracking-[0.12em] opacity-60">forwarded</div>
 			{/if}

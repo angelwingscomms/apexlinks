@@ -30,6 +30,7 @@ export interface Group {
 	co?: string; // country
 	st?: string; // state / province
 	ci?: string; // city
+	hs?: 0 | 1; // room allows spicy truth or dare (18+), only 1 is stored
 }
 
 export type GroupView = {
@@ -44,6 +45,7 @@ export type GroupView = {
 	country?: string;
 	state?: string;
 	city?: string;
+	spicy?: boolean;
 	score?: number;
 };
 
@@ -59,6 +61,7 @@ const view = (g: Group, score?: number): GroupView => ({
 	...(g.co ? { country: g.co } : {}),
 	...(g.st ? { state: g.st } : {}),
 	...(g.ci ? { city: g.ci } : {}),
+	...(g.hs === 1 ? { spicy: true } : {}),
 	...(score === undefined ? {} : { score })
 });
 
@@ -161,6 +164,7 @@ export async function update_group(
 		country?: string;
 		state?: string;
 		city?: string;
+		spicy?: boolean;
 	}
 ): Promise<GroupView | null> {
 	await ensure(env);
@@ -172,6 +176,7 @@ export async function update_group(
 		ds: updates.description === undefined ? cur.ds : updates.description.trim(),
 		...(updates.tags !== undefined ? { tgs: updates.tags } : {}),
 		...(updates.room_state !== undefined ? { rs: updates.room_state } : {}),
+		...(updates.spicy !== undefined ? { hs: updates.spicy ? 1 : 0 } : {}),
 		...apply_location(cur, updates)
 	};
 	const changed = group_text(next.nm, next.ds, next.tgs) !== group_text(cur.nm, cur.ds, cur.tgs);
