@@ -155,6 +155,19 @@ async function room_call(
 	});
 }
 
+export async function seat_call(
+	env: QEnv,
+	ws: Fetcher,
+	id: string,
+	init: RequestInit & { u: string }
+): Promise<Response> {
+	const secret = await get_secret(env.SECRET);
+	return ws.fetch(`https://x2-ws/room/${id}/seat?u=${encodeURIComponent(init.u)}`, {
+		...init,
+		headers: { 'content-type': 'application/json', authorization: `Bearer ${secret}` }
+	});
+}
+
 export async function room_join(
 	env: QEnv,
 	ws: Fetcher,

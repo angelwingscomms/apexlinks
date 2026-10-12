@@ -208,12 +208,12 @@
 			},
 			"api_route": {
 				"s": "src/routes/api/seat/[room]/+server.ts (GET and POST) calls get_seat and post_seat in src/lib/server/seat.ts.\n1. Both: 401 without locals.user; 404 when get_group finds no room; 403 unless is_member; tod_headers on every reply.\n2. POST: the origin and content-type checks of post_tod in src/lib/server/tod.ts, guard RL_SEND, parse_seat_action, assert_session_current; a join with a true first runs the age check of eligible_tod in ws/src/tod_store.ts (get_user(env, uid, true); ag set and below 18 gives 400 adult).\n3. Export seat_call(env, ws, room, init) from src/lib/server/hub_client.ts next to room_call, hitting /room/<id>/seat; the POST body is {u, h: g.spicy === true, a}.\n4. Reply with the DO's status and {v} or {e, v}; effects go to post_effects(env, ws, g, x), which stays a no-op until the next step.",
-				"d": 0,
+				"d": 1,
 				"t": "test -f 'src/routes/api/seat/[room]/+server.ts' && grep -q 'export async function post_seat' src/lib/server/seat.ts && grep -q 'export async function seat_call' src/lib/server/hub_client.ts && bash plan/tod_check.sh && pnpm build"
 			},
 			"api_messages": {
 				"s": "post_effects in src/lib/server/seat.ts turns each effect into one stored group message and a live fan-out.\n1. send_group_msg(env, from, g.id, {text, sg}), where from is the dealer for d and the holder otherwise; text per kind: d '🎲 {holder} is in the seat', k 'took truth|dare|paranoia', a the answer, n 'named {name} · heads|tails', s 'passed', o 'ran out of time', x 'wasn’t around' (names from get_user_names in src/lib/server/chat.ts); sg as defined in src/lib/types.ts, with q null for paranoia unless heads.\n2. relay_to from src/lib/server/msg_relay.ts sends it to every other member with the payload /api/send builds for groups (id, group, from, from_name, text, ts, conv, mute_key, title, preview, push_body, url, kind 'r', reply_to) plus sg; on d the holder instead gets push_body '{dealer} put you in the seat. truth or dare?' through a separate relay_to.\n3. A store failure logs and moves on; the game state has already committed.",
-				"d": 0,
+				"d": 1,
 				"t": "grep -q 'relay_to' src/lib/server/seat.ts && grep -q 'send_group_msg' src/lib/server/seat.ts && bash plan/tod_check.sh && pnpm build"
 			},
 			"client": {
