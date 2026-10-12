@@ -1,5 +1,11 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { CallMesh, type CallSignal, type MeshOpts, DISCONNECT_GRACE_MS } from '../call';
+import {
+	CallMesh,
+	type CallSignal,
+	type MeshOpts,
+	DISCONNECT_GRACE_MS,
+	media_error
+} from '../call';
 
 type FakeSender = {
 	track: unknown;
@@ -21,6 +27,7 @@ class FakePC {
 	senders: FakeSender[] = [];
 	transceivers: FakeTransceiver[] = [];
 	params_queue: { encodings: Record<string, unknown>[] }[] = [];
+	hold_next_params: Promise<void> | null = null;
 	log: string[] = [];
 	closed = false;
 	getStats = vi.fn(async () => new Map());
@@ -49,13 +56,19 @@ class FakePC {
 		this.ice.push(c);
 	}
 	addTrack(t: unknown) {
+		let persisted: { encodings: Record<string, unknown>[] } = { encodings: [{}] };
 		const sender: FakeSender = {
 			track: t,
 			replaceTrack: async (nt: unknown) => {
 				sender.track = nt;
 			},
-			getParameters: vi.fn(() => this.params_queue.shift() ?? { encodings: [{}] }),
-			setParameters: vi.fn().mockResolvedValue(undefined)
+			getParameters: vi.fn(() => this.params_queue.shift() ?? structuredClone(persisted)),
+			setParameters: vi.fn(async (p: { encodings: Record<string, unknown>[] }) => {
+				persisted = structuredClone(p);
+				const hold = this.hold_next_params;
+				this.hold_next_params = null;
+				if (hold) await hold;
+			})
 		};
 		this.senders.push(sender);
 		return sender;
@@ -188,6 +201,27 @@ function feed(pc: FakePC) {
 		]);
 	});
 	return f;
+}
+
+/** stats with no candidate pair and no transport, so no bitrate report; packetsLost comes from lost_at(tick) */
+function no_bitrate_feed(pc: FakePC, lost_at: (n: number) => number) {
+	let n = 0;
+	pc.getStats.mockImplementation(async () => {
+		n++;
+		return new Map<string, unknown>([
+			['o', { id: 'o', type: 'outbound-rtp', kind: 'video', ssrc: 1, packetsSent: 100 * n }],
+			[
+				'r',
+				{
+					id: 'r',
+					type: 'remote-inbound-rtp',
+					localId: 'o',
+					timestamp: n,
+					packetsLost: lost_at(n)
+				}
+			]
+		]);
+	});
 }
 
 const H264_A = { mimeType: 'video/H264', sdpFmtpLine: 'profile-level-id=42e01f' };
@@ -491,6 +525,25 @@ describe('CallMesh TURN credential fetch', () => {
 		expect(turnFetch).toHaveBeenCalledTimes(1);
 		expect(pcs[0].config?.iceServers).toEqual([{ urls: 'stun:stun.l.google.com:19302' }]);
 	});
+
+	it('a peer connection still being set up when hangup happens is never created', async () => {
+		let resolve_turn!: (v: RTCIceServer[]) => void;
+		const makePC = vi.fn(() => new FakePC() as unknown as RTCPeerConnection);
+		const { mesh, sent } = harness('alice', {
+			getMedia: av_media,
+			fetchTurn: () => new Promise<RTCIceServer[]>((r) => (resolve_turn = r)),
+			makePC
+		});
+		await mesh.open(true);
+
+		const p = mesh.invite('bob');
+		mesh.hangup();
+		resolve_turn([]);
+
+		await expect(p).resolves.toBeUndefined();
+		expect(makePC).not.toHaveBeenCalled();
+		expect(sent.some((s) => s.to === 'bob' && s.signal.type === 'offer')).toBe(false);
+	});
 });
 
 describe('CallMesh connection-state recovery', () => {
@@ -577,6 +630,14 @@ describe('CallMesh.open camera fallback', () => {
 	});
 });
 
+describe('media_error', () => {
+	it('a cancelled call reads as the call ended', () => {
+		expect(media_error(Object.assign(new Error('call_ended'), { name: 'call_ended' }))).toBe(
+			'the call ended.'
+		);
+	});
+});
+
 describe('CallMesh video tuning', () => {
 	beforeEach(() => {
 		vi.useFakeTimers();
@@ -597,6 +658,12 @@ describe('CallMesh video tuning', () => {
 			})
 		});
 		expect(stream.getVideoTracks()[0].contentHint).toBe('motion');
+	});
+
+	it('an audio-only call starts no stats timer', async () => {
+		const { mesh } = harness('alice');
+		await mesh.open(false);
+		expect(vi.getTimerCount()).toBe(0);
 	});
 
 	it('codec order is AV1, then VP9, then H264, keeping every entry', async () => {
@@ -704,6 +771,44 @@ describe('CallMesh video tuning', () => {
 		expect(last_encoding(video_of(pcs[0]))).toMatchObject({ maxBitrate: 150_000 });
 
 		await vi.advanceTimersByTimeAsync(4000); // six healthy seconds have passed
+		expect(last_encoding(video_of(pcs[0]))).toMatchObject({
+			maxBitrate: 400_000,
+			scaleResolutionDownBy: 1
+		});
+	});
+
+	it('a loss downshift still happens without a bitrate report', async () => {
+		const { mesh, pcs } = harness('alice', { getMedia: av_media });
+		await mesh.open(true);
+		await mesh.invite('bob');
+		no_bitrate_feed(pcs[0], (n) => (n >= 2 ? 20 : 0));
+
+		await vi.advanceTimersByTimeAsync(4000); // tick A baselines, tick A+2s sees loss 0.2
+
+		expect(last_encoding(video_of(pcs[0]))).toMatchObject({
+			maxBitrate: 150_000,
+			scaleResolutionDownBy: 2
+		});
+	});
+
+	it('a missing bitrate report does not block recovery', async () => {
+		const { mesh, pcs } = harness('alice', { getMedia: av_media });
+		await mesh.open(true);
+		await mesh.invite('bob');
+		no_bitrate_feed(pcs[0], (n) => (n >= 2 ? 20 : 0));
+
+		await vi.advanceTimersByTimeAsync(2000); // tick A: baseline only
+		await vi.advanceTimersByTimeAsync(2000); // A+2s: loss 0.2
+		expect(last_encoding(video_of(pcs[0]))).toMatchObject({
+			maxBitrate: 150_000,
+			scaleResolutionDownBy: 2
+		});
+
+		await vi.advanceTimersByTimeAsync(2000); // A+4s: loss 0, healthy from here
+		await vi.advanceTimersByTimeAsync(4000); // A+8s: 4 s healthy
+		expect(last_encoding(video_of(pcs[0]))).toMatchObject({ maxBitrate: 150_000 });
+
+		await vi.advanceTimersByTimeAsync(2000); // A+10s: 6 s healthy
 		expect(last_encoding(video_of(pcs[0]))).toMatchObject({
 			maxBitrate: 400_000,
 			scaleResolutionDownBy: 1
@@ -844,18 +949,60 @@ describe('CallMesh video tuning', () => {
 
 		await vi.advanceTimersByTimeAsync(4000); // low
 		const real = pcs[0].getStats.getMockImplementation()!;
-		const before = writes(video_of(pcs[0])).length;
 		let release!: (r: Map<string, unknown>) => void;
 		pcs[0].getStats.mockImplementationOnce(() => new Promise((r) => (release = r)));
 		await vi.advanceTimersByTimeAsync(2000); // a tick samples the old track; its stats stay pending
 		await mesh.setVideo(false);
-		await mesh.setVideo(true); // a new track
+		await mesh.setVideo(true); // a new track, same outbound ssrc
 
 		f.bw = 600_000;
-		release((await real()) as Map<string, unknown>);
+		release((await real()) as Map<string, unknown>); // resolved at R, a 2000 ms tick boundary
 		await vi.advanceTimersByTimeAsync(0);
-		await vi.advanceTimersByTimeAsync(4000);
-		expect(writes(video_of(pcs[0])).slice(before)).not.toContain(400_000);
+		await vi.advanceTimersByTimeAsync(6000); // R+6s: a stale accept would have recovered here
+		expect(last_encoding(video_of(pcs[0]))).toMatchObject({
+			maxBitrate: 150_000,
+			scaleResolutionDownBy: 2
+		});
+
+		await vi.advanceTimersByTimeAsync(2000); // R+8s: the streak started at R+2s
+		expect(last_encoding(video_of(pcs[0]))).toMatchObject({
+			maxBitrate: 400_000,
+			scaleResolutionDownBy: 1
+		});
+	});
+
+	it('a hangup during the final parameter write rejects setVideo with call_ended', async () => {
+		const getMedia = vi.fn((c: MediaStreamConstraints) =>
+			c.video ? av_media(c) : Promise.resolve(fakeStream().stream)
+		);
+		const { mesh, pcs } = harness('alice', { getMedia });
+		await mesh.open(false);
+		await mesh.invite('bob');
+		// the offer's write sees no encodings yet and defers, so the held write is the final one
+		pcs[0].params_queue.push({ encodings: [] });
+		let release!: () => void;
+		pcs[0].hold_next_params = new Promise<void>((r) => (release = r));
+
+		const p = mesh.setVideo(true);
+		p.catch(() => {});
+		const written = () => pcs[0].senders.some((s) => s.setParameters.mock.calls.length > 0);
+		for (let i = 0; i < 100 && !written(); i++) await vi.advanceTimersByTimeAsync(0);
+		expect(written()).toBe(true);
+
+		mesh.hangup();
+		release();
+		await expect(p).rejects.toThrow('call_ended');
+	});
+
+	it('an unchanged sender is not written again', async () => {
+		const { mesh, pcs } = harness('alice', { getMedia: av_media });
+		await mesh.open(true);
+		await mesh.invite('bob');
+		expect(video_of(pcs[0]).setParameters).toHaveBeenCalledTimes(1);
+
+		await vi.advanceTimersByTimeAsync(10_000);
+
+		expect(video_of(pcs[0]).setParameters).toHaveBeenCalledTimes(1);
 	});
 
 	it('parameter writes run one at a time and the last budget wins', async () => {

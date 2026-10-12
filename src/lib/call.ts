@@ -73,7 +73,7 @@ export function media_error(e: unknown): string {
 		case 'NotReadableError':
 			return 'the camera or mic is already in use by another app — close it and try again.';
 		case 'call_ended':
-			return 'the call ended before it started.';
+			return 'the call ended.';
 		default:
 			return `could not start the call (${name || 'unknown error'}).`;
 	}
@@ -142,7 +142,7 @@ export class CallMesh {
 		}
 		this.local = s;
 		for (const t of this.local.getVideoTracks()) t.contentHint = 'motion';
-		if (this.timer === null) this.timer = setInterval(() => void this.adapt(), ADAPT_MS);
+		this.watch();
 		return this.local;
 	}
 
@@ -212,9 +212,10 @@ export class CallMesh {
 	async setVideo(on: boolean): Promise<void> {
 		for (const st of this.sends.values()) st.healthy = undefined;
 		if (!this.local) return;
+		const local = this.local;
+		const gen = this.session;
 		if (on) {
 			const get = this.o.getMedia ?? default_media;
-			const gen = this.session;
 			const s = await get({ video: VIDEO });
 			if (gen !== this.session) {
 				for (const t of s.getTracks()) t.stop();
@@ -222,31 +223,40 @@ export class CallMesh {
 			}
 			for (const t of s.getVideoTracks()) {
 				t.contentHint = 'motion';
-				this.local.addTrack(t);
+				local.addTrack(t);
 			}
 		} else {
-			for (const t of this.local.getVideoTracks()) {
+			for (const t of local.getVideoTracks()) {
 				t.stop();
-				this.local.removeTrack(t);
+				local.removeTrack(t);
 			}
 		}
 		// a call that started audio-only has no video sender yet — replaceTrack only
 		// works on a sender that already exists, so the first time video turns on we
 		// must addTrack + renegotiate, not just swap an existing sender's track
-		for (const [uid, pc] of this.pcs) {
+		for (const [uid, pc] of [...this.pcs]) {
+			if (gen !== this.session) throw new Error('call_ended');
 			let needs_renegotiate = false;
-			for (const t of this.local.getTracks()) {
+			for (const t of local.getTracks()) {
 				const sender = pc.getSenders().find((x) => x.track?.kind === t.kind);
 				if (sender) {
-					if (sender.track !== t) await sender.replaceTrack(t).catch(() => {});
+					if (sender.track !== t) {
+						await sender.replaceTrack(t).catch(() => {});
+						if (gen !== this.session) throw new Error('call_ended');
+					}
 				} else {
-					pc.addTrack(t, this.local);
+					pc.addTrack(t, local);
 					needs_renegotiate = true;
 				}
 			}
-			if (needs_renegotiate) await this.offer(uid);
+			if (needs_renegotiate) {
+				await this.offer(uid);
+				if (gen !== this.session) throw new Error('call_ended');
+			}
 		}
 		await this.applyAll();
+		if (gen !== this.session) throw new Error('call_ended');
+		this.watch();
 	}
 
 	/** leave the call. `silent` skips the bye signals (socket already down). */
@@ -274,10 +284,12 @@ export class CallMesh {
 		void this.applyAll();
 	}
 
-	private async pc(uid: string): Promise<RTCPeerConnection> {
+	private async pc(uid: string): Promise<RTCPeerConnection | null> {
 		const existing = this.pcs.get(uid);
 		if (existing) return existing;
+		const gen = this.session;
 		await this.ensureTurn();
+		if (gen !== this.session) return null;
 		const iceServers = [STUN, ...this.turnServers];
 		const pc = (this.o.makePC ?? (() => new RTCPeerConnection({ iceServers })))({ iceServers });
 		pc.onicecandidate = (e) => {
@@ -303,22 +315,38 @@ export class CallMesh {
 	}
 
 	private async offer(uid: string): Promise<void> {
-		const pc = await this.pc(uid);
-		this.preferVideo(pc);
-		const o = await pc.createOffer();
-		await pc.setLocalDescription(o);
-		this.o.send(uid, { type: 'offer', sdp: o });
-		await this.applyAll();
+		const gen = this.session;
+		try {
+			const pc = await this.pc(uid);
+			if (!pc) return;
+			this.preferVideo(pc);
+			const o = await pc.createOffer();
+			await pc.setLocalDescription(o);
+			if (gen !== this.session) return;
+			this.o.send(uid, { type: 'offer', sdp: o });
+			await this.applyAll();
+		} catch (e) {
+			// a hangup closes the peer connection under an offer in flight; that failure is expected
+			if (gen === this.session) throw e;
+		}
 	}
 
 	private async answer(uid: string, sdp: RTCSessionDescriptionInit): Promise<void> {
-		const pc = await this.pc(uid);
-		await pc.setRemoteDescription(sdp);
-		this.preferVideo(pc);
-		const a = await pc.createAnswer();
-		await pc.setLocalDescription(a);
-		this.o.send(uid, { type: 'answer', sdp: a });
-		await this.applyAll();
+		const gen = this.session;
+		try {
+			const pc = await this.pc(uid);
+			if (!pc) return;
+			await pc.setRemoteDescription(sdp);
+			this.preferVideo(pc);
+			const a = await pc.createAnswer();
+			await pc.setLocalDescription(a);
+			if (gen !== this.session) return;
+			this.o.send(uid, { type: 'answer', sdp: a });
+			await this.applyAll();
+		} catch (e) {
+			// a hangup closes the peer connection under an answer in flight; that failure is expected
+			if (gen === this.session) throw e;
+		}
 	}
 
 	private stat(uid: string): SendStat {
@@ -379,9 +407,7 @@ export class CallMesh {
 
 	private async applyOne(uid: string, pc: RTCPeerConnection): Promise<void> {
 		if (this.pcs.get(uid) !== pc) return;
-		const sender = pc
-			.getSenders()
-			.find((x) => x.track?.kind === 'video' && x.track.readyState === 'live');
+		const sender = this.live_sender(pc);
 		if (!sender) return;
 		const st = this.stat(uid);
 		try {
@@ -391,10 +417,17 @@ export class CallMesh {
 				return;
 			}
 			const b = this.budget(st.low);
-			p.encodings[0].maxBitrate = b.maxBitrate;
-			p.encodings[0].scaleResolutionDownBy = b.scale;
-			p.encodings[0].maxFramerate = 24;
+			const enc = p.encodings[0];
 			st.pending = false;
+			if (
+				enc.maxBitrate === b.maxBitrate &&
+				enc.scaleResolutionDownBy === b.scale &&
+				enc.maxFramerate === 24
+			)
+				return;
+			enc.maxBitrate = b.maxBitrate;
+			enc.scaleResolutionDownBy = b.scale;
+			enc.maxFramerate = 24;
 			await sender.setParameters(p);
 		} catch {
 			st.pending = true;
@@ -476,7 +509,7 @@ export class CallMesh {
 			st.rts = inb.timestamp;
 		}
 		const bad = (bw !== undefined && bw < 250_000) || (loss !== undefined && loss > 0.05);
-		const good = bw !== undefined && bw > 500_000 && loss !== undefined && loss < 0.02;
+		const good = (bw === undefined || bw > 500_000) && loss !== undefined && loss < 0.02;
 		const now = Date.now();
 		let changed = false;
 		if (!st.low && bad) {
@@ -494,12 +527,21 @@ export class CallMesh {
 		if (changed) await this.write(uid, pc);
 	}
 
+	/** audio-only calls have no video sender, so the stats tick would do nothing */
+	private watch(): void {
+		if (this.timer === null && this.local?.getVideoTracks().length)
+			this.timer = setInterval(() => void this.adapt(), ADAPT_MS);
+	}
+
 	private async adapt(): Promise<void> {
 		if (this.adapting) return;
 		this.adapting = true;
+		const gen = this.session;
 		try {
 			for (const [uid, pc] of [...this.pcs]) {
+				if (gen !== this.session || this.pcs.get(uid) !== pc) continue;
 				if (this.stat(uid).pending) await this.write(uid, pc);
+				if (gen !== this.session || this.pcs.get(uid) !== pc) continue;
 				await this.sample(uid, pc).catch(() => {});
 			}
 		} finally {
