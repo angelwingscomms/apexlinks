@@ -159,7 +159,7 @@
 			},
 			"deck": {
 				"s": "group deck: 3 levels x {b, r} x {t, d, p} x 20 = 360 cards in ~/.local/state/red-seat-deck/<level>.json, keys bt bd bp rt rd rp. Tone: amusement first, revealing not cruel; the hottest group card is about someone present. Truths: at least 8 of 20 start with 'who here', the rest are about yourself. Dares are done by typing in the room: confess, rate, nickname someone in the circle, write a line about the dealer, type your last search, caps until your next turn; never photos, calls, voice or leaving the room. Paranoia cards are 'who here ...?' questions only. Blue is never sexual. Red is only for 18+ spicy rooms: level 1 flirty, level 2 intimate (kiss, touch, want, no sex acts), level 3 explicit talk between adults, text only, never asking for images. Levels: 1 warm strangers, 2 closer, 3 deep. Voice: lowercase, spoken, 20 to 90 chars, would i actually ask this.",
-				"d": 0,
+				"d": 1,
 				"c": {
 					"tools": {
 						"s": "the group deck tools exist in ~/.local/state/red-seat-deck/.\n1. check.py <level>...: each named <level>.json has keys bt bd bp rt rd rp with 20 strings each; lowercase, 12 to 140 chars, no emoji, no double spaces; bans the ban_all list of ~/.local/state/red-tod-deck/check.py plus text someone, message someone, dm someone, call someone and send someone, and on red also its ban_red; every bp and rp card starts with 'who here' and ends with '?'; bt and rt each hold at least 8 cards starting with 'who here'; no two cards across all existing level files collapse to the same [a-z] string; prints 'OK level <n>' per level.\n2. gen.py reads 1.json to 3.json and writes /home/ed/i/red/src/lib/data/seat_deck.ts with seat_deck_version = 1, seat_deck (ids {l}{c}{k}{nn}), seat_card(id) and seat_cell(l, c, k), in the style of src/lib/data/tod_deck.ts, importing the SeatCard, SeatKind and TodColor types.",
@@ -173,17 +173,17 @@
 					},
 					"level_two": {
 						"s": "write ~/.local/state/red-seat-deck/2.json at level 2 heat: closer, how people here come across and what they hide; red is intimate (kiss, touch, want) with no sex acts. 20 cards per key, none repeating level 1. Run python3 check.py 1 2 in that folder until both levels print OK.",
-						"d": 0,
+						"d": 1,
 						"t": "cd /home/ed/.local/state/red-seat-deck && python3 check.py 1 2 | grep -q 'OK level 2'"
 					},
 					"level_three": {
 						"s": "write ~/.local/state/red-seat-deck/3.json at level 3 heat: deep, honest verdicts about people in the circle; red is explicit talk about sex and attraction between adults, text only, never asking for images. 20 cards per key, none repeating levels 1-2. Run python3 check.py 1 2 3 in that folder until all three print OK.",
-						"d": 0,
+						"d": 1,
 						"t": "cd /home/ed/.local/state/red-seat-deck && python3 check.py 1 2 3 | grep -q 'OK level 3'"
 					},
 					"gen": {
 						"s": "python3 gen.py in ~/.local/state/red-seat-deck writes src/lib/data/seat_deck.ts; pnpm build passes; commit that file only (the json sources stay outside the repo).",
-						"d": 0,
+						"d": 1,
 						"t": "grep -q 'seat_deck_version = 1' src/lib/data/seat_deck.ts && test $(grep -c '{i:\"' src/lib/data/seat_deck.ts) -eq 360 && bash plan/tod_check.sh && pnpm build"
 					}
 				}
