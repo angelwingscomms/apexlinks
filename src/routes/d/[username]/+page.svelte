@@ -103,6 +103,6 @@
 		<a class="btn btn-amber mt-8 flex w-full items-center justify-center" href={login_href}>
 			i’m in. no lies.
 		</a>
-		<p class="mt-2 text-[12px] text-mute">free account. 18+ only.</p>
+		<p class="mt-2 text-[12px] text-mute">free account.</p>
 	{/if}
 </section>
