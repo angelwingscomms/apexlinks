@@ -102,9 +102,6 @@
 		<button class="btn btn-amber mt-4 w-full" disabled={busy} onclick={join}>
 			i’m in. no lies.
 		</button>
-		<p class="mt-2 text-[12px] text-mute">
-			no google account needed. this account stays on this device.
-		</p>
 		{#if err}<p class="mt-2 text-[13px] text-[#e2674c]">{err}</p>{/if}
 	{/if}
 </section>
