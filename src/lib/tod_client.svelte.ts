@@ -54,6 +54,7 @@ export class TodClient {
 	private peer_timer: ReturnType<typeof setTimeout> | undefined;
 	private idle_timer: ReturnType<typeof setTimeout> | undefined;
 	private sent: 't' | 'd' | 'i' | null = null;
+	private auto_submit: string | null = null;
 	private last_length = 0;
 	private burst = 0;
 	private counted = false;
@@ -153,6 +154,18 @@ export class TodClient {
 		window.addEventListener('online', resume);
 		this.clock = setInterval(() => {
 			this.now = Date.now() + this.offset;
+			const key = turn_key(this.game);
+			if (
+				this.can_type &&
+				this.left_ms === 0 &&
+				this.draft.trim() &&
+				!this.uploading &&
+				!this.pending &&
+				key !== this.auto_submit
+			) {
+				this.auto_submit = key ?? null;
+				void this.submit();
+			}
 		}, 250);
 		void this.refresh();
 		this.cleanup = () => {
