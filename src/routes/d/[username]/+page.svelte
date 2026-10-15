@@ -11,7 +11,6 @@
 	let can_share = $state(false);
 
 	const link = $derived(`${data.origin}/d/${data.name}`);
-	const login_href = $derived(`/login?next=${encodeURIComponent('/d/' + data.name)}`);
 	const blurb = $derived(
 		`${nerve_line(data.nerve)} · truth or dare, by text. 9 lives. 90 seconds a card. no edits.`
 	);
@@ -37,7 +36,12 @@
 		busy = true;
 		err = '';
 		try {
+			if (!data.me) {
+				const session = await fetch('/api/wstoken', { method: 'POST' });
+				if (!session.ok) throw new Error('that didn’t work. try again.');
+			}
 			const got = await fetch(`/api/tod/${data.uid}`);
+			if (!got.ok) throw new Error('that didn’t work. try again.');
 			const reply = await got.json();
 			if (reply.g && ['i', 'p', 'o'].includes(reply.g.s)) {
 				await goto(`/@chat/${data.name}?tod`);
@@ -58,7 +62,7 @@
 				return;
 			}
 			const body = await res.json().catch(() => ({}));
-			err = body.e === 'e' ? 'adults only.' : 'that didn’t work. try again.';
+			err = 'that didn’t work. try again.';
 		} catch {
 			err = 'that didn’t work. try again.';
 		} finally {
@@ -94,15 +98,13 @@
 			{#if can_share}<button class="btn btn-amber flex-1" onclick={share}>share</button>{/if}
 		</div>
 		{#if note}<p class="mt-2 text-[13px] text-mute">{note}</p>{/if}
-	{:else if data.me}
+	{:else}
 		<button class="btn btn-amber mt-4 w-full" disabled={busy} onclick={join}>
 			i’m in. no lies.
 		</button>
+		<p class="mt-2 text-[12px] text-mute">
+			no google account needed. this account stays on this device.
+		</p>
 		{#if err}<p class="mt-2 text-[13px] text-[#e2674c]">{err}</p>{/if}
-	{:else}
-		<a class="btn btn-amber mt-8 flex w-full items-center justify-center" href={login_href}>
-			i’m in. no lies.
-		</a>
-		<p class="mt-2 text-[12px] text-mute">free account.</p>
 	{/if}
 </section>
