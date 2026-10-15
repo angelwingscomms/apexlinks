@@ -101,6 +101,21 @@
 			"binding": "OPENROUTER",
 			"store_id": "45748cb1c67946df943075fa14cb8815",
 			"secret_name": "OPENROUTER"
+		},
+		// google ai studio key, for the bot tab's Gemini Live voice session. Only ever used
+		// server side to mint a short-lived auth_token; the key itself never reaches a browser.
+		{
+			"binding": "GEMINI",
+			"store_id": "45748cb1c67946df943075fa14cb8815",
+			"secret_name": "GEMINI"
+		},
+		// xAI key, for the bot tab's grok voice option. Server side only: it mints a 5-minute
+		// realtime client secret (src/lib/server/companion.ts grok_token). Create before deploy:
+		// wrangler secrets-store secret create 45748cb1c67946df943075fa14cb8815 --name XAI --scopes workers
+		{
+			"binding": "XAI",
+			"store_id": "45748cb1c67946df943075fa14cb8815",
+			"secret_name": "XAI"
 		}
 	],
 	// WS_ORIGIN: the deployed x2-ws worker's public origin. Committed here (not left blank and

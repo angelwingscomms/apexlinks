@@ -1,112 +1,121 @@
 <script lang="ts">
-	type Row = { r: 'u' | 'b' | 'k' | 'c' | 'o'; t: string };
+	import { onDestroy } from 'svelte';
+	import { LiveSession, type Provider } from '$lib/live';
+	import { Mic, MicOff, PhoneOff, LoaderCircle, AudioLines } from '@lucide/svelte';
+
+	type Row = { r: 'u' | 'b'; t: string };
+
 	let rows = $state<Row[]>([]);
-	let sid = $state('');
-	let q = $state('');
-	let live = $state(false);
+	let phase = $state<'idle' | 'connecting' | 'live' | 'ended'>('idle');
 	let err = $state('');
+	let muted = $state(false);
+	let talking = $state(false);
+	let who = $state<Provider>('gemini');
 
-	function add(r: Row['r'], t: string) {
-		rows = [...rows, { r, t }];
+	let s: LiveSession | null = null;
+	let feed: HTMLDivElement | null = null;
+
+	// transcripts stream in fragments, so a run from the same speaker extends the last row
+	// instead of starting a new one — unless the provider restated the whole turn
+	function said(r: Row['r'], t: string, whole = false) {
+		const last = rows[rows.length - 1];
+		if (last?.r === r) rows = [...rows.slice(0, -1), { r, t: whole ? t : last.t + t }];
+		else rows = [...rows, { r, t }];
+		queueMicrotask(() => feed?.scrollTo({ top: feed.scrollHeight }));
 	}
 
-	async function read_lines(res: Response) {
-		const reader = res.body?.getReader();
-		if (!reader) throw new Error('min down');
-		const dec = new TextDecoder();
-		let buf = '';
-		while (true) {
-			const { done, value } = await reader.read();
-			if (done) break;
-			buf += dec.decode(value, { stream: true });
-			const parts = buf.split('\n');
-			buf = parts.pop() || '';
-			for (const line of parts) {
-				if (!line.trim()) continue;
-				let v: { s?: string; t?: string; x?: string; n?: string; a?: unknown; q?: boolean } = {};
-				try {
-					v = JSON.parse(line) as typeof v;
-				} catch {
-					continue;
-				}
-				if (v.s) sid = v.s;
-				if (v.q) return;
-				if (v.t === 'think' && v.x) add('k', v.x);
-				else if (v.t === 'call') add('c', v.n ? `${v.n} ${JSON.stringify(v.a ?? {})}` : '');
-				else if (v.t === 'out') add('o', v.n ? `${v.n} ${v.x || ''}` : v.x || '');
-				else if (v.t === 'say' && v.x) add('b', v.x);
-				else if (v.t === 'user' && v.x) add('u', v.x);
-				else if (v.t === 'err') err = v.x || 'min bad';
-			}
-		}
-	}
-
-	async function send() {
-		const prompt = q.trim();
-		if (!prompt) return;
-		q = '';
+	async function start() {
 		err = '';
-		if (!sid) sid = crypto.randomUUID();
-		if (!live) add('u', prompt);
-		const follow = live;
-		if (!follow) live = true;
-		try {
-			const res = await fetch('/api/bot', {
-				method: 'POST',
-				headers: { 'content-type': 'application/json' },
-				body: JSON.stringify({ prompt, session: sid })
-			});
-			const ct = res.headers.get('content-type') || '';
-			if (ct.includes('ndjson')) {
-				await read_lines(res);
-			} else {
-				const v = (await res.json().catch(() => ({}))) as {
-					s?: string;
-					q?: boolean;
-					message?: string;
-				};
-				if (!res.ok) {
-					err = v.message || 'min down';
-					return;
-				}
-				if (v.s) sid = v.s;
-			}
-		} catch {
-			err = 'min down';
-		} finally {
-			if (!follow) live = false;
-		}
+		rows = [];
+		s = new LiveSession({
+			onsaid: said,
+			onstate: (v) => (phase = v),
+			onerr: (m) => (err = m),
+			onlevel: (v) => (talking = v)
+		});
+		await s.start(who);
 	}
+
+	function hang() {
+		s?.stop();
+		s = null;
+		muted = false;
+		talking = false;
+	}
+
+	function toggle_mute() {
+		muted = !muted;
+		s?.mute(muted);
+	}
+
+	onDestroy(hang);
+
+	const BTN = 'btn btn-amber px-4 py-2 text-sm';
+	const ICON = 'btn btn-icon';
 </script>
 
 <div class="wrap flex min-h-0 flex-1 flex-col gap-4 py-6">
 	<p class="eyebrow">bot</p>
-	<p class="text-sm text-mute">tell it to do stuff. send again while it works.</p>
-	<div class="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto">
+	<p class="text-sm text-mute">
+		{#if phase === 'live'}
+			talk. it hears you while it speaks — cut in whenever.
+		{:else}
+			a voice that is trying to actually know you. not to agree with you.
+		{/if}
+	</p>
+
+	<div bind:this={feed} class="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto">
 		{#each rows as row, i (i)}
 			<div class="text-sm {row.r === 'u' ? 'text-ink' : 'text-ink-soft'}">
 				<span class="text-[10px] uppercase tracking-[0.2em] text-faint">
-					{#if row.r === 'u'}you{:else if row.r === 'k'}think{:else if row.r === 'c'}call{:else if row.r === 'o'}out{:else}bot{/if}
+					{row.r === 'u' ? 'you' : 'bot'}
 				</span>
 				<p class="mt-1 whitespace-pre-wrap">{row.t}</p>
 			</div>
 		{/each}
+		{#if phase === 'live' && !rows.length}
+			<p class="text-sm text-faint">say something.</p>
+		{/if}
 	</div>
+
 	{#if err}
 		<p class="text-sm text-danger">{err}</p>
 	{/if}
-	<form
-		class="flex gap-2"
-		onsubmit={(e) => {
-			e.preventDefault();
-			send();
-		}}
-	>
-		<input
-			class="min-w-0 flex-1 rounded-sm border border-line bg-panel px-3 py-2 text-sm text-ink"
-			bind:value={q}
-			placeholder="change my username…"
-		/>
-		<button class="btn btn-amber px-3 py-2 text-sm" type="submit">send</button>
-	</form>
+
+	<div class="flex items-center gap-2">
+		{#if phase === 'live'}
+			<button class={ICON} onclick={toggle_mute} aria-label={muted ? 'unmute' : 'mute'}>
+				{#if muted}<MicOff size={16} />{:else}<Mic size={16} />{/if}
+			</button>
+			<button class={BTN} onclick={hang}>
+				<PhoneOff size={16} />
+				end
+			</button>
+			{#if talking}
+				<span class="flex items-center gap-1 text-xs text-faint">
+					<AudioLines size={14} />
+					speaking
+				</span>
+			{/if}
+		{:else if phase === 'connecting'}
+			<button class={BTN} disabled>
+				<LoaderCircle size={16} class="animate-spin" />
+				connecting
+			</button>
+		{:else}
+			<button class={BTN} onclick={start}>
+				<Mic size={16} />
+				{phase === 'ended' ? 'talk again' : 'talk'}
+			</button>
+			{#each [['gemini', 'gemini'], ['grok', 'grok']] as const as [v, label] (v)}
+				<button
+					class="text-xs uppercase tracking-[0.2em] {who === v ? 'text-ink' : 'text-faint'}"
+					aria-pressed={who === v}
+					onclick={() => (who = v)}
+				>
+					{label}
+				</button>
+			{/each}
+		{/if}
+	</div>
 </div>
