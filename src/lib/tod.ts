@@ -158,8 +158,8 @@ export type TodAction = Readonly<
 		j: string; // request id
 		v: number; // expected revision, 0 before the first invitation
 	} & (
-		| { k: 'i'; i: string | null; a: true } // dare them, or a rematch
-		| { k: 'j'; i: string; a: true; c: TodColor } // take the dare, color their first card
+		| { k: 'i'; i: string | null } // dare them, or a rematch
+		| { k: 'j'; i: string; c: TodColor } // take the dare, color their first card
 		| { k: 'd' | 'w' | 'e' | 's'; i: string } // decline, withdraw, end, skip
 		| { k: 'c'; i: string; c: TodColor; x?: string } // color their card, x to write it yourself
 		| { k: 'o'; i: string | null; o: boolean } // take custom cards from this player or not
@@ -261,8 +261,8 @@ export function normalize_tod_answer(text: unknown): string {
 }
 
 const action_keys: Record<string, readonly string[]> = {
-	i: ['a'],
-	j: ['a', 'c'],
+	i: [],
+	j: ['c'],
 	d: [],
 	w: [],
 	e: [],
@@ -286,9 +286,8 @@ export function parse_tod_action(value: unknown): TodAction {
 	require_tod(is_int(value.v), 'input');
 	const base = { j: normalize_tod_id(value.j), v: value.v };
 	if (k === 'i') {
-		require_tod(value.a === true, 'adult');
 		require_tod(value.i !== null || value.v === 0, 'input');
-		return { ...base, k, i: value.i === null ? null : normalize_tod_id(value.i), a: true };
+		return { ...base, k, i: value.i === null ? null : normalize_tod_id(value.i) };
 	}
 	if (k === 'o') {
 		require_tod(typeof value.o === 'boolean', 'input');
@@ -296,9 +295,8 @@ export function parse_tod_action(value: unknown): TodAction {
 	}
 	const i = normalize_tod_id(value.i);
 	if (k === 'j') {
-		require_tod(value.a === true, 'adult');
 		require_tod(is_color(value.c), 'input');
-		return { ...base, k, i, a: true, c: value.c };
+		return { ...base, k, i, c: value.c };
 	}
 	if (k === 'c') {
 		require_tod(is_color(value.c), 'input');

@@ -17,7 +17,7 @@ import { seat_card, seat_cell, seat_deck_version } from '../../src/lib/data/seat
 import { next_deck, read_deck, type TodDeck } from './deck_order';
 
 type SeatStore = Pick<DurableObjectStorage, 'get' | 'put' | 'list'>;
-type Call = Readonly<{ u: string; h: boolean; a: SeatAction | null }>; // viewer, spicy on, action; null on GET
+type Call = Readonly<{ u: string; a: SeatAction | null }>; // viewer and action; null on GET
 type Step = Readonly<{ outcome: SeatOutcome; deck: readonly [string, TodDeck] | null }>;
 
 const seat_key = 'seat';
@@ -35,14 +35,14 @@ function random_below(limit: number): number {
 function read_query(url: URL): Call {
 	const u = url.searchParams.get('u');
 	if (!u) throw new SeatError('input');
-	return { u, h: false, a: null };
+	return { u, a: null };
 }
 
 function read_body(value: unknown): Call {
 	if (!value || typeof value !== 'object') throw new SeatError('input');
 	const row = value as Record<string, unknown>;
-	if (typeof row.u !== 'string' || typeof row.h !== 'boolean') throw new SeatError('input');
-	return { u: row.u, h: row.h, a: parse_seat_action(row.a) };
+	if (typeof row.u !== 'string') throw new SeatError('input');
+	return { u: row.u, a: parse_seat_action(row.a) };
 }
 
 async function read_record(store: SeatStore): Promise<SeatRecord> {
@@ -71,7 +71,6 @@ async function step(
 	}
 	const ctx: SeatContext = {
 		m: [...(await store.list<string>({ prefix: 'm:' })).keys()].map((key) => key.slice(2)),
-		h: call.h,
 		draw: () => {
 			if (!deck) throw new Error('seat_no_deck');
 			const card = seat_card(deck.o[deck.c]);

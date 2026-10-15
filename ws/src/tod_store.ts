@@ -533,14 +533,6 @@ async function eligible_tod(
 	const users = await Promise.all(players.map((uid) => get_user(env, uid, true)));
 	if (!users[players[0] === actor ? 0 : 1]) return { s: 401, e: 'a' };
 	if (!users[players[0] === actor ? 1 : 0]) return { s: 404, e: 'n' };
-	if (
-		users.some(
-			(user) =>
-				user?.ag != null &&
-				(typeof user.ag !== 'number' || !Number.isFinite(user.ag) || user.ag < 18)
-		)
-	)
-		return { s: 400, e: 'e' };
 	return null;
 }
 

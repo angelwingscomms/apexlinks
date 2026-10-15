@@ -29,8 +29,6 @@
 	const slots = Array.from({ length: tod_lives }, (_, k) => k);
 	const segs = Array.from({ length: tod_rounds }, (_, k) => k + 1);
 
-	let adult = $state(false);
-	let consent_game = $state<string | null>(null);
 	let end_open = $state(false);
 	let skip_open = $state(false);
 	let dodge_open = $state(false);
@@ -58,13 +56,6 @@
 				)
 			: []
 	);
-
-	$effect(() => {
-		if (consent_game !== (c.game?.i ?? null)) {
-			adult = false;
-			consent_game = c.game?.i ?? null;
-		}
-	});
 </script>
 
 {#snippet link_block()}
@@ -125,12 +116,7 @@
 			{#if c.game?.s === 'f'}
 				<p class="text-sm text-mute">game ended · no winner</p>
 			{/if}
-			<label class="flex items-start gap-2 text-left text-sm"
-				><input class="!w-auto shrink-0" type="checkbox" bind:checked={adult} />i’m 18 or older.</label
-			>
-			<button class="btn btn-amber mx-auto" disabled={!adult || disabled} onclick={() => c.invite()}
-				>dare {n}</button
-			>
+			<button class="btn btn-amber mx-auto" {disabled} onclick={() => c.invite()}>dare {n}</button>
 			{@render link_block()}
 			{@render custom_toggle()}
 		</div>
@@ -144,20 +130,13 @@
 				<div class="space-y-1 text-sm text-ink-soft">
 					{#each tod_rules as rule}<p>{rule}</p>{/each}
 				</div>
-				<label class="flex items-start gap-2 text-left text-sm"
-					><input class="!w-auto shrink-0" type="checkbox" bind:checked={adult} />i’m 18 or older.</label
-				>
 				<p class="text-sm text-ink-soft">you pick their first card:</p>
 				<div class="grid grid-cols-2 gap-3">
-					<button
-						class="btn btn-amber min-h-16 text-lg"
-						disabled={!adult || disabled}
-						onclick={() => c.accept('b')}>{color_dot.b} {color_label.b}</button
+					<button class="btn btn-amber min-h-16 text-lg" {disabled} onclick={() => c.accept('b')}
+						>{color_dot.b} {color_label.b}</button
 					>
-					<button
-						class="btn btn-amber min-h-16 text-lg"
-						disabled={!adult || disabled}
-						onclick={() => c.accept('r')}>{color_dot.r} {color_label.r}</button
+					<button class="btn btn-amber min-h-16 text-lg" {disabled} onclick={() => c.accept('r')}
+						>{color_dot.r} {color_label.r}</button
 					>
 				</div>
 				<button class="btn btn-ghost mx-auto" {disabled} onclick={() => c.decline()}>decline</button
@@ -192,14 +171,7 @@
 				{/if}
 				{@render book_line()}
 				{@render custom_toggle()}
-				<label class="mx-auto flex items-start gap-2 text-left text-sm"
-					><input class="!w-auto shrink-0" type="checkbox" bind:checked={adult} />i’m 18 or older.</label
-				>
-				<button
-					class="btn btn-amber mx-auto"
-					disabled={!adult || disabled}
-					onclick={() => c.invite()}>rematch</button
-				>
+				<button class="btn btn-amber mx-auto" {disabled} onclick={() => c.invite()}>rematch</button>
 				{@render link_block()}
 			</div>
 		{:else}

@@ -8,7 +8,6 @@ import { assert_session_current, seat_call } from './hub_client';
 import type { QEnv } from './qdrant';
 import { relay_to } from './msg_relay';
 import { guard } from './rl';
-import { get_user } from './user';
 
 function seat_http(status: number, e: string): Response {
 	return Response.json({ e }, { status, headers: tod_headers });
@@ -173,14 +172,10 @@ export async function post_seat(
 		await guard(platform, 'RL_SEND', actor);
 		const action = parse_seat_action(await request.json().catch(() => null));
 		await assert_session_current(env, ws, { id: actor }, session_v, true);
-		if (action.k === 'j' && action.a) {
-			const user = await get_user(env, actor, true);
-			if (user?.ag != null && user.ag < 18) throw new SeatError('adult');
-		}
 		return await run_seat(env, ws, g, {
 			u: actor,
 			method: 'POST',
-			body: JSON.stringify({ u: actor, h: g.spicy === true, a: action })
+			body: JSON.stringify({ u: actor, a: action })
 		});
 	} catch (cause) {
 		return failed_seat(cause);

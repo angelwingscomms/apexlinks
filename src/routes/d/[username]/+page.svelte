@@ -5,7 +5,6 @@
 
 	let { data } = $props();
 
-	let adult = $state(false);
 	let busy = $state(false);
 	let err = $state('');
 	let note = $state('');
@@ -51,8 +50,7 @@
 					k: 'i',
 					j: crypto.randomUUID(),
 					v: reply.g?.v ?? 0,
-					i: reply.g?.i ?? null,
-					a: true
+					i: reply.g?.i ?? null
 				})
 			});
 			if (res.ok) {
@@ -97,11 +95,7 @@
 		</div>
 		{#if note}<p class="mt-2 text-[13px] text-mute">{note}</p>{/if}
 	{:else if data.me}
-		<label class="mt-8 flex items-center gap-2.5 text-[13.5px] text-ink-soft">
-			<input type="checkbox" bind:checked={adult} />
-			i’m 18 or older.
-		</label>
-		<button class="btn btn-amber mt-4 w-full" disabled={!adult || busy} onclick={join}>
+		<button class="btn btn-amber mt-4 w-full" disabled={busy} onclick={join}>
 			i’m in. no lies.
 		</button>
 		{#if err}<p class="mt-2 text-[13px] text-[#e2674c]">{err}</p>{/if}

@@ -284,10 +284,10 @@ export class TodClient {
 		else await this.refresh();
 	}
 	async invite(): Promise<void> {
-		await this.mutate('i', { a: true });
+		await this.mutate('i');
 	}
 	async accept(c: TodColor): Promise<void> {
-		await this.mutate('j', { a: true, c });
+		await this.mutate('j', { c });
 	}
 	async decline(): Promise<void> {
 		await this.mutate('d');

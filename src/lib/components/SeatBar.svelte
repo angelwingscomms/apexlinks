@@ -6,7 +6,6 @@
 	let { s, names, spicy }: { s: SeatClient; names: Record<string, string>; spicy: boolean } =
 		$props();
 
-	let ticked = $state(false);
 	const seat = $derived(s.view?.s ?? null);
 	const count = $derived(s.view?.c.length ?? 0);
 	const others = $derived((s.view?.c ?? []).map(([uid]) => uid).filter((uid) => uid !== s.me));
@@ -24,22 +23,12 @@
 	{:else if !s.in_circle}
 		<div class="flex flex-wrap items-center gap-x-3 gap-y-2">
 			<span class="font-display text-[15px] text-ink">truth or dare · {count} in</span>
-			{#if spicy}
-				<label class="flex items-center gap-1.5"
-					><input class="!w-auto shrink-0" type="checkbox" bind:checked={ticked} />i’m 18 or older</label
-				>
-			{/if}
-			<button class="btn btn-amber" {disabled} onclick={() => s.join(ticked)}>i’m in</button>
+			<button class="btn btn-amber" {disabled} onclick={() => s.join()}>i’m in</button>
 		</div>
 	{:else if !seat}
 		<div class="flex flex-wrap items-center gap-x-3 gap-y-2">
 			{#if count < seat_min}
 				<span>need {seat_min} in the circle</span>
-			{:else if spicy}
-				<button class="btn" {disabled} onclick={() => s.deal('b')}>{color_dot.b} deal</button>
-				<button class="btn" disabled={disabled || !s.adult} onclick={() => s.deal('r')}
-					>{color_dot.r} deal</button
-				>
 			{:else}
 				<button class="btn btn-amber" {disabled} onclick={() => s.deal('b')}>deal</button>
 			{/if}

@@ -30,7 +30,7 @@ export type SeatTurn = Readonly<{
 export type SeatRecord = Readonly<{
 	z: 1; // schema version
 	v: number; // revision
-	c: Readonly<Record<string, readonly [number, 0 | 1]>>; // circle: joined at, 1 when 18+
+	c: Readonly<Record<string, readonly [number, 0 | 1]>>; // circle: joined at
 	u: number; // last activity
 	n: number; // seats taken this session
 	s: SeatTurn | null; // current seat
@@ -41,7 +41,7 @@ export type SeatAction = Readonly<
 	{
 		v: number; // expected revision
 	} & (
-		| { k: 'j'; a: boolean } // join the circle; a: 18+ ticked
+		| { k: 'j' } // join the circle
 		| { k: 'l' } // leave the circle
 		| { k: 'd'; c: TodColor } // deal a card of this color
 		| { k: 'k'; o: SeatKind } // take truth, dare or paranoia
@@ -60,7 +60,7 @@ export type SeatEffect = Readonly<
 
 export type SeatView = Readonly<{
 	v: number; // revision
-	c: readonly (readonly [string, 0 | 1])[]; // circle, oldest first: uid, 1 when 18+
+	c: readonly (readonly [string, 0 | 1])[]; // circle, oldest first: uid, reserved
 	n: number; // seats taken this session
 	s: SeatTurn | null; // current seat, q hidden from everyone but the holder while paranoia is open
 	e: number; // server time
@@ -68,7 +68,6 @@ export type SeatView = Readonly<{
 
 export type SeatContext = Readonly<{
 	m: readonly string[]; // room member uids
-	h: boolean; // the room owner switched spicy on
 	draw: (l: number, c: TodColor, k: SeatKind) => SeatCard; // card for a level, color and kind
 	pick: (uids: readonly string[]) => string; // one of them
 	flip: () => 'h' | 't'; // coin flip
@@ -93,7 +92,7 @@ export class SeatError extends Error {
 }
 
 const action_keys: Record<SeatAction['k'], readonly string[]> = {
-	j: ['a'],
+	j: [],
 	l: [],
 	d: ['c'],
 	k: ['o'],
@@ -164,10 +163,7 @@ export function parse_seat_action(value: unknown): SeatAction {
 	);
 	require_seat(is_int(value.v), 'input');
 	const v = value.v;
-	if (k === 'j') {
-		require_seat(typeof value.a === 'boolean', 'input');
-		return { v, k, a: value.a };
-	}
+	if (k === 'j') return { v, k };
 	if (k === 'l' || k === 's') return { v, k };
 	if (k === 'd') {
 		require_seat(is_color(value.c), 'input');
@@ -290,10 +286,9 @@ export function apply_seat(
 ): SeatOutcome {
 	require_seat(ctx.m.includes(actor), 'member');
 	if (action.k === 'j') {
-		const adult = action.a && ctx.h ? 1 : 0;
 		const joined = record.c[actor]?.[0] ?? now;
 		return {
-			r: bump(record, { c: { ...record.c, [actor]: [joined, adult] } }, now),
+			r: bump(record, { c: { ...record.c, [actor]: [joined, 0] } }, now),
 			x: [{ k: 'c' }]
 		};
 	}
@@ -308,10 +303,7 @@ export function apply_seat(
 		require_seat(record.s === null, 'phase');
 		const dealer = record.c[actor];
 		require_seat(dealer !== undefined, 'denied');
-		require_seat(action.c === 'b' || (ctx.h && dealer[1] === 1), 'denied');
-		const pool = Object.keys(record.c).filter(
-			(uid) => ctx.m.includes(uid) && (action.c === 'b' || record.c[uid][1] === 1)
-		);
+		const pool = Object.keys(record.c).filter((uid) => ctx.m.includes(uid));
 		require_seat(pool.length >= seat_min, 'few');
 		const others = pool.filter((uid) => uid !== actor);
 		const fresh = others.filter((uid) => uid !== record.l);

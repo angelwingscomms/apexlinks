@@ -33,9 +33,6 @@ export class SeatClient {
 	get in_circle(): boolean {
 		return this.view?.c.some(([uid]) => uid === this.me) ?? false;
 	}
-	get adult(): boolean {
-		return this.view?.c.some(([uid, adult]) => uid === this.me && adult === 1) ?? false;
-	}
 	get holder(): boolean {
 		return this.view?.s?.t === this.me;
 	}
@@ -152,8 +149,8 @@ export class SeatClient {
 		}
 	}
 
-	async join(adult: boolean): Promise<void> {
-		await this.send({ k: 'j', a: adult });
+	async join(): Promise<void> {
+		await this.send({ k: 'j' });
 	}
 	async leave(): Promise<void> {
 		await this.send({ k: 'l' });
