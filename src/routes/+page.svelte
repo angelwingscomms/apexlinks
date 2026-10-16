@@ -1,16 +1,12 @@
 <script lang="ts">
-	import {
-		Mic,
-		Radio,
-		DoorOpen,
-		Search,
-		MessagesSquare,
-		Bot,
-		UserRound,
-		ArrowRight
-	} from '@lucide/svelte';
+	import { Mic, ArrowRight } from '@lucide/svelte';
+	import { NAV } from '$lib/nav';
 
 	let { data }: { data: { o: string; g: boolean } } = $props();
+
+	// every door on the site, straight from the one list the sidebar and the bars read;
+	// home itself is not a door out of home
+	const doors = NAV.filter((i) => i.href !== '/' && i.href !== '/blog');
 
 	const ld = $derived(
 		JSON.stringify([
@@ -33,59 +29,6 @@
 			}
 		])
 	);
-
-	// every door on the site, in the order someone new needs them; a: needs an account
-	const parts = [
-		{
-			href: '/talk',
-			icon: Radio,
-			name: 'talk',
-			line: 'one tap, voice only. we pair you with whoever is waiting whose card sits closest to yours, and put the same question on both screens so nobody has to break the ice.',
-			a: false
-		},
-		{
-			href: '/rooms',
-			icon: DoorOpen,
-			name: 'rooms',
-			line: 'conversations built around one thing. read any of them without an account, or start your own.',
-			a: false
-		},
-		{
-			href: '/find',
-			icon: Search,
-			name: 'find',
-			line: 'search people by what they are into — interests, age, place — not by who is nearest.',
-			a: false
-		},
-		{
-			href: '/board',
-			icon: MessagesSquare,
-			name: 'the board',
-			line: 'say it to everyone, your name on it. replies nest as deep as the talk goes.',
-			a: false
-		},
-		{
-			href: '/chats',
-			icon: MessagesSquare,
-			name: 'chats',
-			line: 'keep it going after a talk — threads with photos, stickers, view-once media and calls.',
-			a: true
-		},
-		{
-			href: '/me',
-			icon: UserRound,
-			name: 'your card',
-			line: 'what you are into and a few lines about you. the more it says, the better your matches.',
-			a: true
-		},
-		{
-			href: '/chatbot',
-			icon: Bot,
-			name: 'bot',
-			line: 'tell it what to change on your account, in plain words.',
-			a: true
-		}
-	];
 
 	const steps = [
 		['fill your card', 'add a few interests. that is what we match on.'],
@@ -150,17 +93,17 @@
 	<section class="reveal [--i:2]">
 		<div class="eyebrow mb-4">what is here</div>
 		<div class="grid gap-2 sm:grid-cols-2">
-			{#each parts as p (p.href)}
-				<a class="card group flex flex-col gap-2" href={p.href}>
+			{#each doors as d (d.href)}
+				<a class="card group flex flex-col gap-2" href={d.href}>
 					<span
 						class="flex items-center gap-2 font-display text-[18px] transition-colors duration-300 group-hover:text-accent"
 					>
-						<p.icon size={16} class="text-accent" />
-						{p.name}
-						{#if p.a}<span class="ml-auto font-ui text-[10.5px] text-mute">needs an account</span
+						<d.icon size={16} class="text-accent" />
+						{d.label}
+						{#if d.auth}<span class="ml-auto font-ui text-[10.5px] text-mute">needs an account</span
 							>{/if}
 					</span>
-					<p class="text-[13px] leading-[1.55] text-ink-soft">{p.line}</p>
+					<p class="text-[13px] leading-[1.55] text-ink-soft">{d.line}</p>
 				</a>
 			{/each}
 		</div>

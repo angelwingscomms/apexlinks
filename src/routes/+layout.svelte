@@ -9,10 +9,13 @@
 	import { sync_badge } from '$lib/badge';
 	import { sync_subscription } from '$lib/push-client';
 	import { arm_lock } from '$lib/pin-client';
-	import { Search, MessagesSquare, DoorOpen, UserRound, LogOut, Radio, Bot } from '@lucide/svelte';
+	import NavSidebar from '$lib/components/NavSidebar.svelte';
+	import { bar_items, is_active } from '$lib/nav';
+	import { LogOut, Menu } from '@lucide/svelte';
 
 	let { children, data } = $props();
 	let vapid_key = $state('');
+	let menu = $state(false);
 
 	onMount(() => {
 		if (data.pin_on) return arm_lock();
@@ -41,21 +44,12 @@
 		});
 	});
 
-	const nav = [
-		{ href: '/board', label: 'board', icon: MessagesSquare },
-		{ href: '/talk', label: 'talk', icon: Radio },
-		{ href: '/rooms', label: 'rooms', icon: DoorOpen },
-		{ href: '/chats', label: 'chats', icon: MessagesSquare },
-		{ href: '/find', label: 'find', icon: Search },
-		{ href: '/chatbot', label: 'bot', icon: Bot },
-		{ href: '/me', label: 'me', icon: UserRound }
-	];
+	// the bar shows a few doors; the sidebar shows every one of them, searchable
+	const nav = bar_items();
 	let here = $derived($page.url.pathname);
 
 	// the lock screen must reveal nothing about the account behind it
 	let bare = $derived(here === '/login' || (!data.user && !!data.pin_on));
-	const exact = ['/', '/find'];
-	const active = (href: string) => (exact.includes(href) ? here === href : here.startsWith(href));
 
 	// pages that own the whole viewport and scroll inside themselves — they must never
 	// hand the shell a page-level scrollbar
@@ -71,25 +65,37 @@
 	{#if !bare}
 		<header class="shrink-0 border-b border-line bg-base/80 backdrop-blur-md">
 			<nav class="wrap flex items-center justify-between gap-4 py-2.5">
-				<a href="/" class="shrink-0" aria-label="red home">
-					<img src="/logo.svg" alt="red" class="h-5 w-5" />
-				</a>
+				<div class="flex shrink-0 items-center gap-2.5">
+					<button
+						class="flex h-7 w-7 items-center justify-center rounded-full text-mute transition-colors duration-300 hover:bg-panel hover:text-ink"
+						onclick={() => (menu = true)}
+						aria-label="all pages"
+						aria-haspopup="dialog"
+					>
+						<Menu size={17} />
+					</button>
+					<a href="/" aria-label="red home">
+						<img src="/logo.svg" alt="red" class="h-5 w-5" />
+					</a>
+				</div>
 				<!-- links live in the bottom bar on phones; only the sign-out stays up here -->
 				<div class="flex items-center justify-end gap-5">
 					<div class="hidden items-center gap-5 sm:flex">
 						{#each nav as item (item.href)}
 							<a
 								href={item.href}
-								class="group relative pb-0.5 text-[10px] uppercase tracking-[0.2em] transition-colors duration-300 {active(
-									item.href
+								class="group relative pb-0.5 text-[10px] uppercase tracking-[0.2em] transition-colors duration-300 {is_active(
+									item,
+									here
 								)
 									? 'text-ink'
 									: 'text-mute hover:text-ink'}"
 							>
-								{item.label}
+								{item.short ?? item.label}
 								<span
-									class="absolute -bottom-px left-0 h-px w-full origin-left scale-x-0 bg-accent transition-transform duration-300 ease-studio group-hover:scale-x-100 {active(
-										item.href
+									class="absolute -bottom-px left-0 h-px w-full origin-left scale-x-0 bg-accent transition-transform duration-300 ease-studio group-hover:scale-x-100 {is_active(
+										item,
+										here
 									)
 										? 'scale-x-100'
 										: ''}"
@@ -134,17 +140,21 @@
 			{#each nav as item (item.href)}
 				<a
 					href={item.href}
-					class="flex flex-col items-center gap-1 py-1.5 text-center text-[9px] uppercase tracking-[0.14em] transition-colors duration-300 {active(
-						item.href
+					class="flex flex-col items-center gap-1 py-1.5 text-center text-[9px] uppercase tracking-[0.14em] transition-colors duration-300 {is_active(
+						item,
+						here
 					)
 						? 'text-accent'
 						: 'text-mute'}"
 				>
 					<item.icon size={17} />
-					{item.label}
+					{item.short ?? item.label}
 				</a>
 			{/each}
 		</nav>
+	{/if}
+	{#if !bare}
+		<NavSidebar bind:open={menu} signed_in={!!data.user} />
 	{/if}
 	{#if data.user}
 		<InstallBanner />
