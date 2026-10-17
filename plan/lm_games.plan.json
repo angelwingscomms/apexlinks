@@ -7,13 +7,13 @@
 	},
 	"message_field": {
 		"s": "A DM message can carry a game card end to end.\n1. src/lib/types.ts Message gains `gc?: { g: import('./games').GameId; n: number }` with a one-line comment (game card: game id and card number).\n2. src/lib/server/chat.ts Draft gains `gc?: Message['gc']` and `id?: string`; store() uses `d.id ?? new_id()` and copies gc onto the message like sg.\n3. ws/src/hub.ts build_relay_payload's msg branch passes `gc: body.gc`.\n4. ChatThread.svelte's incoming `m.type === 'msg'` mapping (the add_msg block near the 'signal' branch) copies `gc: m.gc`.\n5. Tests: extend src/lib/server/__tests__/chat.test.ts (gc and a given id are stored) and the hub relay test in ws/src/__tests__/ (gc survives build_relay_payload).",
-		"d": 0,
+		"d": 1,
 		"v": "test -f src/lib/games.ts",
 		"t": "grep -q 'gc?:' src/lib/types.ts && grep -q 'gc: body.gc' ws/src/hub.ts && pnpm test && pnpm build"
 	},
 	"games_api": {
 		"s": "POST /api/games/[peer] deals a card into a DM.\n1. Move the 1:1 delivery tail of src/routes/api/send/+server.ts (the relay payload + hub_conv for `to`) into `deliver_dm()` exported from src/lib/server/msg_relay.ts, and make /api/send call it. Its tests must still pass unchanged.\n2. New src/routes/api/games/[peer]/+server.ts, POST body {g, n}: identity exactly like /api/send (locals.user, else ensure_device_session), guard(platform, 'RL_SEND', me.id); 400 unless is_game(g) and n is a safe integer 0-9999; 400 when peer is me; 404 when get_user(env, peer) is null.\n3. conv = conv_id(me.id, peer); id = uuid_from(`gc:${conv}:${g}:${n}`). If retrieve_one(env, id) finds it, return {ok: true, m: {id, dup: true}} with no relay. Else send_msg with {text: card_at(g, conv, n).x, gc: {g, n}, id}, deliver_dm with the card text as preview, return {ok: true, m: {id, from, to, ts, gc, x}}.\n4. Tests in src/routes/api/games/__tests__/server.test.ts: 401, bad g, self, success relays once, duplicate n does not relay.",
-		"d": 0,
+		"d": 1,
 		"v": "grep -q 'gc?:' src/lib/types.ts",
 		"t": "test -f src/routes/api/games/[peer]/+server.ts && grep -q 'export async function deliver_dm' src/lib/server/msg_relay.ts && pnpm test && pnpm build"
 	},

@@ -1,14 +1,7 @@
 import { json, error } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { env } from '$env/dynamic/private';
-import {
-	send_msg,
-	send_group_msg,
-	conv_id,
-	group_conv_id,
-	preview_of,
-	type Draft
-} from '$lib/server/chat';
+import { send_msg, send_group_msg, group_conv_id, preview_of, type Draft } from '$lib/server/chat';
 import { get_group, is_member } from '$lib/server/group';
 import { save_scheduled, MIN_LEAD_MS } from '$lib/server/scheduled';
 import { guard } from '$lib/server/rl';
@@ -17,6 +10,7 @@ import { ensure_device_session } from '$lib/server/device';
 import { remote_ok } from '$lib/stickers';
 import { assert_session_current } from '$lib/server/hub_client';
 import { ws_headers } from '$lib/server/ws_auth';
+import { deliver_dm } from '$lib/server/msg_relay';
 
 // Best-effort: the message is already durably stored by the time this runs. The recipient's
 // own ChatHub Durable Object decides delivery, unread count and push from here — see
@@ -140,34 +134,21 @@ export const POST: RequestHandler = async ({
 	});
 
 	locals.bg(
-		Promise.all([
-			relay(
-				{
-					id: m.id,
-					to,
-					from: me.id,
-					from_name: me.username,
-					...(view_once
-						? { vo: 1, vk: m.vk }
-						: { text, image, file, sticker, ...(image ? { image: `/media/${image}` } : {}) }),
-					fw: forwarded || undefined,
-					ts: m.d,
-					conv: conv_id(me.id, to),
-					mute_key: me.id,
-					title: me.username,
-					preview,
-					push_body: preview,
-					url: `/chat/${me.id}`,
-					kind: 'u',
-					reply_to: me.id,
-					reply_msg: reply_to
-				},
-				locals.x2_ws
-			),
-			hub_conv(env, locals.x2_ws, me.id, conv_id(me.id, to), { peer: to }, m.d, preview).catch(
-				(e) => console.error('[HUB-CONV] sender self-index failed', e)
-			)
-		])
+		deliver_dm(
+			env,
+			locals.x2_ws,
+			me,
+			to,
+			m,
+			{
+				...(view_once
+					? { vo: 1, vk: m.vk }
+					: { text, image, file, sticker, ...(image ? { image: `/media/${image}` } : {}) }),
+				fw: forwarded || undefined,
+				reply_msg: reply_to
+			},
+			preview
+		)
 	);
 
 	return json({
