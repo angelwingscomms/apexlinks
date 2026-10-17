@@ -127,7 +127,13 @@ export class MatchLobby implements DurableObject {
 		// wake() already skips anyone with an open socket, so being here is enough.
 		const name = await get_user_name(this.env, uid);
 		await this.try_match(uid, name, []);
-		return new Response(null, { status: 101, webSocket: client });
+		// a browser that offered a subprotocol drops the socket unless it is echoed back, which
+		// is exactly "the matching service dropped" on the talk screen
+		return new Response(null, {
+			status: 101,
+			webSocket: client,
+			...(proto ? { headers: { 'sec-websocket-protocol': proto } } : {})
+		});
 	}
 
 	async webSocketMessage(ws: WebSocket, raw: string | ArrayBuffer): Promise<void> {
