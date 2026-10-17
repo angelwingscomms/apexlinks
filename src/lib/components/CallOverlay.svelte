@@ -37,7 +37,9 @@
 		ontogglemic,
 		ontogglevideo,
 		onnext,
-		onreport
+		onreport,
+		veil = false,
+		onunveil
 	}: {
 		phase: 'calling' | 'ringing' | 'connected';
 		title: string;
@@ -59,6 +61,9 @@
 		ontogglemic?: () => void;
 		ontogglevideo?: () => void;
 		onnext?: () => void;
+		/** a stranger's picture starts blurred until you choose to see it */
+		veil?: boolean;
+		onunveil?: () => void;
 	} = $props();
 
 	let small = $state(false);
@@ -221,6 +226,8 @@
 					stream={p.stream}
 					name={p.name}
 					showName={peers.length > 1}
+					{veil}
+					{onunveil}
 					class="h-full w-full rounded-[14px]"
 				/>
 			{/each}

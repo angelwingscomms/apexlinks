@@ -45,7 +45,7 @@
 		"c": {
 			"talk_component_video": {
 				"s": "Move the whole talk screen from src/routes/talk/+page.svelte into src/lib/components/Talk.svelte (props: data, as the page has now); the page just renders it. Then:\n1. Camera toggle before start, remembered in localStorage 'talk-cam' (default on). open_call uses mesh.open(cam); if the camera fails, continue with audio and show VIDEO_FALLBACK.\n2. Pass canVideo, videoOn and ontogglevideo (mesh.setVideo) to CallOverlay, like ChatThread.\n3. Veil: CallOverlay gets a `veil` prop; while true, remote video tiles render blurred with 'tap to see' and a tap clears it for this call only. Talk passes veil for every new match.\n4. next(), stop() and report() hang up with hangup(false) so the other side hears bye at once; report() also sends report: 1 on the 'again' message.\n5. If no remote stream arrives within 15 s of open_call, call next().\n6. Copy: drop every 'voice only' line.\n7. Move and extend the talk tests: camera preference, veil cleared by a tap, 15 s timeout calls again.",
-				"d": 0,
+				"d": 1,
 				"v": "test -f src/routes/talk/+page.svelte",
 				"t": "test -f src/lib/components/Talk.svelte && grep -q 'veil' src/lib/components/CallOverlay.svelte && grep -q 'talk-cam' src/lib/components/Talk.svelte && pnpm test && pnpm build"
 			},
