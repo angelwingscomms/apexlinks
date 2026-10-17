@@ -19,7 +19,9 @@ describe('live_token', () => {
 		});
 		await expect(live_token(env)).resolves.toEqual({ token: 'tok', model: LIVE_MODEL });
 		const b = JSON.parse(seen[0]);
-		expect(b.liveConnectConstraints.config.systemInstruction.parts[0].text).toBe(COMPANION_PROMPT);
+		expect(b.liveConnectConstraints.config.systemInstruction.parts[0].text).toContain(
+			COMPANION_PROMPT
+		);
 		expect(b.liveConnectConstraints.config.generationConfig.responseModalities).toEqual(['AUDIO']);
 		expect(b.uses).toBe(1);
 	});
@@ -60,7 +62,8 @@ describe('grok_token', () => {
 			provider: 'grok',
 			token: 'ek_1',
 			model: GROK_MODEL,
-			prompt: COMPANION_PROMPT
+			prompt: expect.stringContaining(COMPANION_PROMPT),
+			tools: expect.any(Array)
 		});
 		expect(seen[0].url).toBe('https://api.x.ai/v1/realtime/client_secrets');
 		expect(seen[0].headers.authorization).toBe('Bearer xk');
@@ -85,5 +88,32 @@ describe('grok_token', () => {
 		vi.stubGlobal('fetch', f);
 		await expect(grok_token({} as never)).rejects.toThrow('no key');
 		expect(f).not.toHaveBeenCalled();
+	});
+});
+
+describe('the learn tool and the person', () => {
+	it('gemini locks the tool and the description into the token', async () => {
+		const seen: string[] = [];
+		vi.stubGlobal('fetch', (_u: string, o: { body: string }) => {
+			seen.push(o.body);
+			return Promise.resolve(Response.json({ name: 'tok' }));
+		});
+		await live_token(env, 'i like boats');
+		const c = JSON.parse(seen[0]).liveConnectConstraints.config;
+		expect(c.tools[0].functionDeclarations[0]).toMatchObject({
+			name: 'learn',
+			parameters: { type: 'OBJECT', required: ['fact'] }
+		});
+		expect(c.systemInstruction.parts[0].text).toContain(
+			'their description right now: i like boats'
+		);
+		expect(c.systemInstruction.parts[0].text).toContain('go deeper');
+	});
+
+	it('grok gets the tool and the description to send on session.update', async () => {
+		vi.stubGlobal('fetch', () => Promise.resolve(Response.json({ value: 's' })));
+		const g = await grok_token(xenv, '');
+		expect(g.tools).toEqual([expect.objectContaining({ type: 'function', name: 'learn' })]);
+		expect(g.prompt).toContain('their description right now: nothing yet');
 	});
 });

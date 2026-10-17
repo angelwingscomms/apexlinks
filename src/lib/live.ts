@@ -14,7 +14,13 @@ const OUT_RATE = 24000;
 
 export type Provider = 'gemini' | 'grok';
 
-type Grant = { provider: Provider; token: string; model: string; prompt?: string };
+type Grant = {
+	provider: Provider;
+	token: string;
+	model: string;
+	prompt?: string;
+	tools?: unknown[];
+};
 
 export type LiveHooks = {
 	// whole: the text replaces what that speaker said this turn instead of extending it
@@ -242,6 +248,7 @@ function grok_setup(g: Grant) {
 		type: 'session.update',
 		session: {
 			instructions: g.prompt ?? '',
+			tools: g.tools ?? [],
 			turn_detection: { type: 'server_vad' },
 			audio: {
 				input: {

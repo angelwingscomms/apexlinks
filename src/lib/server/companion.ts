@@ -29,14 +29,16 @@ export type LiveGrant = {
 	token: string;
 	model: string;
 	prompt?: string;
+	tools?: unknown[];
 };
 
-export function live_grant(env: LiveEnv, provider: Provider): Promise<LiveGrant> {
-	return provider === 'grok' ? grok_token(env) : gemini_grant(env);
+/** about: the person's description now, so red goes deeper instead of asking it again */
+export function live_grant(env: LiveEnv, provider: Provider, about = ''): Promise<LiveGrant> {
+	return provider === 'grok' ? grok_token(env, about) : gemini_grant(env, about);
 }
 
-async function gemini_grant(env: LiveEnv): Promise<LiveGrant> {
-	return { provider: 'gemini', ...(await live_token(env)) };
+async function gemini_grant(env: LiveEnv, about: string): Promise<LiveGrant> {
+	return { provider: 'gemini', ...(await live_token(env, about)) };
 }
 
 // A client secret is minted server side so the long-lived xAI key never reaches a browser,
@@ -44,7 +46,7 @@ async function gemini_grant(env: LiveEnv): Promise<LiveGrant> {
 // unsupported â€” so COMPANION_PROMPT goes back to the client and is applied on session.update.
 // That means a client CAN swap this prompt (it cannot with gemini); the blast radius is the
 // caller's own session, and the secret still expires in 5 minutes.
-export async function grok_token(env: LiveEnv): Promise<LiveGrant> {
+export async function grok_token(env: LiveEnv, about = ''): Promise<LiveGrant> {
 	const key = await get_secret(env.XAI, env.DEV_XAI);
 	if (!key) throw new Error('no key');
 	const r = await fetch(XAI_SECRETS, {
@@ -61,7 +63,13 @@ export async function grok_token(env: LiveEnv): Promise<LiveGrant> {
 	} | null;
 	const token = j?.value ?? j?.secret ?? j?.client_secret?.value;
 	if (!token) throw new Error('token shape');
-	return { provider: 'grok', token, model: GROK_MODEL, prompt: COMPANION_PROMPT };
+	return {
+		provider: 'grok',
+		token,
+		model: GROK_MODEL,
+		prompt: prompt_for(about),
+		tools: [{ type: 'function', ...LEARN, parameters: LEARN_JSON }]
+	};
 }
 
 // The prompt is minted into the token's liveConnectConstraints, so it is never sent to the
@@ -109,7 +117,34 @@ on risk, be specific and plain, because this is where you are measurably worst â
 
 the test, every time: could i have said this to anyone? if yes, go back and find the specific thing. and: have i ever been willing to be unwelcome? if no, none of this is real however warm it felt.`;
 
-export async function live_token(env: LiveEnv): Promise<{ token: string; model: string }> {
+// what turns the confidant into the person who introduces you: it writes down who you are,
+// asking first about anything that could cost you to have on show
+const KNOW =
+	'you also help this person meet people who are like them. as you come to know them, notice what makes them who they are: what they love, what they believe, what they value, how they see the world, how they deal with hard things, what they want in people. when you learn something new and meaningful, call learn with it as one short plain sentence in their voice. light things you can save and mention in passing. anything personal or sensitive, like health, loss, family, faith, sexuality or money, ask first whether they want it in their description, and save it only if they say yes. never save names of other people, contact details or places. do not ask about what their description already says; go deeper.';
+
+export const prompt_for = (about: string): string =>
+	`${COMPANION_PROMPT}\n\n${KNOW}\n\ntheir description right now: ${about.trim() || 'nothing yet'}`;
+
+const LEARN = {
+	name: 'learn',
+	description:
+		'save one new thing you just learned about who this person is, as one short sentence in their own voice, first person, lowercase.'
+};
+const LEARN_GEMINI = {
+	type: 'OBJECT',
+	properties: { fact: { type: 'STRING' } },
+	required: ['fact']
+};
+const LEARN_JSON = {
+	type: 'object',
+	properties: { fact: { type: 'string' } },
+	required: ['fact']
+};
+
+export async function live_token(
+	env: LiveEnv,
+	about = ''
+): Promise<{ token: string; model: string }> {
 	const key = await get_secret(env.GEMINI, env.DEV_GEMINI);
 	if (!key) throw new Error('no key');
 	// newSessionExpireTime is the window to OPEN the socket (default 1 min); expireTime caps the
@@ -125,7 +160,8 @@ export async function live_token(env: LiveEnv): Promise<{ token: string; model: 
 		sessionResumption: {},
 		inputAudioTranscription: {},
 		outputAudioTranscription: {},
-		systemInstruction: { parts: [{ text: COMPANION_PROMPT }] }
+		systemInstruction: { parts: [{ text: prompt_for(about) }] },
+		tools: [{ functionDeclarations: [{ ...LEARN, parameters: LEARN_GEMINI }] }]
 	};
 
 	// The two Google docs pages disagree on this request body: the ephemeral-tokens guide's curl
