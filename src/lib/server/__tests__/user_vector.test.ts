@@ -15,18 +15,19 @@ vi.mock('../qdrant', async () => {
 		ensure: ensureMock,
 		upsert: upsertMock,
 		retrieve_one: retrieveOneMock,
-		scroll: scrollMock
+		scroll: scrollMock,
+		overwrite_payload: vi.fn()
 	};
 });
 vi.mock('../or', () => ({ embed: embedMock }));
 
 import { save_user, create_pw_user, patch_user } from '../user';
 import { save_profile } from '../profile';
-import { V, ZV } from '../qdrant';
+import { V } from '../qdrant';
 
 const ENV = { QDRANT_URL: 'u', QDRANT_KEY: 'k' };
 const BASE_USER = { s: 'u' as const, g: 'sub', u: 'ada', d: 1000, o: 'google' as const };
-const REAL_VEC = new Array(4096).fill(0.25);
+const REAL_VEC = new Array(2048).fill(0.25);
 
 const written = () => upsertMock.mock.calls.at(-1)![1][0] as { vector: Record<string, number[]> };
 
@@ -79,39 +80,14 @@ describe('a user point never carries a zero vector', () => {
 	});
 });
 
-describe('save_profile stores the embedding of the profile text', () => {
+describe('save_profile hands the embedding to the sweeper', () => {
 	beforeEach(() => {
 		retrieveOneMock.mockResolvedValue({ id: 'uid', payload: { ...BASE_USER } });
 	});
 
-	it('embeds about + interests and stores it under the named vector key', async () => {
+	it('never embeds inline and never touches the vector', async () => {
 		await save_profile(ENV, 'uid', { about: 'i like boats', interests: ['sailing'] });
-		expect(embedMock).toHaveBeenCalledWith(
-			ENV,
-			'about_user: i like boats | user_interests: sailing'
-		);
-		expect(written().vector).toEqual({ [V]: REAL_VEC });
-	});
-
-	it('stores no vector and never embeds when about and interests are both empty', async () => {
-		await save_profile(ENV, 'uid', { about: '', interests: [] });
-		expect(written().vector).toEqual({});
 		expect(embedMock).not.toHaveBeenCalled();
-	});
-
-	it('clearing a profile drops the vector instead of keeping a stale one', async () => {
-		retrieveOneMock.mockResolvedValue({
-			id: 'uid',
-			vector: { [V]: REAL_VEC },
-			payload: { ...BASE_USER, a: 'i like boats' }
-		});
-		await save_profile(ENV, 'uid', { about: '' });
-		expect(written().vector).toEqual({});
-	});
-
-	it('stores no vector when the embedding provider fails and returns zeros', async () => {
-		embedMock.mockResolvedValue(ZV);
-		await save_profile(ENV, 'uid', { about: 'i like boats' });
-		expect(written().vector).toEqual({});
+		expect(upsertMock).not.toHaveBeenCalled();
 	});
 });

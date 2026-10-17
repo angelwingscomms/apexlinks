@@ -1,10 +1,10 @@
 import type { User } from '../types';
-import { V, ensure, upsert, type QEnv } from './qdrant';
+import { ensure, overwrite_payload, type QEnv } from './qdrant';
 import { get_user } from './user';
-import { embed as embed_text } from './or';
+import { stale, user_text } from './vectors';
 import { normalize_username, validate_username, username_free } from './username';
 
-// save editable profile fields; re-embeds about+interests for search
+// save editable profile fields; a changed about or interests is re-embedded by vectors.ts
 export async function save_profile(
 	env: QEnv,
 	uid: string,
@@ -21,7 +21,7 @@ export async function save_profile(
 	}
 ): Promise<void> {
 	await ensure(env);
-	const cur = await get_user(env, uid);
+	const cur = await get_user(env, uid, true);
 	if (!cur) throw new Error('no_user');
 
 	let username = cur.u;
@@ -50,23 +50,12 @@ export async function save_profile(
 				: cur.w
 	};
 
-	// embed structured profile: about_user + user_interests tokens (only when there's real content)
-	const about = merged.a?.trim();
-	const interests = (merged.i ?? []).filter((i) => i.trim());
-	const text = [
-		about ? `about_user: ${about}` : '',
-		interests.length ? `user_interests: ${interests.join(', ')}` : ''
-	]
-		.filter(Boolean)
-		.join(' | ');
-	const vec = text ? await embed_text(env, text) : null;
-	await upsert(env, [
-		{
-			id: uid,
-			vector: vec && vec.some((n) => n !== 0) ? { [V]: vec } : {},
-			payload: merged as unknown as Record<string, unknown>
-		}
-	]);
+	// the sweeper in vectors.ts re-embeds within a minute; the old vector serves until then
+	const changed = user_text(merged.a, merged.i) !== user_text(cur.a, cur.i);
+	await overwrite_payload(env, uid, {
+		...merged,
+		...(changed ? stale() : {})
+	} as unknown as Record<string, unknown>);
 }
 
 async function cleanWhatsApp(num: string, country?: string): Promise<string | undefined> {

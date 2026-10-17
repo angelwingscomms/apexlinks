@@ -136,10 +136,14 @@ const worker: ExportedHandler<Env> = {
 		if (!origin) return;
 		const secret = await get_secret(env.SECRET, env.DEV_SECRET);
 		if (!secret) return;
-		await fetch(`${origin}/api/cron/dispatch-scheduled`, {
-			method: 'POST',
-			headers: { authorization: `Bearer ${secret}` }
-		}).catch(() => {});
+		await Promise.all(
+			['dispatch-scheduled', 'vectors'].map((job) =>
+				fetch(`${origin}/api/cron/${job}`, {
+					method: 'POST',
+					headers: { authorization: `Bearer ${secret}` }
+				}).catch(() => {})
+			)
+		);
 		const now = new Date();
 		if (now.getUTCHours() === 0 && now.getUTCMinutes() === 0) {
 			await fetch(`${origin}/api/cron/snapshot`, {

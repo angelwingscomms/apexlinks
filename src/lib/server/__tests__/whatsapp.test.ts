@@ -77,15 +77,7 @@ describe('add_wa', () => {
 		expect(embedMock).not.toHaveBeenCalled();
 	});
 
-	it('refuses to store a link it could not embed', async () => {
-		embedMock.mockResolvedValue(ZV);
-		await expect(add_wa(env, 'me', { u: `chat.whatsapp.com/${CODE}`, n: 'x' })).rejects.toThrow(
-			'embed_failed'
-		);
-		expect(upsertMock).not.toHaveBeenCalled();
-	});
-
-	it('stores the embedded link and returns the canonical url', async () => {
+	it('stores the link and returns the canonical url', async () => {
 		const w = await add_wa(env, 'me', {
 			u: `chat.whatsapp.com/invite/${CODE}`,
 			n: ' Lagos runners ',
@@ -98,15 +90,13 @@ describe('add_wa', () => {
 			a: 'sunday runs',
 			l: ['running', 'lagos']
 		});
-		expect(embedMock).toHaveBeenCalledWith(
-			env,
-			'whatsapp_group: Lagos runners | about: sunday runs | tags: running, lagos'
-		);
+		// the sweeper embeds it; storing never waits on the model
+		expect(embedMock).not.toHaveBeenCalled();
 		expect(upsertMock).toHaveBeenCalledWith(env, [
 			{
 				id: await uuid_from(`wa:${CODE}`),
-				vector: { t: vec },
-				payload: expect.objectContaining({ s: 'w', i: CODE, b: 'me' })
+				vector: {},
+				payload: expect.objectContaining({ s: 'w', i: CODE, b: 'me', es: expect.any(Number) })
 			}
 		]);
 	});

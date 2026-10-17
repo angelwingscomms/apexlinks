@@ -205,7 +205,7 @@ describe('MatchLobby — queueing and matching', () => {
 		]);
 
 		// named vectors: this is the shape qdrant actually returns for this collection
-		retrieveOneMock.mockResolvedValue({ id: 'carol', payload: {}, vector: { t: [1, 0, 0] } });
+		retrieveOneMock.mockResolvedValue({ id: 'carol', payload: {}, vector: { n: [1, 0, 0] } });
 		searchMock.mockResolvedValue([
 			{ id: 'not-waiting', score: 0.99 },
 			{ id: 'bob', score: 0.8 },
@@ -500,7 +500,7 @@ describe('MatchLobby — pairing must never fail closed', () => {
 			{ uid: 'alice', name: 'Name-alice', avoid: [] },
 			{ uid: 'bob', name: 'Name-bob', avoid: [] }
 		]);
-		retrieveOneMock.mockResolvedValue({ id: 'carol', payload: {}, vector: { t: [1, 0, 0] } });
+		retrieveOneMock.mockResolvedValue({ id: 'carol', payload: {}, vector: { n: [1, 0, 0] } });
 		searchMock.mockResolvedValue([{ id: 'bob', score: 0.9 }]);
 
 		const carol = await connect(lobby, state, 'carol');
@@ -540,7 +540,7 @@ describe('MatchLobby — pairing must never fail closed', () => {
 		const bob = new FakeSocket();
 		state.acceptWebSocket(bob, ['bob']);
 		await state.storage.put('waiting', [{ uid: 'bob', name: 'Name-bob', avoid: [] }]);
-		retrieveOneMock.mockResolvedValue({ id: 'carol', payload: {}, vector: { t: [1, 0, 0] } });
+		retrieveOneMock.mockResolvedValue({ id: 'carol', payload: {}, vector: { n: [1, 0, 0] } });
 		searchMock.mockRejectedValue(new Error('qdrant down'));
 
 		const carol = await connect(lobby, state, 'carol');

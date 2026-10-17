@@ -64,7 +64,7 @@ const ENV = { QDRANT_URL: 'u', QDRANT_KEY: 'k' } as unknown as Parameters<
 	typeof import('../group').join_group
 >[0];
 const WS = {} as Fetcher;
-const VEC = new Array(4096).fill(0.1);
+const VEC = new Array(2048).fill(0.1);
 const stored = (call = 0) => upsertMock.mock.calls[call][1][0];
 
 beforeEach(() => {
@@ -104,13 +104,11 @@ describe('save_group', () => {
 		expect(stored().payload).toMatchObject({ s: 'g', nm: 'Ceramics', ds: 'pots', ow: 'owner1' });
 	});
 
-	it('embeds name + description only — that is the whole search signal', async () => {
+	it('leaves embedding to the sweeper: no vector yet, text marked stale', async () => {
 		await save_group(ENV, WS, 'owner1', { name: 'Ceramics', description: 'wheel-thrown pots' });
-		expect(embedMock).toHaveBeenCalledWith(
-			ENV,
-			'group_name: Ceramics | group_about: wheel-thrown pots'
-		);
-		expect(stored().vector).toEqual({ [V]: VEC });
+		expect(embedMock).not.toHaveBeenCalled();
+		expect(stored().vector).toEqual({});
+		expect(stored().payload.es).toBeGreaterThan(0);
 	});
 
 	it('writes a uuid point id, keeping the sqids id in the payload', async () => {
@@ -131,16 +129,12 @@ describe('save_group', () => {
 		expect(stored().payload.co).toBeUndefined();
 	});
 
-	it('folds tags into the embedding text alongside name and description', async () => {
+	it('keeps tags, which are part of the search text', async () => {
 		await save_group(ENV, WS, 'owner1', {
 			name: 'Ceramics',
 			description: 'pots',
 			tags: ['coffee', 'chess']
 		});
-		expect(embedMock).toHaveBeenCalledWith(
-			ENV,
-			'group_name: Ceramics | group_about: pots | room_tags: coffee, chess'
-		);
 		expect(stored().payload.tgs).toEqual(['coffee', 'chess']);
 	});
 });
@@ -180,25 +174,19 @@ describe('get_group', () => {
 });
 
 describe('update_group', () => {
-	it('re-embeds on edit, since search matches on name + description', async () => {
+	it('marks the vector stale on a name edit, since search matches on name + description', async () => {
 		retrieveOneMock.mockResolvedValue(group());
 		const g = await update_group(ENV, 'g1', 'owner1', { name: 'Pottery' });
 		expect(g?.name).toBe('Pottery');
-		expect(embedMock).toHaveBeenCalledWith(
-			ENV,
-			'group_name: Pottery | group_about: wheel-thrown pots'
-		);
+		expect(setPayloadMock.mock.calls.at(-1)![2].es).toBeGreaterThan(0);
 	});
 
-	it('re-embeds when only tags change, since tags are part of the search text', async () => {
+	it('marks the vector stale when only tags change, since tags are part of the search text', async () => {
 		retrieveOneMock.mockResolvedValue(group());
 		const g = await update_group(ENV, 'g1', 'owner1', { tags: ['coffee'] });
 		expect(g?.tags).toEqual(['coffee']);
-		expect(embedMock).toHaveBeenCalledWith(
-			ENV,
-			'group_name: Ceramics | group_about: wheel-thrown pots | room_tags: coffee'
-		);
-		expect(stored().payload.tgs).toEqual(['coffee']);
+		expect(setPayloadMock.mock.calls.at(-1)![2]).toMatchObject({ tgs: ['coffee'] });
+		expect(setPayloadMock.mock.calls.at(-1)![2].es).toBeGreaterThan(0);
 	});
 
 	it('refuses a non-owner and writes nothing', async () => {
@@ -336,7 +324,7 @@ describe('list_groups / search_groups', () => {
 		searchMock.mockResolvedValue([{ ...group(), score: 0.8 }]);
 		const r = await search_groups(ENV, 'pots');
 		expect(r[0].score).toBe(0.8);
-		expect(embedMock).toHaveBeenCalledWith(ENV, 'pots');
+		expect(embedMock).toHaveBeenCalledWith(ENV, 'pots', 'q');
 	});
 
 	it('falls back to listing when no embedder is configured', async () => {

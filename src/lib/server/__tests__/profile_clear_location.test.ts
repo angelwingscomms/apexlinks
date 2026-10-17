@@ -10,7 +10,7 @@ const { ensureMock, upsertMock, scrollMock, getUserMock, embedMock } = vi.hoiste
 
 vi.mock('../qdrant', async () => {
 	const actual = await vi.importActual<typeof import('../qdrant')>('../qdrant');
-	return { ...actual, ensure: ensureMock, upsert: upsertMock, scroll: scrollMock };
+	return { ...actual, ensure: ensureMock, overwrite_payload: upsertMock, scroll: scrollMock };
 });
 vi.mock('../user', () => ({ get_user: getUserMock }));
 vi.mock('../or', () => ({ embed: embedMock }));
@@ -29,7 +29,7 @@ const PLACED = {
 	st: 'FC',
 	ci: 'Abuja'
 };
-const payload = () => upsertMock.mock.calls[0][1][0].payload;
+const payload = () => upsertMock.mock.calls[0][2];
 
 beforeEach(() => {
 	vi.clearAllMocks();

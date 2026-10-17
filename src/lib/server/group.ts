@@ -15,6 +15,7 @@ import {
 } from './qdrant';
 import { available_handle } from './room_handle';
 import { embed } from './or';
+import { group_text, stale } from './vectors';
 import { room_join, room_leave, room_is_member } from './hub_client';
 
 export interface Group {
@@ -65,12 +66,6 @@ const view = (g: Group, score?: number): GroupView => ({
 	...(score === undefined ? {} : { score })
 });
 
-// name + description + tags are the whole semantic signal for a group, per spec
-const group_text = (name: string, description: string, tags?: string[]) =>
-	`group_name: ${name}${description.trim() ? ` | group_about: ${description}` : ''}${
-		tags?.length ? ` | room_tags: ${tags.join(', ')}` : ''
-	}`;
-
 // a room's public id is its handle, which qdrant rejects as a point id (uuid or uint only),
 // so every point touch maps it. Rooms made before handles carry a sqids id or a raw uuid —
 // both still map through here, so every old room keeps resolving.
@@ -78,13 +73,13 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const point_id = (id: string): Promise<string> =>
 	UUID.test(id) ? Promise.resolve(id) : uuid_from(`g:${id}`);
 
+// a new room has no vector yet; vectors.ts embeds it within a minute
 async function put(env: QEnv, g: Group): Promise<void> {
-	const vec = await embed(env, group_text(g.nm, g.ds, g.tgs));
 	await upsert(env, [
 		{
 			id: await point_id(g.id),
-			vector: vec.some((n) => n !== 0) ? { [V]: vec } : {},
-			payload: g as unknown as Record<string, unknown>
+			vector: {},
+			payload: { ...g, ...stale() } as unknown as Record<string, unknown>
 		}
 	]);
 }
@@ -180,7 +175,7 @@ export async function update_group(
 		...apply_location(cur, updates)
 	};
 	const changed = group_text(next.nm, next.ds, next.tgs) !== group_text(cur.nm, cur.ds, cur.tgs);
-	await (changed ? put(env, next) : put_payload(env, next));
+	await put_payload(env, changed ? { ...next, ...stale() } : next);
 	return view(next);
 }
 
@@ -259,7 +254,7 @@ export async function search_groups(
 			.map((p) => view(p.payload as unknown as Group))
 			.sort((a, b) => b.created - a.created);
 	}
-	const vec = await embed(env, q);
+	const vec = await embed(env, q, 'q');
 	if (vec === ZV) {
 		const pts = await scroll(env, filter, limit);
 		return pts

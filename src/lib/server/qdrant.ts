@@ -45,14 +45,17 @@ export function __reset_qdrant(): void {
 	ensuring = null;
 }
 
-export const ZV: number[] = new Array(4096).fill(0);
+// nvidia/nemotron-3-embed-1b, see or.ts
+export const DIM = 2048;
+export const ZV: number[] = new Array(DIM).fill(0);
 // alias -> the physical named-vector collection `x2v2` (see named_vector_migration and
 // scripts/migrate-named-vectors.mjs). The old unnamed-vector collection `x2` still exists,
 // untouched, until a verified deploy against this alias — do not drop it before then.
 export const C = 'x2live';
-// the collection's single named dense vector — a point may omit it (`vector: {}`) at zero
-// storage/index cost, which is why it exists: see named_vector_migration.
-export const V = 't';
+// the collection's named dense vector — a point may omit it (`vector: {}`) at zero storage or
+// index cost. `t` held the old 4096-d model and is no longer read; `n` holds nemotron (2048-d),
+// added in place by scripts/add-vector-n.mjs.
+export const V = 'n';
 
 export type QEnv = {
 	QDRANT_URL: SecretVal;
@@ -135,7 +138,7 @@ const KEYWORD_KEYS = [
 	'au',
 	'g'
 ] as const;
-const INT_KEYS = ['ag', 'at', 'sent', 'd', 'rc', 'an'] as const;
+const INT_KEYS = ['ag', 'at', 'sent', 'd', 'rc', 'an', 'es'] as const;
 
 export function ensure(env: QEnv): Promise<void> {
 	return (ensuring ??= provision(env).catch(() => {
@@ -154,7 +157,7 @@ async function provision(env: QEnv): Promise<void> {
 		/* collection missing — fall through and create it */
 	}
 	await c
-		.createCollection(C, { vectors: { [V]: { size: 4096, distance: 'Cosine' } } })
+		.createCollection(C, { vectors: { [V]: { size: DIM, distance: 'Cosine' } } })
 		.catch(() => {});
 	await Promise.all([
 		...KEYWORD_KEYS.map((k) =>
@@ -250,6 +253,19 @@ export async function update_vectors(env: QEnv, id: string, vector: number[]): P
 	).updateVectors(C, {
 		points: [{ id, vector: { [V]: vector } }]
 	});
+}
+
+/** replaces the whole payload, so absent keys are removed, and leaves the vector alone */
+export async function overwrite_payload(
+	env: QEnv,
+	id: string,
+	payload: Record<string, unknown>
+): Promise<void> {
+	await (await qc(env)).overwritePayload(C, { payload, points: [id] });
+}
+
+export async function drop_vector(env: QEnv, id: string): Promise<void> {
+	await (await qc(env)).deleteVectors(C, { points: [id], vector: [V] });
 }
 
 export async function set_payload(

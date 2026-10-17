@@ -12,6 +12,7 @@ import {
 	type QEnv
 } from './qdrant';
 import { embed } from './or';
+import { stale, wa_text } from './vectors';
 
 export interface WaLink {
 	s: 'w'; // tenant: whatsapp group link
@@ -80,21 +81,17 @@ export async function add_wa(
 		throw new WaError('already_listed');
 	const a = (body.a ?? '').trim().slice(0, 500);
 	const l = clean_tags(body.l);
-	const vec = await embed(
-		env,
-		`whatsapp_group: ${n}${a ? ` | about: ${a}` : ''}${l.length ? ` | tags: ${l.join(', ')}` : ''}`
-	);
-	if (vec === ZV) throw new WaError('embed_failed');
 	const w: WaLink = { s: 'w', i, n, a, ...(l.length ? { l } : {}), b, d: Date.now() };
+	// searchable once vectors.ts embeds it, within a minute
 	await upsert(env, [
-		{ id, vector: { [V]: vec }, payload: w as unknown as Record<string, unknown> }
+		{ id, vector: {}, payload: { ...w, ...stale() } as unknown as Record<string, unknown> }
 	]);
 	return view(w);
 }
 
 export async function search_wa(env: QEnv, q: string, limit = 20): Promise<WaView[]> {
 	await ensure(env);
-	const vec = q ? await embed(env, q) : ZV;
+	const vec = q ? await embed(env, q, 'q') : ZV;
 	if (vec === ZV)
 		return (await scroll(env, W, limit, undefined, { key: 'd', direction: 'desc' })).map((p) =>
 			view(p.payload as unknown as WaLink)

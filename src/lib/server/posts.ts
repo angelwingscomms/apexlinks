@@ -10,6 +10,7 @@ import {
 	new_id,
 	type QEnv
 } from './qdrant';
+import { stale } from './vectors';
 
 export const MAX_LEN = 1000;
 export const FEED_N = 20;
@@ -27,7 +28,15 @@ export interface Post {
 	an?: 0 | 1; // 1 anonymous, 0 attached to profile; missing (legacy) is treated as anonymous
 }
 
-export type PostView = { id: string; x: string; d: number; rc: number; an?: 1; au?: string; u?: string };
+export type PostView = {
+	id: string;
+	x: string;
+	d: number;
+	rc: number;
+	an?: 1;
+	au?: string;
+	u?: string;
+};
 export type PostNode = { p: PostView; c: PostNode[] };
 
 export class PostError extends Error {
@@ -91,9 +100,10 @@ export async function create_post(
 		rt: parent ? parent.rt : id,
 		an: anon ? 1 : 0
 	};
-	await upsert(env, [{ id, vector: {}, payload: p as unknown as Record<string, unknown> }]);
-	if (parent)
-		await set_payload(env, pid!, { rc: (parent.rc ?? 0) + 1 }).catch(() => {});
+	await upsert(env, [
+		{ id, vector: {}, payload: { ...p, ...stale() } as unknown as Record<string, unknown> }
+	]);
+	if (parent) await set_payload(env, pid!, { rc: (parent.rc ?? 0) + 1 }).catch(() => {});
 	if (is_anon(p)) return view(p);
 	const names = await names_for(env, [p]).catch(() => ({}));
 	return view(p, names);

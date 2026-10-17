@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 const { ensureMock, upsertMock, scrollMock, getUserMock, embedMock } = vi.hoisted(() => ({
 	ensureMock: vi.fn(),
-	upsertMock: vi.fn(),
+	upsertMock: vi.fn(), // overwrite_payload
 	scrollMock: vi.fn(),
 	getUserMock: vi.fn(),
 	embedMock: vi.fn()
@@ -10,13 +10,12 @@ const { ensureMock, upsertMock, scrollMock, getUserMock, embedMock } = vi.hoiste
 
 vi.mock('../qdrant', async () => {
 	const actual = await vi.importActual<typeof import('../qdrant')>('../qdrant');
-	return { ...actual, ensure: ensureMock, upsert: upsertMock, scroll: scrollMock };
+	return { ...actual, ensure: ensureMock, overwrite_payload: upsertMock, scroll: scrollMock };
 });
 vi.mock('../user', () => ({ get_user: getUserMock }));
 vi.mock('../or', () => ({ embed: embedMock }));
 
 import { save_profile } from '../profile';
-import { V } from '../qdrant';
 
 const ENV = { QDRANT_URL: 'u', QDRANT_KEY: 'k' };
 const BASE_USER = { s: 'u' as const, g: 'sub', n: 'Ada', d: 1000, o: 'google' as const };
@@ -39,7 +38,7 @@ describe('save_profile', () => {
 	it('merges new fields over the existing profile, keeping untouched ones', async () => {
 		getUserMock.mockResolvedValue({ ...BASE_USER, u: 'old_handle', a: 'old about', ag: 20 });
 		await save_profile(ENV, 'uid', { username: 'new_handle', about: 'new about' });
-		const payload = upsertMock.mock.calls[0][1][0].payload;
+		const payload = upsertMock.mock.calls[0][2];
 		expect(payload.u).toBe('new_handle');
 		expect(payload.a).toBe('new about');
 		expect(payload.ag).toBe(20); // untouched field preserved
@@ -49,36 +48,37 @@ describe('save_profile', () => {
 	it('extends to cover user display with username', async () => {
 		getUserMock.mockResolvedValue({ ...BASE_USER, u: 'user123' });
 		await save_profile(ENV, 'uid', { about: 'test' });
-		const payload = upsertMock.mock.calls[0][1][0].payload;
+		const payload = upsertMock.mock.calls[0][2];
 		expect(payload.u).toBe('user123');
 		expect(payload.a).toBe('test');
 		expect(payload.n).toBe('Ada');
 		// Profile should display username, not full name
 	});
 
-	it('writes the real embedding under the named-vector key when there is content', async () => {
+	it('marks the vector stale when the about changes, and never embeds inline', async () => {
 		getUserMock.mockResolvedValue({ ...BASE_USER, u: 'ada' });
 		await save_profile(ENV, 'uid', { about: 'potter and jazz fan' });
-		expect(upsertMock.mock.calls[0][1][0].vector).toEqual({ [V]: [0.5, 0.6] });
+		expect(upsertMock.mock.calls[0][2].es).toBeGreaterThan(0);
+		expect(embedMock).not.toHaveBeenCalled();
 	});
 
-	it('writes no vector when about+interests are both empty', async () => {
-		getUserMock.mockResolvedValue({ ...BASE_USER, u: 'ada' });
-		await save_profile(ENV, 'uid', {});
-		expect(upsertMock.mock.calls[0][1][0].vector).toEqual({});
+	it('leaves the vector alone when about and interests did not change', async () => {
+		getUserMock.mockResolvedValue({ ...BASE_USER, u: 'ada', a: 'same' });
+		await save_profile(ENV, 'uid', { about: 'same', age: 30 });
+		expect(upsertMock.mock.calls[0][2].es).toBeUndefined();
 	});
 });
 
 describe('interests are private but still match', () => {
-	it('feeds them to the search embedding, which is the only thing they are for', async () => {
+	it('a change to them alone re-embeds, since matching is the only thing they are for', async () => {
 		getUserMock.mockResolvedValue({ ...BASE_USER, u: 'ada', i: ['jazz'] });
-		await save_profile(ENV, 'uid', { about: 'hello' });
-		expect(embedMock).toHaveBeenCalledWith(ENV, expect.stringContaining('user_interests: jazz'));
+		await save_profile(ENV, 'uid', { interests: ['jazz', 'boats'] });
+		expect(upsertMock.mock.calls[0][2].es).toBeGreaterThan(0);
 	});
 
 	it('never writes a flag that could publish them', async () => {
 		getUserMock.mockResolvedValue({ ...BASE_USER, u: 'ada', i: ['jazz'] });
 		await save_profile(ENV, 'uid', { interests: ['techno'] });
-		expect(upsertMock.mock.calls[0][1][0].payload.si).toBeUndefined();
+		expect(upsertMock.mock.calls[0][2].si).toBeUndefined();
 	});
 });

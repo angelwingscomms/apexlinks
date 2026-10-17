@@ -60,7 +60,7 @@ describe('ensure', () => {
 		await ensure(ENV);
 
 		expect(mockClient.createCollection).toHaveBeenCalledWith('x2live', {
-			vectors: { [V]: { size: 4096, distance: 'Cosine' } }
+			vectors: { [V]: { size: 2048, distance: 'Cosine' } }
 		});
 	});
 
@@ -98,7 +98,8 @@ describe('ensure', () => {
 				d: {},
 				rc: {},
 				g: {},
-				an: {}
+				an: {},
+				es: {}
 			}
 		});
 

@@ -58,7 +58,7 @@ export const GET: RequestHandler = async ({ url, locals, platform }) => {
 	const only_online = url.searchParams.get('online') === '1';
 
 	const has_query = !!q;
-	const vec = has_query ? await embed(env, q) : ZV;
+	const vec = has_query ? await embed(env, q, 'q') : ZV;
 	const has_real_vec = has_query && vec.some((v) => v !== 0);
 
 	const fetch_page = (limit: number, offset: number) =>
@@ -72,7 +72,9 @@ export const GET: RequestHandler = async ({ url, locals, platform }) => {
 		// a phone number is for people signed in, same rule as the profile page
 		const w = locals.user ? u.w : undefined;
 		const wu =
-			w && u.co ? `https://wa.me/${Country.getCountryByCode(u.co)?.phonecode ?? ''}${w}` : undefined;
+			w && u.co
+				? `https://wa.me/${Country.getCountryByCode(u.co)?.phonecode ?? ''}${w}`
+				: undefined;
 		return {
 			id: String(h.id),
 			n: u.u ?? u.n,
