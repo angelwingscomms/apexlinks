@@ -148,7 +148,7 @@ The truth-or-dare header button becomes **games**, which opens three: truth or d
 again on fresh cards). The two light games are plain messages carrying `gc = {g, n}`, answered by
 replying; no server state. Deck rule from Ed: no card may assume anything that could be false for
 two people who just met (no shared group chat, friends, history, relationship, family member, job
-or first kiss). 28 truth-or-dare cards are rewritten for this (listed in `plan/lm_games`).
+or first kiss). 28 truth-or-dare cards are rewritten for this (listed in `wip-plans/lm_games.plan.json`).
 
 ### 8. Pair AI on the small model
 
@@ -185,12 +185,12 @@ native app. No new services: everything stays in the two Workers, Qdrant and Ope
 Run a plan with `plan <name>` from `/home/ed/i/red` (see `~/.agents/skills/plan/SKILL.md`). Each
 prints one step; do it, mark it, commit, repeat until `0`.
 
-| plan           | what                                                                               | depends on            | state (2026-10-17)                                                |
-| -------------- | ---------------------------------------------------------------------------------- | --------------------- | ----------------------------------------------------------------- |
-| `lm_games`     | games button, never have i ever, closer, deck fix                                  | nothing               | decks, message field and deal endpoint done; UI and deck fix left |
-| `lm_core`      | description box, talk video, gender filter, pairing, homepage                      | the ai switch (done)  | not started                                                       |
-| `lm_companion` | companion learns you and writes your description                                   | `lm_core.description` | not started                                                       |
-| `lm_posts`     | anonymous posts, search, posts like me, message the poster, profile posts, pair AI | the ai switch (done)  | not started                                                       |
+| plan           | what                                                                               | depends on            | state (2026-10-17) |
+| -------------- | ---------------------------------------------------------------------------------- | --------------------- | ------------------ |
+| `lm_games`     | games button, never have i ever, closer, deck fix                                  | nothing               | done 2026-10-17    |
+| `lm_core`      | description box, talk video, gender filter, pairing, homepage                      | the ai switch (done)  | done 2026-10-17    |
+| `lm_companion` | companion learns you and writes your description                                   | `lm_core.description` | done 2026-10-17    |
+| `lm_posts`     | anonymous posts, search, posts like me, message the poster, profile posts, pair AI | the ai switch (done)  | done 2026-10-17    |
 
 The plans touch mostly different files, so they can run in parallel worktrees; `ChatThread.svelte`
 is shared by `lm_games` (header, game rows) and `lm_posts` (composer prefill), so merge games
