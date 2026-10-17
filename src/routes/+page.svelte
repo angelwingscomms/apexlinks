@@ -1,12 +1,18 @@
 <script lang="ts">
-	import { Mic, ArrowRight } from '@lucide/svelte';
-	import { NAV } from '$lib/nav';
+	import { ArrowRight } from '@lucide/svelte';
+	import Talk from '$lib/components/Talk.svelte';
 
-	let { data }: { data: { o: string; g: boolean } } = $props();
-
-	// every door on the site, straight from the one list the sidebar and the bars read;
-	// home itself is not a door out of home
-	const doors = NAV.filter((i) => i.href !== '/' && i.href !== '/blog');
+	let {
+		data
+	}: {
+		data: {
+			o: string;
+			g: boolean;
+			user?: { id: string; username: string } | null;
+			about: string;
+			gender: string;
+		};
+	} = $props();
 
 	const ld = $derived(
 		JSON.stringify([
@@ -16,7 +22,7 @@
 				name: 'red',
 				url: data.o + '/',
 				description:
-					'meet people by what you are into — voice talks, rooms, people search and a board.'
+					'meet people who get you — one-tap voice or video talks, posts, people search and games.'
 			},
 			{
 				'@context': 'https://schema.org',
@@ -30,120 +36,61 @@
 		])
 	);
 
-	const steps = [
-		['fill your card', 'add a few interests. that is what we match on.'],
-		['press start talking', 'we pair you by what you share, and tell you what it is.'],
-		[
-			'let the question work',
-			'a shared question moves from easy to real. after the call, message them and it becomes a thread.'
-		]
-	];
+	const TITLE = 'red — meet people who get you';
+	const DESC =
+		'one tap to a voice or video talk with someone picked by how you see things. tell red who you are, or let it get to know you. free gender filter, no signup.';
 
-	const promises = [
-		'voice only on a first talk — no face, no profile to perform for.',
-		'skip waits a minute. report never waits.',
-		'no signup wall — you get an account when you press start, and can link a real one later.',
-		'lock the whole app behind a pin.'
+	const more = [
+		[
+			'/chatbot',
+			'let red get to know you',
+			'talk for a while. red asks about you and writes who you are, so it can find people like you.'
+		],
+		[
+			'/board',
+			'read what people feel',
+			'post anonymously, then search by feeling or find posts that sound like you.'
+		],
+		['/find', 'find your people', 'search people by how they see things, then message them.'],
+		[
+			'/chats',
+			'games that go deeper',
+			'truth or dare, never have i ever, and closer: questions that go a little deeper each time.'
+		]
 	];
 </script>
 
 <svelte:head>
-	<title>red — meet people by what you are into</title>
-	<meta
-		name="description"
-		content="red matches you by what you are into: one-tap voice talks with a shared question, rooms built around one thing, people search by interests, and a board. no signup to start."
-	/>
+	<title>{TITLE}</title>
+	<meta name="description" content={DESC} />
 	<link rel="canonical" href="{data.o}/" />
 	<meta property="og:type" content="website" />
 	<meta property="og:site_name" content="red" />
-	<meta property="og:title" content="red — meet people by what you are into" />
-	<meta
-		property="og:description"
-		content="one-tap voice talks with someone picked for what you share, rooms, people search and a board. no signup to start."
-	/>
+	<meta property="og:title" content={TITLE} />
+	<meta property="og:description" content={DESC} />
 	<meta property="og:url" content="{data.o}/" />
 	<meta property="og:image" content="{data.o}/icons/icon-512-maskable.png" />
 	<meta name="twitter:card" content="summary" />
-	<meta name="twitter:title" content="red — meet people by what you are into" />
-	<meta
-		name="twitter:description"
-		content="one-tap voice talks with someone picked for what you share, rooms, people search and a board."
-	/>
+	<meta name="twitter:title" content={TITLE} />
+	<meta name="twitter:description" content={DESC} />
 	{@html '<script type="application/ld+json">' + ld + '</script>'}
 </svelte:head>
 
-<div class="mx-auto flex w-full max-w-[720px] flex-col gap-16 pb-10">
-	<section class="reveal flex flex-col items-start gap-5 pt-6">
-		<div class="eyebrow">red</div>
-		<h1 class="display text-[clamp(34px,7vw,64px)]">
-			meet people by<br /><em class="italic text-accent">what you are into</em>.
-		</h1>
-		<p class="max-w-[560px] text-[15px] leading-[1.7] text-ink-soft">
-			red is one place to find people who get it. talk by voice with someone picked for what you
-			share, join rooms built around one thing, search people by their interests, and post to
-			everyone on the board. no signup to start.
-		</p>
-		<div class="flex flex-wrap gap-2">
-			<a class="btn btn-amber px-6 py-3 text-[14px]" href="/talk"><Mic size={16} /> start talking</a
+<Talk {data} />
+
+<div class="mx-auto mt-16 grid w-full max-w-[720px] gap-2 pb-10 sm:grid-cols-2">
+	{#each more as [href, title, line] (href)}
+		<a class="card group flex flex-col gap-1.5" {href}>
+			<span class="font-display text-[17px] transition-colors duration-300 group-hover:text-accent"
+				>{title}</span
 			>
-			<a class="btn px-6 py-3 text-[14px]" href="/rooms">browse rooms</a>
-		</div>
-	</section>
-
-	<section class="reveal [--i:2]">
-		<div class="eyebrow mb-4">what is here</div>
-		<div class="grid gap-2 sm:grid-cols-2">
-			{#each doors as d (d.href)}
-				<a class="card group flex flex-col gap-2" href={d.href}>
-					<span
-						class="flex items-center gap-2 font-display text-[18px] transition-colors duration-300 group-hover:text-accent"
-					>
-						<d.icon size={16} class="text-accent" />
-						{d.label}
-						{#if d.auth}<span class="ml-auto font-ui text-[10.5px] text-mute">needs an account</span
-							>{/if}
-					</span>
-					<p class="text-[13px] leading-[1.55] text-ink-soft">{d.line}</p>
-				</a>
-			{/each}
-		</div>
-	</section>
-
-	<section class="reveal [--i:4]">
-		<div class="eyebrow mb-4">how a talk goes</div>
-		<ol class="grid gap-2 sm:grid-cols-3">
-			{#each steps as [t, d], i (t)}
-				<li class="card flex flex-col gap-2">
-					<span class="font-display text-[28px] leading-none text-accent">{i + 1}</span>
-					<span class="text-[14px] text-ink">{t}</span>
-					<p class="text-[12.5px] leading-[1.55] text-ink-soft">{d}</p>
-				</li>
-			{/each}
-		</ol>
-	</section>
-
-	<section class="reveal [--i:6]">
-		<div class="eyebrow mb-4">built so it feels safe</div>
-		<ul class="flex flex-col divide-y divide-line border-y border-line">
-			{#each promises as line (line)}
-				<li class="py-3 text-[14px] text-ink-soft">{line}</li>
-			{/each}
-		</ul>
-	</section>
-
-	<section class="reveal [--i:8] flex flex-col items-start gap-4">
-		<h2 class="display text-[clamp(26px,5vw,40px)]">
-			talk to someone<br /><em class="italic text-accent">who gets it</em>.
-		</h2>
-		<div class="flex flex-wrap items-center gap-4">
-			<a class="btn btn-amber px-6 py-3 text-[14px]" href="/talk"><Mic size={16} /> start talking</a
-			>
-			{#if data.g}
-				<a
-					class="flex items-center gap-1.5 text-[13px] text-mute transition-colors hover:text-ink"
-					href="/blog">read the guides <ArrowRight size={13} /></a
-				>
-			{/if}
-		</div>
-	</section>
+			<p class="text-[13px] leading-[1.55] text-ink-soft">{line}</p>
+		</a>
+	{/each}
+	{#if data.g}
+		<a
+			class="flex items-center gap-1.5 text-[13px] text-mute transition-colors hover:text-ink"
+			href="/blog">read the guides <ArrowRight size={13} /></a
+		>
+	{/if}
 </div>

@@ -60,7 +60,7 @@
 
 <article class="mx-auto w-full max-w-[720px] py-10">
 	<nav class="text-[12px] text-mute">
-		<a href="/talk" class="hover:text-ink">red</a>
+		<a href="/" class="hover:text-ink">red</a>
 		<span aria-hidden="true"> · </span>
 		<a href="/blog" class="hover:text-ink">reads</a>
 	</nav>
@@ -80,7 +80,7 @@
 
 	<footer class="mt-10 border-t border-line pt-6">
 		<p class="text-[14px] leading-[1.6] text-ink-soft">
-			Prefer talking to reading? <a href="/talk" class="text-accent underline underline-offset-2"
+			Prefer talking to reading? <a href="/" class="text-accent underline underline-offset-2"
 				>search rooms on red</a
 			> built around whatever you're into — no account to look.
 		</p>

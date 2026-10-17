@@ -1,7 +1,6 @@
 import {
 	Bot,
 	DoorOpen,
-	Home,
 	MessageCircle,
 	MessagesSquare,
 	Newspaper,
@@ -35,12 +34,13 @@ export type NavItem = {
 
 export const NAV: NavItem[] = [
 	{
-		href: '/talk',
+		href: '/',
 		label: 'talk',
 		icon: Radio,
-		line: 'one tap, voice only — paired with whoever is waiting whose card sits closest to yours.',
+		line: 'one tap, voice or video — paired with whoever is waiting and closest to how you see things.',
 		group: 'talk',
-		keys: ['voice', 'call', 'random', 'match', 'stranger']
+		exact: true,
+		keys: ['voice', 'video', 'call', 'random', 'match', 'stranger', 'home']
 	},
 	{
 		href: '/rooms',
@@ -102,21 +102,12 @@ export const NAV: NavItem[] = [
 		line: 'what we are building and why.',
 		group: 'read',
 		keys: ['writing', 'posts', 'news']
-	},
-	{
-		href: '/',
-		label: 'home',
-		icon: Home,
-		line: 'the front door.',
-		group: 'read',
-		exact: true,
-		keys: ['start', 'landing']
 	}
 ];
 
 // the handful that fit across the top on desktop and along the bottom on a phone; everything
 // else lives one tap away in the sidebar
-export const BAR = ['/board', '/talk', '/rooms', '/chats', '/find', '/chatbot', '/me'];
+export const BAR = ['/board', '/', '/rooms', '/chats', '/find', '/chatbot', '/me'];
 
 export const bar_items = (): NavItem[] =>
 	BAR.map((h) => NAV.find((i) => i.href === h)).filter((i): i is NavItem => !!i);

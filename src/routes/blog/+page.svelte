@@ -21,7 +21,10 @@
 	<link rel="canonical" href="{data.origin}/blog" />
 	<meta property="og:type" content="website" />
 	<meta property="og:site_name" content="red" />
-	<meta property="og:title" content="omegle alternatives and guides to meeting people — red reads" />
+	<meta
+		property="og:title"
+		content="omegle alternatives and guides to meeting people — red reads"
+	/>
 	<meta
 		property="og:description"
 		content="Honest guides on omegle alternatives, text and video chat with new people, making friends online, no-login chat apps, and staying safe while you do it."
@@ -74,7 +77,7 @@
 	</div>
 
 	<p class="mt-10 text-[13px] text-mute">
-		Prefer talking to reading? <a href="/talk" class="text-accent underline underline-offset-2"
+		Prefer talking to reading? <a href="/" class="text-accent underline underline-offset-2"
 			>search rooms on red</a
 		> right now — no account to look.
 	</p>
