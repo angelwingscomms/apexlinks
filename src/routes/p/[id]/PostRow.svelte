@@ -3,6 +3,7 @@
 	import type { PostNode } from '$lib/server/posts';
 	import Self from './PostRow.svelte';
 	import { chat_url } from '$lib/links';
+	import { invalidateAll } from '$app/navigation';
 
 	let {
 		node,
@@ -20,6 +21,22 @@
 	} = $props();
 
 	let open = $state(false);
+	let flagged = $state(false);
+
+	async function remove() {
+		if (!confirm('delete this post?')) return;
+		const r = await fetch(`/api/posts/${node.p.id}`, { method: 'DELETE' }).catch(() => null);
+		if (r?.ok) await invalidateAll();
+	}
+
+	async function report() {
+		const r = await fetch('/api/report', {
+			method: 'POST',
+			headers: { 'content-type': 'application/json' },
+			body: JSON.stringify({ post: node.p.id })
+		}).catch(() => null);
+		flagged = !!r?.ok;
+	}
 	let x = $state('');
 	let busy = $state(false);
 
@@ -49,6 +66,13 @@
 			{/if}
 		{/if}
 		<button class="transition-colors hover:text-ink" onclick={() => (open = !open)}>reply</button>
+		{#if !node.p.dl && me && node.p.au === me}
+			<button class="transition-colors hover:text-danger" onclick={remove}>delete</button>
+		{:else if !node.p.dl}
+			<button class="transition-colors hover:text-ink" onclick={report} disabled={flagged}
+				>{flagged ? 'reported' : 'report'}</button
+			>
+		{/if}
 		{#if node.p.u && !node.p.an && !node.p.pv && node.p.au !== me}
 			<a href="/@chat/{node.p.u}?q={node.p.id}" class="transition-colors hover:text-ink">message</a>
 		{/if}

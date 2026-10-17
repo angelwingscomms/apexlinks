@@ -21,7 +21,7 @@
 	},
 	"reach": {
 		"s": "reach the person behind a post",
-		"d": 0,
+		"d": 1,
 		"t": "pnpm test && pnpm build",
 		"c": {
 			"private_replies": {
@@ -44,7 +44,7 @@
 			},
 			"delete_and_report": {
 				"s": "Authors can take a post back; anyone can flag one.\n1. DELETE /api/posts/[id]: only its author; soft delete (x '' and a new `dl: 1`, indexed as an integer) so replies keep their place; view() renders a deleted post as 'deleted'. feed() and search_posts skip deleted top-level posts.\n2. POST /api/report accepts {post: id} alongside its current shape and stores it the same way.\n3. Board cards and PostRow: 'delete' on mine (with a confirm), 'report' on others'.\n4. Tests: a non-author gets 403; a deleted post is gone from the feed but its replies still load.",
-				"d": 0,
+				"d": 1,
 				"v": "grep -q 'export async function posts_by' src/lib/server/posts.ts",
 				"t": "grep -q 'dl' src/lib/server/posts.ts && pnpm test && pnpm build"
 			}

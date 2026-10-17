@@ -148,3 +148,22 @@ describe('posts_by', () => {
 	});
 });
 
+describe('delete_post', () => {
+	it('only the author can delete, and it keeps its place', async () => {
+		const { delete_post } = await import('../posts');
+		calls.retrieve_one.mockResolvedValue({ payload: post({ id: 'p1', au: 'u1' }) });
+		await expect(delete_post({} as never, 'p1', 'u2')).rejects.toMatchObject({ c: 403 });
+		await delete_post({} as never, 'p1', 'u1');
+		expect(calls.set_payload).toHaveBeenCalledWith({} as never, 'p1', { x: '', dl: 1 });
+	});
+
+	it('a deleted post leaves the feed but its replies still load', async () => {
+		calls.scroll.mockResolvedValue([{ payload: post({ id: 'gone', dl: 1 }) }]);
+		expect(await feed({} as never)).toEqual([]);
+		const root = post({ id: 'root', dl: 1 });
+		root.rt = 'root';
+		const t = build_tree(root, [post({ id: 'kid', pt: 'root', rt: 'root' })])!;
+		expect(t.p.x).toBe('deleted');
+		expect(t.c[0].p.id).toBe('kid');
+	});
+});

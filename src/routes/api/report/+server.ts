@@ -15,9 +15,11 @@ export const POST: RequestHandler = async ({ request, locals, platform }) => {
 		peer?: string;
 		conv?: string;
 		reason?: string;
+		post?: string;
 	} | null;
+	const post = b?.post?.trim();
 	const peer = b?.peer?.trim();
-	if (!peer) throw error(400, 'peer required');
+	if (!peer && !post) throw error(400, 'peer or post required');
 	await guard(platform, 'RL_SEND', locals.user.id);
 
 	await ensure(env);
@@ -28,8 +30,9 @@ export const POST: RequestHandler = async ({ request, locals, platform }) => {
 			payload: {
 				s: 'rp',
 				f: locals.user.id,
-				t: peer,
+				t: peer ?? '',
 				c: b?.conv ?? '',
+				...(post ? { po: post } : {}),
 				x: (b?.reason ?? '').slice(0, 500),
 				d: Date.now()
 			}

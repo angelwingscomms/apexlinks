@@ -29,6 +29,7 @@ export interface Post {
 	rc?: number; // direct reply count, bumped read-modify-write
 	an?: 0 | 1; // 1 anonymous, 0 attached to profile; missing (legacy) is treated as anonymous
 	pv?: 1; // private reply: only its writer and the root post's author ever see it
+	dl?: 1; // deleted by its author: text gone, place in the thread kept
 }
 
 export type PostView = {
@@ -40,6 +41,7 @@ export type PostView = {
 	au?: string;
 	u?: string;
 	pv?: 1;
+	dl?: 1;
 };
 export type PostNode = { p: PostView; c: PostNode[] };
 
@@ -55,6 +57,7 @@ export class PostError extends Error {
 const is_anon = (p: Pick<Post, 'an'>): boolean => p.an !== 0;
 
 const view = (p: Post, names?: Record<string, string>): PostView => {
+	if (p.dl) return { id: p.id, x: 'deleted', d: p.d, rc: p.rc ?? 0, dl: 1, an: 1 };
 	const base = { id: p.id, x: p.x, d: p.d, rc: p.rc ?? 0, ...(p.pv ? { pv: 1 as const } : {}) };
 	if (is_anon(p)) return p.an === 1 ? { ...base, an: 1 as const } : { ...base, an: 1 as const };
 	const u = names?.[p.au];
@@ -129,7 +132,7 @@ export async function feed(env: QEnv, cursor?: number): Promise<PostView[]> {
 		direction: 'desc',
 		...(cursor ? { start_from: cursor } : {})
 	})) as unknown as { payload: Post }[];
-	const posts = pts.map((pt) => pt.payload);
+	const posts = pts.map((pt) => pt.payload).filter((p) => !p.dl);
 	const names = await names_for(env, posts).catch(() => ({}));
 	return posts.map((p) => view(p, names));
 }
@@ -151,7 +154,7 @@ export async function search_posts(
 		f_not([eq('s', 'po'), eq('pt', '')], not_by ? [eq('au', not_by)] : []),
 		limit
 	)) as unknown as { payload: Post }[];
-	const posts = hits.map((h) => h.payload);
+	const posts = hits.map((h) => h.payload).filter((p) => !p.dl);
 	const names = await names_for(env, posts).catch(() => ({}));
 	return posts.map((p) => view(p, names));
 }
@@ -223,7 +226,15 @@ export async function posts_by(env: QEnv, uid: string, limit = 20): Promise<Post
 			direction: 'desc'
 		}
 	)) as unknown as { payload: Post }[];
-	const posts = pts.map((pt) => pt.payload);
+	const posts = pts.map((pt) => pt.payload).filter((p) => !p.dl);
 	const names = await names_for(env, posts).catch(() => ({}));
 	return posts.map((p) => view(p, names));
+}
+
+/** only the author; soft, so the replies under it keep their place */
+export async function delete_post(env: QEnv, id: string, uid: string): Promise<void> {
+	const p = body(await retrieve_one(env, id, false, true));
+	if (!p || p.s !== 'po') throw new PostError(404, 'not_found');
+	if (p.au !== uid) throw new PostError(403, 'not_yours');
+	await set_payload(env, id, { x: '', dl: 1 });
 }
