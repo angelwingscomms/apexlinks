@@ -29,7 +29,13 @@ export type LiveHooks = {
 	onstate: (s: 'connecting' | 'live' | 'ended') => void;
 	onerr: (msg: string) => void;
 	onlevel?: (speaking: boolean) => void;
+	/** the description after red merged what it just learned */
+	onlearn?: (a: string) => void;
 };
+
+// learned facts are merged in batches: the merge model allows 20 requests a minute for the
+// whole app, and one per fact would spend that on a single chatty conversation
+const FLUSH_MS = 20_000;
 
 function b64(buf: ArrayBufferLike): string {
 	const b = new Uint8Array(buf);
@@ -57,6 +63,8 @@ export class LiveSession {
 	private playing = 0;
 	private stopped = false;
 	private provider: Provider = 'gemini';
+	private facts: string[] = [];
+	private flusher: ReturnType<typeof setInterval> | undefined;
 
 	constructor(private h: LiveHooks) {}
 
@@ -93,6 +101,7 @@ export class LiveSession {
 		this.ws.onopen = () => {
 			this.ws?.send(JSON.stringify(provider === 'grok' ? grok_setup(g) : gemini_setup(g)));
 			void this.open_mic();
+			this.flusher = setInterval(() => void this.flush_facts(), FLUSH_MS);
 			this.h.onstate('live');
 		};
 		this.ws.onmessage = (ev) => void this.on_frame(ev.data);
@@ -139,7 +148,50 @@ export class LiveSession {
 		else this.gemini_frame(m);
 	}
 
+	private send(frame: unknown): void {
+		if (this.ws?.readyState === WebSocket.OPEN) this.ws.send(JSON.stringify(frame));
+	}
+
+	/** keep the fact and answer at once: live function calls hold the voice until answered */
+	private learned(args: unknown): void {
+		const fact = (args as { fact?: unknown } | null)?.fact;
+		if (typeof fact === 'string' && fact.trim()) this.facts.push(fact.trim());
+	}
+
+	private async flush_facts(): Promise<void> {
+		if (!this.facts.length) return;
+		const batch = this.facts.splice(0, 9);
+		const r = await fetch('/api/me/learn', {
+			method: 'POST',
+			headers: { 'content-type': 'application/json' },
+			body: JSON.stringify({ facts: batch }),
+			keepalive: true
+		}).catch(() => null);
+		if (!r?.ok) {
+			this.facts.unshift(...batch);
+			return;
+		}
+		const { a } = (await r.json().catch(() => ({}))) as { a?: string };
+		if (typeof a === 'string') this.h.onlearn?.(a);
+	}
+
 	private gemini_frame(m: Record<string, unknown>): void {
+		const calls = (
+			m.toolCall as { functionCalls?: { id?: string; name?: string; args?: unknown }[] }
+		)?.functionCalls;
+		if (calls?.length) {
+			for (const c of calls) if (c.name === 'learn') this.learned(c.args);
+			this.send({
+				toolResponse: {
+					functionResponses: calls.map((c) => ({
+						id: c.id,
+						name: c.name,
+						response: { result: c.name === 'learn' ? 'saved' : 'unknown tool' }
+					}))
+				}
+			});
+			return;
+		}
 		const sc = m.serverContent as
 			| {
 					modelTurn?: { parts?: { inlineData?: { data?: string } }[] };
@@ -173,6 +225,25 @@ export class LiveSession {
 			case 'conversation.item.input_audio_transcription.completed': {
 				const full = (m.transcript as string | undefined) ?? delta;
 				if (full) this.h.onsaid('u', full, true);
+				return;
+			}
+			case 'response.function_call_arguments.done': {
+				let args: unknown = null;
+				try {
+					args = JSON.parse((m.arguments as string) ?? 'null');
+				} catch {
+					/* a malformed call still gets an answer, or the voice waits forever */
+				}
+				if (m.name === 'learn') this.learned(args);
+				this.send({
+					type: 'conversation.item.create',
+					item: {
+						type: 'function_call_output',
+						call_id: m.call_id,
+						output: JSON.stringify({ result: m.name === 'learn' ? 'saved' : 'unknown tool' })
+					}
+				});
+				this.send({ type: 'response.create' });
 				return;
 			}
 			// server VAD heard the user start, so whatever is queued is stale
@@ -221,6 +292,8 @@ export class LiveSession {
 
 	stop(): void {
 		this.stopped = true;
+		clearInterval(this.flusher);
+		void this.flush_facts();
 		this.node?.port.close();
 		for (const t of this.mic?.getTracks() ?? []) t.stop();
 		void this.inCtx?.close();

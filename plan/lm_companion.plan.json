@@ -14,7 +14,7 @@
 	},
 	"tool_calls_client": {
 		"s": "LiveSession answers learn calls at once and flushes facts in batches.\n1. gemini_frame handles toolCall.functionCalls; grok_frame handles response.function_call_arguments.done. For name 'learn': push args.fact onto a pending list and answer immediately in that provider's format (see preamble).\n2. Flush pending facts with POST /api/me/learn {facts} every 20 s while live and once on end; keep facts that failed to send for the next flush.\n3. A new `onlearn(a: string)` option is called with the returned description after each successful flush.\n4. Tests (src/lib/__tests__/live.test.ts, with a fake WebSocket and fake timers): a gemini toolCall is answered with a toolResponse carrying the same id; a grok call gets function_call_output then response.create; facts are posted in one batch after 20 s.",
-		"d": 0,
+		"d": 1,
 		"v": "grep -q 'functionDeclarations' src/lib/server/companion.ts",
 		"t": "grep -q 'toolResponse' src/lib/live.ts && grep -q 'function_call_output' src/lib/live.ts && grep -q 'onlearn' src/lib/live.ts && pnpm test && pnpm build"
 	},
