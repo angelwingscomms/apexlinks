@@ -127,6 +127,7 @@
 				<Mic size={16} />
 				{phase === 'ended' ? 'talk again' : 'talk'}
 			</button>
+			<!-- grok is off until the XAI secret exists (wrangler.jsonc); gemini only for now
 			{#each [['gemini', 'gemini'], ['grok', 'grok']] as const as [v, label] (v)}
 				<button
 					class="text-xs uppercase tracking-[0.2em] {who === v ? 'text-ink' : 'text-faint'}"
@@ -136,6 +137,7 @@
 					{label}
 				</button>
 			{/each}
+			-->
 		{/if}
 	</div>
 </div>
