@@ -19,7 +19,7 @@ vi.mock('../qdrant', async (importActual) => {
 	};
 });
 
-import { create_post, build_tree, feed, PostError, type Post } from '../posts';
+import { create_post, build_tree, feed, thread, PostError, type Post } from '../posts';
 
 const post = (over: Partial<Post>): Post => ({
 	s: 'po',
@@ -94,5 +94,45 @@ describe('feed', () => {
 		const arg = calls.scroll.mock.calls[0];
 		expect(arg[4]).toEqual({ key: 'd', direction: 'desc', start_from: 5000 });
 		expect(JSON.stringify(arg[1])).toContain('"pt"');
+	});
+});
+
+describe('private replies', () => {
+	const root = post({ id: 'root', au: 'poster', an: 1 });
+	root.rt = 'root';
+	const secret = post({ id: 'pv1', au: 'replier', pt: 'root', rt: 'root', pv: 1, an: 0 });
+	const open = post({ id: 'r2', au: 'someone', pt: 'root', rt: 'root', an: 0 });
+
+	beforeEach(() => {
+		calls.retrieve_one.mockResolvedValue({ payload: root });
+		calls.scroll.mockResolvedValue([{ payload: secret }, { payload: open }]);
+	});
+
+	const ids = (t: Awaited<ReturnType<typeof thread>>) => t!.c.map((k) => k.p.id);
+
+	it('a third person never sees a private reply', async () => {
+		expect(ids(await thread({} as never, 'root', 'stranger'))).toEqual(['r2']);
+		expect(ids(await thread({} as never, 'root'))).toEqual(['r2']);
+	});
+
+	it('its writer and the root author both see it', async () => {
+		expect(ids(await thread({} as never, 'root', 'replier'))).toContain('pv1');
+		expect(ids(await thread({} as never, 'root', 'poster'))).toContain('pv1');
+	});
+
+	it('writing one never hands the replier the anonymous author', async () => {
+		const out = await create_post({} as never, 'replier', 'same here', 'root', false, true);
+		expect(out.to).toBe('poster');
+		const { to: _drop, ...sent } = out;
+		expect(JSON.stringify(sent)).not.toContain('poster');
+		expect(calls.upsert.mock.calls[0][1][0].payload).toMatchObject({ pv: 1, an: 0 });
+	});
+
+	it('a private reply needs a post to reply to', async () => {
+		await expect(create_post({} as never, 'u1', 'x', undefined, false, true)).rejects.toMatchObject(
+			{
+				c: 400
+			}
+		);
 	});
 });

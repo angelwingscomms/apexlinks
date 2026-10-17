@@ -4,18 +4,18 @@
 	import type { PostNode } from '$lib/server/posts';
 	import PostRow from './PostRow.svelte';
 
-	let { data }: { data: { t: PostNode } } = $props();
+	let { data }: { data: { t: PostNode; mine: boolean } } = $props();
 
 	let x = $state('');
 	let busy = $state(false);
 	let err = $state('');
 
-	async function send_reply(pid: string, text: string): Promise<boolean> {
+	async function send_reply(pid: string, text: string, pv = false): Promise<boolean> {
 		err = '';
 		const r = await fetch('/api/posts', {
 			method: 'POST',
 			headers: { 'content-type': 'application/json' },
-			body: JSON.stringify({ x: text, pid })
+			body: JSON.stringify({ x: text, pid, ...(pv ? { pv: true } : {}) })
 		}).catch(() => null);
 		if (!r?.ok) {
 			err = r?.status === 429 ? 'too fast — wait a moment' : 'could not post, try again';
@@ -25,10 +25,10 @@
 		return true;
 	}
 
-	async function reply_to_root() {
+	async function reply_to_root(pv = false) {
 		if (!x.trim() || busy) return;
 		busy = true;
-		const ok = await send_reply(data.t.p.id, x);
+		const ok = await send_reply(data.t.p.id, x, pv);
 		busy = false;
 		if (ok) {
 			x = '';
@@ -77,6 +77,15 @@
 				<span class="text-[11px] {err ? 'text-danger' : 'text-mute'}">
 					{err || `${1000 - x.length}`}
 				</span>
+				{#if !data.mine}
+					<button
+						type="button"
+						class="btn"
+						disabled={!x.trim() || busy}
+						title="only the person who posted this will see it"
+						onclick={() => reply_to_root(true)}>reply privately</button
+					>
+				{/if}
 				<button class="btn btn-amber" disabled={!x.trim() || busy}>
 					{busy ? 'posting…' : 'reply'}
 				</button>
@@ -89,7 +98,7 @@
 	{:else}
 		<div class="mt-3">
 			{#each data.t.c as child (child.p.id)}
-				<PostRow node={child} depth={0} onreply={send_reply} />
+				<PostRow node={child} depth={0} onreply={send_reply} mine={data.mine} />
 			{/each}
 		</div>
 	{/if}

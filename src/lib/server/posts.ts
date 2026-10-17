@@ -28,6 +28,7 @@ export interface Post {
 	rt: string; // root post id (self on top-level)
 	rc?: number; // direct reply count, bumped read-modify-write
 	an?: 0 | 1; // 1 anonymous, 0 attached to profile; missing (legacy) is treated as anonymous
+	pv?: 1; // private reply: only its writer and the root post's author ever see it
 }
 
 export type PostView = {
@@ -38,6 +39,7 @@ export type PostView = {
 	an?: 1;
 	au?: string;
 	u?: string;
+	pv?: 1;
 };
 export type PostNode = { p: PostView; c: PostNode[] };
 
@@ -53,7 +55,7 @@ export class PostError extends Error {
 const is_anon = (p: Pick<Post, 'an'>): boolean => p.an !== 0;
 
 const view = (p: Post, names?: Record<string, string>): PostView => {
-	const base = { id: p.id, x: p.x, d: p.d, rc: p.rc ?? 0 };
+	const base = { id: p.id, x: p.x, d: p.d, rc: p.rc ?? 0, ...(p.pv ? { pv: 1 as const } : {}) };
 	if (is_anon(p)) return p.an === 1 ? { ...base, an: 1 as const } : { ...base, an: 1 as const };
 	const u = names?.[p.au];
 	return { ...base, au: p.au, u: u ?? p.au };
@@ -80,12 +82,14 @@ export async function create_post(
 	uid: string,
 	text: string,
 	pid?: string,
-	anon?: boolean
-): Promise<PostView> {
+	anon?: boolean,
+	pv?: boolean
+): Promise<PostView & { to?: string }> {
 	await ensure(env);
 	const x = text.trim();
 	if (!x) throw new PostError(400, 'empty');
 	if (x.length > MAX_LEN) throw new PostError(400, 'too_long');
+	if (pv && !pid) throw new PostError(400, 'private_needs_parent');
 	let parent: Post | null = null;
 	if (pid) {
 		parent = body(await retrieve_one(env, pid));
@@ -100,7 +104,9 @@ export async function create_post(
 		d: Date.now(),
 		pt: pid ?? '',
 		rt: parent ? parent.rt : id,
-		an: anon ? 1 : 0
+		// a private reply is always signed: the author decides whether to answer a known person
+		an: anon && !pv ? 1 : 0,
+		...(pv ? { pv: 1 as const } : {})
 	};
 	await upsert(env, [
 		{ id, vector: {}, payload: { ...p, ...stale() } as unknown as Record<string, unknown> }
@@ -108,6 +114,11 @@ export async function create_post(
 	if (parent) await set_payload(env, pid!, { rc: (parent.rc ?? 0) + 1 }).catch(() => {});
 	if (is_anon(p)) return view(p);
 	const names = await names_for(env, [p]).catch(() => ({}));
+	// the caller notifies the root author; to stays server side and never reaches the replier
+	if (pv) {
+		const root = parent!.rt === parent!.id ? parent! : body(await retrieve_one(env, parent!.rt));
+		return { ...view(p, names), to: root?.au };
+	}
 	return view(p, names);
 }
 
@@ -146,14 +157,17 @@ export async function search_posts(
 }
 
 /** the whole thread in one scroll (rt is on every reply), assembled into a tree */
-export async function thread(env: QEnv, id: string): Promise<PostNode | null> {
+export async function thread(env: QEnv, id: string, viewer?: string): Promise<PostNode | null> {
 	await ensure(env);
 	const root = body(await retrieve_one(env, id));
 	if (!root || root.s !== 'po') return null;
 	const rest = (await scroll(env, f(eq('s', 'po'), eq('rt', root.rt)), THREAD_MAX)) as unknown as {
 		payload: Post;
 	}[];
-	const posts = rest.map((pt) => pt.payload);
+	const top = root.rt === root.id ? root : body(await retrieve_one(env, root.rt));
+	const may_see = (p: Post) => !p.pv || (!!viewer && (viewer === p.au || viewer === top?.au));
+	const posts = rest.map((pt) => pt.payload).filter(may_see);
+	if (!may_see(root)) return null;
 	const names = await names_for(env, [root, ...posts]).catch(() => ({}));
 	return build_tree(root, posts, names);
 }
@@ -178,4 +192,12 @@ export function build_tree(
 		c: (kids.get(p.id) ?? []).map(node)
 	});
 	return node(root);
+}
+
+/** true when uid wrote the thread's root post, the one person private replies are for */
+export async function wrote_root(env: QEnv, id: string, uid: string): Promise<boolean> {
+	if (!uid) return false;
+	const p = body(await retrieve_one(env, id));
+	const root = p && p.rt !== p.id ? body(await retrieve_one(env, p.rt)) : p;
+	return root?.au === uid;
 }

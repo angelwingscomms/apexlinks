@@ -2,15 +2,19 @@
 	import { ago } from '$lib/time';
 	import type { PostNode } from '$lib/server/posts';
 	import Self from './PostRow.svelte';
+	import { chat_url } from '$lib/links';
 
 	let {
 		node,
 		depth = 0,
-		onreply
+		onreply,
+		mine = false
 	}: {
 		node: PostNode;
 		depth?: number;
 		onreply: (pid: string, x: string) => Promise<boolean>;
+		/** the viewer wrote the root post: private replies are theirs to answer */
+		mine?: boolean;
 	} = $props();
 
 	let open = $state(false);
@@ -36,6 +40,12 @@
 			<a href="/@{node.p.u}" class="text-ink hover:underline">@{node.p.u}</a>
 		{/if}
 		<span>· {ago(node.p.d)}</span>
+		{#if node.p.pv}
+			<span class="text-accent">only you two can see this</span>
+			{#if mine && node.p.au}
+				<a href={chat_url(node.p.u, node.p.au)} class="text-ink hover:underline">message them</a>
+			{/if}
+		{/if}
 		<button class="transition-colors hover:text-ink" onclick={() => (open = !open)}>reply</button>
 	</p>
 
@@ -62,6 +72,6 @@
 	{/if}
 
 	{#each node.c as child (child.p.id)}
-		<Self node={child} depth={depth + 1} {onreply} />
+		<Self node={child} depth={depth + 1} {onreply} {mine} />
 	{/each}
 </div>

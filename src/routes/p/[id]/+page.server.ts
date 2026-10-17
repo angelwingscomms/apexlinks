@@ -1,10 +1,11 @@
 import { error } from '@sveltejs/kit';
 import { env } from '$env/dynamic/private';
-import { thread } from '$lib/server/posts';
+import { thread, wrote_root } from '$lib/server/posts';
 import type { PageServerLoad } from './$types';
 
-export const load: PageServerLoad = async ({ params }) => {
-	const t = await thread(env, params.id);
+export const load: PageServerLoad = async ({ params, locals }) => {
+	const t = await thread(env, params.id, locals.user?.id);
 	if (!t) throw error(404, 'no such post');
-	return { t };
+	// mine: this viewer wrote the root, so private replies are addressed to them
+	return { t, mine: await wrote_root(env, params.id, locals.user?.id ?? '') };
 };

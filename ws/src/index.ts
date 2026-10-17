@@ -62,6 +62,31 @@ const worker: ExportedHandler<Env> = {
 			return Response.json(result, { status: result.ok ? 200 : 502 });
 		}
 
+		// a post's author hears someone answered privately; the text is fixed here, so the app
+		// still cannot push arbitrary words at anyone
+		if (url.pathname === '/notice/private-reply' && request.method === 'POST') {
+			const secret = await get_secret(env.SECRET, env.DEV_SECRET);
+			const auth = request.headers.get('authorization');
+			if (!secret || auth !== `Bearer ${secret}`) return new Response('denied', { status: 403 });
+			const b = (await request.json().catch(() => null)) as {
+				uid?: unknown;
+				post?: unknown;
+			} | null;
+			if (typeof b?.uid !== 'string' || typeof b.post !== 'string')
+				return new Response('bad body', { status: 400 });
+			await env.CHAT_HUB.get(env.CHAT_HUB.idFromName(b.uid)).fetch(
+				new Request('https://dummy/push', {
+					method: 'POST',
+					body: JSON.stringify({
+						title: 'red',
+						body: 'someone replied privately to your post',
+						url: `/p/${encodeURIComponent(b.post)}`
+					})
+				})
+			);
+			return new Response('ok');
+		}
+
 		if (url.pathname === '/online' && request.method === 'POST') {
 			const secret = await get_secret(env.SECRET, env.DEV_SECRET);
 			const auth = request.headers.get('authorization');

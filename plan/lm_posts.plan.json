@@ -26,7 +26,7 @@
 		"c": {
 			"private_replies": {
 				"s": "Anyone can answer a post privately; the author decides whether to reveal themselves.\n1. Post gains `pv?: 1` (private reply), indexed as an integer. POST /api/posts accepts pv: true only with a pid; a private reply is always named (an 0).\n2. thread(env, root, viewer) shows a private reply only to its writer and to the root post's author; everyone else never receives it. feed() and search_posts never return pv posts.\n3. The root author is told: a web push 'someone replied privately to your post' linking /p/{root id}, through the helper the app already uses for server-side pushes in src/lib/server/push.ts.\n4. PostRow: a private reply shows 'only you two can see this'; to the root author it also shows 'message them', a link to chat_url(reply username, reply author id).\n5. Tests: a third person's thread has no private replies; nothing the replier receives contains the anonymous root author's id.",
-				"d": 0,
+				"d": 1,
 				"v": "grep -q 'export async function search_posts' src/lib/server/posts.ts",
 				"t": "grep -q 'pv' src/lib/server/posts.ts && grep -q 'only you two can see this' src/routes/p/[id]/PostRow.svelte && pnpm test && pnpm build"
 			},
