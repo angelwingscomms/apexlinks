@@ -32,6 +32,7 @@ export interface User {
 	ac?: string; // this user's own referral code, as a partner
 	invited_by?: string; // uid of the partner whose code this user signed up under
 	es?: number; // ms the about or interests last changed; 0 once vectors.ts embedded them
+	lq?: string[]; // companion facts still waiting to be merged into the about
 }
 
 export interface Message {
