@@ -4,8 +4,10 @@ import {
 	retrieve_one,
 	retrieve_many,
 	scroll,
+	search,
 	set_payload,
 	f,
+	f_not,
 	eq,
 	new_id,
 	type QEnv
@@ -117,6 +119,28 @@ export async function feed(env: QEnv, cursor?: number): Promise<PostView[]> {
 		...(cursor ? { start_from: cursor } : {})
 	})) as unknown as { payload: Post }[];
 	const posts = pts.map((pt) => pt.payload);
+	const names = await names_for(env, posts).catch(() => ({}));
+	return posts.map((p) => view(p, names));
+}
+
+/**
+ * Top-level posts closest in meaning to vec, through view() like every post that leaves the
+ * server. not_by leaves out one author's posts (yours, for "posts like me").
+ */
+export async function search_posts(
+	env: QEnv,
+	vec: number[],
+	not_by?: string,
+	limit = 20
+): Promise<PostView[]> {
+	await ensure(env);
+	const hits = (await search(
+		env,
+		vec,
+		f_not([eq('s', 'po'), eq('pt', '')], not_by ? [eq('au', not_by)] : []),
+		limit
+	)) as unknown as { payload: Post }[];
+	const posts = hits.map((h) => h.payload);
 	const names = await names_for(env, posts).catch(() => ({}));
 	return posts.map((p) => view(p, names));
 }
