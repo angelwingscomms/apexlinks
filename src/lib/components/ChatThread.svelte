@@ -25,6 +25,8 @@
 	import { day_label } from '$lib/time';
 	import Modal from '$lib/components/Modal.svelte';
 	import AiThread from '$lib/components/AiThread.svelte';
+	import GameCard from '$lib/components/GameCard.svelte';
+	import { GAMES, type GameId } from '$lib/games';
 	import {
 		ArrowLeft,
 		Phone,
@@ -35,7 +37,8 @@
 		Send as SendIcon,
 		Sticker,
 		Eye,
-		Smile
+		Smile,
+		Dices
 	} from '@lucide/svelte';
 
 	type FileAttach = { key: string; name: string; size: number; type: string };
@@ -408,6 +411,54 @@
 			messages = confirm_sent(messages, row.cid, { id: m.id, d: m.ts, rp: m.rp, fw: m.fw });
 	}
 
+	let games_open = $state(false);
+
+	function next_n(g: GameId): number {
+		const ns = messages.filter((x) => x.gc?.g === g).map((x) => x.gc!.n);
+		return ns.length ? Math.max(...ns) + 1 : 0;
+	}
+
+	/** id of the newest card of each game in the thread: only it offers the next one */
+	let latest_cards = $derived(
+		new Set(
+			(['n', 'q'] as GameId[])
+				.map((g) =>
+					messages
+						.filter((x) => x.gc?.g === g)
+						.reduce<Msg | null>((a, x) => (!a || x.gc!.n > a.gc!.n ? x : a), null)
+				)
+				.filter((x): x is Msg => !!x)
+				.map((x) => x.id)
+		)
+	);
+
+	const answers_to = (card: Msg) =>
+		messages.filter((x) => x.rp === card.id && !x.dx).map((x) => ({ mine: x.f === me, text: x.x }));
+
+	async function deal(g: GameId) {
+		games_open = false;
+		const res = await fetch(`/api/games/${data.peer}`, {
+			method: 'POST',
+			headers: { 'content-type': 'application/json' },
+			body: JSON.stringify({ g, n: next_n(g) })
+		}).catch(() => null);
+		if (!res?.ok) return;
+		const { m } = await res.json();
+		if (m.dup || messages.some((x) => x.id === m.id)) return;
+		add_msg({ s: 'm', id: m.id, c: '', f: me!, t: data.peer, x: m.x, gc: m.gc, d: m.ts });
+	}
+
+	async function answer_card(card: Msg, t: string) {
+		replyTo = card;
+		text = t;
+		await send();
+	}
+
+	function reply_card(card: Msg) {
+		replyTo = card;
+		composerInput?.focus();
+	}
+
 	async function do_delete(m: Msg, scope: 'me' | 'all') {
 		const res = await fetch(`/api/messages/${m.id}/delete`, {
 			method: 'POST',
@@ -676,25 +727,12 @@
 		<div class="flex shrink-0 items-center gap-1.5">
 			<button
 				class="btn btn-icon"
-				aria-label="truth or dare"
+				aria-label="games"
 				aria-pressed={tod_mode}
-				title="truth or dare"
-				onclick={toggle_tod}
+				title="games"
+				onclick={() => (games_open = true)}
 			>
-				<svg viewBox="0 0 24 24" class="h-4 w-4" aria-hidden="true"
-					><path fill="currentColor" class="text-danger" d="M12 2a10 10 0 0 0 0 20V2Z" /><path
-						fill="currentColor"
-						class="text-tod-blue"
-						d="M12 2a10 10 0 0 1 0 20V2Z"
-					/><circle
-						cx="12"
-						cy="12"
-						r="10"
-						fill="none"
-						stroke="currentColor"
-						stroke-width="1.5"
-					/></svg
-				>
+				<Dices size={15} />
 			</button>
 			<AiThread conv={data.conv} peerName={data.peer_name} />
 			<MuteButton target={data.peer} kind="u" bind:muted label="notifications from this person" />
@@ -765,15 +803,27 @@
 						{day_label(m.d)}
 					</div>
 				{/if}
-				<MessageRow
-					{m}
-					me={me!}
-					{mine}
-					quoted={m.rp ? quoted[m.rp] : null}
-					quoted_name={m.rp ? (quoted[m.rp]?.f === me ? 'you' : data.peer_name) : undefined}
-					actions={actions_for(m)}
-					onaction={on_action}
-				/>
+				{#if m.gc}
+					<GameCard
+						m={m as Msg & { gc: NonNullable<Msg['gc']> }}
+						peer_name={data.peer_name}
+						answers={answers_to(m)}
+						latest={latest_cards.has(m.id)}
+						onanswer={(t) => answer_card(m, t)}
+						onreply={() => reply_card(m)}
+						onnext={() => deal(m.gc!.g)}
+					/>
+				{:else}
+					<MessageRow
+						{m}
+						me={me!}
+						{mine}
+						quoted={m.rp ? quoted[m.rp] : null}
+						quoted_name={m.rp ? (quoted[m.rp]?.f === me ? 'you' : data.peer_name) : undefined}
+						actions={actions_for(m)}
+						onaction={on_action}
+					/>
+				{/if}
 			{/each}
 		</div>
 	{/if}
@@ -1006,6 +1056,29 @@
 		ontogglevideo={toggleVideo}
 	/>
 {/if}
+
+<Modal bind:open={games_open} title="games">
+	<div class="flex flex-col gap-2">
+		<button
+			class="card text-left"
+			onclick={() => {
+				games_open = false;
+				if (!tod_mode) toggle_tod();
+			}}
+		>
+			<span class="font-display text-[16px]">truth or dare</span>
+			<p class="text-[12.5px] text-ink-soft">
+				nine rounds from warm to wild, with lives, dares and rules.
+			</p>
+		</button>
+		{#each ['n', 'q'] as GameId[] as g (g)}
+			<button class="card text-left" onclick={() => deal(g)}>
+				<span class="font-display text-[16px]">{GAMES[g].name}</span>
+				<p class="text-[12.5px] text-ink-soft">{GAMES[g].blurb}</p>
+			</button>
+		{/each}
+	</div>
+</Modal>
 
 {#if reactingTo}
 	<Modal open onclose={() => (reactingTo = null)} title="react">

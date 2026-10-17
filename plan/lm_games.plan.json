@@ -19,20 +19,20 @@
 	},
 	"games_ui": {
 		"s": "the games button, and cards that play inside the thread",
-		"d": 0,
+		"d": 1,
 		"t": "pnpm test && pnpm build",
 		"c": {
 			"games_button": {
 				"s": "The DM header's truth-or-dare button becomes a games button.\n1. In ChatThread.svelte replace the two-tone circle svg button (aria-label 'truth or dare') with a `Dices` icon button, aria-label 'games', aria-pressed while tod_mode.\n2. It opens a Modal titled 'games' with three rows, each a name and a one-line blurb: 'truth or dare' / 'nine rounds from warm to wild, with lives, dares and rules.' (calls the existing toggle_tod()), then GAMES.n and GAMES.q from src/lib/games.ts.\n3. Starting n or q POSTs /api/games/{data.peer} with {g, n: next_n(g)}, where next_n is 1 + the highest gc.n for that g among loaded messages, else 0. Add the returned message to the thread with the same path the composer uses for its own sent rows, then close the modal.\n4. Keep the 'open game' bar, the 'dare {name}?' nudge and every ?tod link working.\n5. Component test: the modal lists three games and starting closer posts g 'q', n 0.",
-				"d": 0,
+				"d": 1,
 				"v": "test -f src/routes/api/games/[peer]/+server.ts",
 				"t": "grep -q \"aria-label=\\\"games\\\"\" src/lib/components/ChatThread.svelte && pnpm test && pnpm build"
 			},
 			"game_card_row": {
-				"s": "A message with gc renders as a playable card.\n1. MessageRow.svelte: when m.gc is set, render a card instead of a bubble: small label GAMES[m.gc.g].name, the card text larger, centred across the thread for both sides.\n2. ChatThread passes per card: answers (replies whose rp is this card id, each {mine, text}), latest (true only on the newest card of that game), onanswer(text), onreply(), onnext().\n3. never have i ever: buttons 'i have' and 'never' send a normal reply (text 'i have' or 'never', reply_to the card id) through the composer's existing send path; hide them once I have answered. Under the card show answers as 'you: i have' and '{peer name}: never'.\n4. closer: an 'answer' button sets the composer's reply target to the card and focuses the input.\n5. latest card only: a quiet 'next card' button POSTs n + 1 like the games button.\n6. Component tests for both games.",
-				"d": 0,
+				"s": "A message with gc renders as a playable card.\n1. src/lib/components/GameCard.svelte, rendered by ChatThread instead of MessageRow when m.gc is set: small label GAMES[m.gc.g].name, the card text larger, centred across the thread for both sides.\n2. ChatThread passes per card: answers (replies whose rp is this card id, each {mine, text}), latest (true only on the newest card of that game), onanswer(text), onreply(), onnext().\n3. never have i ever: buttons 'i have' and 'never' send a normal reply (text 'i have' or 'never', reply_to the card id) through the composer's existing send path; hide them once I have answered. Under the card show answers as 'you: i have' and '{peer name}: never'.\n4. closer: an 'answer' button sets the composer's reply target to the card and focuses the input.\n5. latest card only: a quiet 'next card' button POSTs n + 1 like the games button.\n6. Component tests for both games.",
+				"d": 1,
 				"v": "grep -q 'aria-label=\"games\"' src/lib/components/ChatThread.svelte",
-				"t": "grep -q 'gc' src/lib/components/MessageRow.svelte && grep -q 'i have' src/lib/components/MessageRow.svelte && pnpm test && pnpm build"
+				"t": "grep -q 'gc' src/lib/components/GameCard.svelte && grep -q 'i have' src/lib/components/GameCard.svelte && pnpm test && pnpm build"
 			}
 		}
 	},
