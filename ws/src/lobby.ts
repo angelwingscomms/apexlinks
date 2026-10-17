@@ -38,6 +38,9 @@ export function fits(a: Pref, b: Pref): boolean {
 	return (a.w === 'a' || a.w === b.r) && (b.w === 'a' || b.w === a.r);
 }
 
+/** how many people a report keeps someone away from, newest first */
+const NEVER_MAX = 900;
+
 /** how many recent partners a "next" remembers, so skipping never loops straight back */
 const AVOID = 3;
 
@@ -130,8 +133,9 @@ export class MatchLobby implements DurableObject {
 	async webSocketMessage(ws: WebSocket, raw: string | ArrayBuffer): Promise<void> {
 		const uid = this.state.getTags(ws)[0];
 		if (!uid || typeof raw !== 'string') return;
-		const m = JSON.parse(raw) as { type?: string; skip?: string; tz?: string };
+		const m = JSON.parse(raw) as { type?: string; skip?: string; tz?: string; report?: 1 };
 		if (m.type === 'again') {
+			if (m.report && m.skip) await this.never_again(uid, m.skip);
 			const name = await get_user_name(this.env, uid);
 			await this.try_match(uid, name, m.skip ? [m.skip] : []);
 		} else if (m.type === 'stop') {
@@ -156,6 +160,21 @@ export class MatchLobby implements DurableObject {
 	/** nobody answered the last ping — wake the next pair, and drop stale parks */
 	async alarm(): Promise<void> {
 		await this.wake();
+	}
+
+	private async never_of(uid: string): Promise<string[]> {
+		return (await this.state.storage.get<string[]>(`never:${uid}`)) ?? [];
+	}
+
+	/** a report keeps the pair apart for good, whichever of them is searching */
+	private async never_again(a: string, b: string): Promise<void> {
+		for (const [x, y] of [
+			[a, b],
+			[b, a]
+		]) {
+			const rest = (await this.never_of(x)).filter((u) => u !== y);
+			await this.state.storage.put(`never:${x}`, [y, ...rest].slice(0, NEVER_MAX));
+		}
 	}
 
 	private async get_waiting(): Promise<Waiting[]> {
@@ -311,6 +330,7 @@ export class MatchLobby implements DurableObject {
 		const mine = queue.find((w) => w.uid === uid);
 		const avoid = [...skip, ...(mine?.avoid ?? [])].slice(0, AVOID);
 		const pref = (await this.state.storage.get<Pref>(`pref:${uid}`)) ?? NO_PREF;
+		const never = await this.never_of(uid);
 
 		// a queue entry whose socket has gone is stale — never pair anyone with it
 		const others = queue.filter(
@@ -318,6 +338,7 @@ export class MatchLobby implements DurableObject {
 				w.uid !== uid &&
 				this.state.getWebSockets(w.uid).length > 0 &&
 				!avoid.includes(w.uid) &&
+				!never.includes(w.uid) &&
 				fits(pref, w)
 		);
 

@@ -21,7 +21,7 @@
 	},
 	"lobby": {
 		"s": "who you meet: mutual gender wishes, the closest person waiting, never the one you reported",
-		"d": 0,
+		"d": 1,
 		"t": "pnpm test && pnpm build",
 		"c": {
 			"gender_and_ranking": {
@@ -32,7 +32,7 @@
 			},
 			"report_never_again": {
 				"s": "A report keeps two people apart for good, and pressing start uses a current vector.\n1. lobby.ts: an 'again' message with report: 1 stores the pair both ways in DO storage under `never:<uid>` (array of uids, keep the newest 900) and merges it into avoid for every future try_match of either person.\n2. src/routes/api/wstoken/+server.ts POST awaits fresh_vector(env, uid), giving up after 2 s (Promise.race), before returning the token, so someone who just wrote about themselves is matched on it.\n3. Tests: after a report the pair is never matched again even when they are the only two waiting; wstoken still answers when fresh_vector hangs.",
-				"d": 0,
+				"d": 1,
 				"v": "grep -q 'fits' ws/src/lobby.ts",
 				"t": "grep -q 'never:' ws/src/lobby.ts && grep -q 'fresh_vector' src/routes/api/wstoken/+server.ts && pnpm test && pnpm build"
 			}

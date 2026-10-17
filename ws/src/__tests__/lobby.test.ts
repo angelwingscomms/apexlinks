@@ -602,3 +602,22 @@ describe('MatchLobby — who you want to meet', () => {
 		expect(filter.must).toContainEqual({ has_id: ['guy'] });
 	});
 });
+
+describe('MatchLobby — report', () => {
+	it('a reported pair never meets again, even as the only two waiting', async () => {
+		const state = makeState();
+		const lobby = makeLobby(state, env);
+		await connect(lobby, state, 'alice');
+		const bob = await connect(lobby, state, 'bob');
+		expect(bob.ofType('matched')[0].peer).toBe('alice');
+		await lobby.webSocketMessage(
+			bob as never,
+			JSON.stringify({ type: 'again', skip: 'alice', report: 1 })
+		);
+		const alice = state.getWebSockets('alice')[0];
+		await lobby.webSocketMessage(alice as never, JSON.stringify({ type: 'again' }));
+		expect(alice.ofType('matched')).toHaveLength(1);
+		expect(bob.ofType('matched')).toHaveLength(1);
+		expect(await state.storage.get('never:alice')).toEqual(['bob']);
+	});
+});

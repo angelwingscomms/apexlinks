@@ -5,8 +5,13 @@ vi.mock('$env/dynamic/private', () => ({
 }));
 vi.mock('$app/environment', () => ({ dev: false }));
 vi.mock('$lib/server/hub_client', () => ({ assert_session_current: vi.fn() }));
+const { freshMock } = vi.hoisted(() => ({ freshMock: vi.fn() }));
+vi.mock('$lib/server/vectors', () => ({ fresh_vector: freshMock }));
+vi.mock('$lib/server/device', () => ({
+	ensure_device_session: vi.fn(async () => ({ id: 'g1', username: 'g1' }))
+}));
 
-import { GET } from '../+server';
+import { GET, POST } from '../+server';
 
 beforeEach(() => {
 	vi.useFakeTimers();
@@ -39,5 +44,21 @@ describe('GET /api/wstoken', () => {
 
 	it('401s when not signed in', async () => {
 		await expect(GET({ locals: { user: null } } as never)).rejects.toMatchObject({ status: 401 });
+	});
+});
+
+describe('POST /api/wstoken', () => {
+	it('refreshes the vector before handing out the token', async () => {
+		freshMock.mockResolvedValue([0.1]);
+		const res = await POST({ locals: {} } as never);
+		expect(freshMock).toHaveBeenCalledWith(expect.anything(), 'g1');
+		expect((await res.json()).uid).toBe('g1');
+	});
+
+	it('never waits more than two seconds on a slow model', async () => {
+		freshMock.mockReturnValue(new Promise(() => {}));
+		const pending = POST({ locals: {} } as never);
+		await vi.advanceTimersByTimeAsync(2000);
+		expect((await (await pending).json()).uid).toBe('g1');
 	});
 });

@@ -7,6 +7,7 @@ import { get_key } from '$lib/server/session';
 import { hex } from '$lib/server/crypto';
 import { assert_session_current } from '$lib/server/hub_client';
 import { ensure_device_session } from '$lib/server/device';
+import { fresh_vector } from '$lib/server/vectors';
 
 async function mint(uid: string) {
 	const secret = await get_secret(env.SECRET);
@@ -32,5 +33,11 @@ export const GET: RequestHandler = async ({ locals }) => {
 export const POST: RequestHandler = async ({ locals, platform, cookies, getClientAddress }) => {
 	const user = await ensure_device_session(env, platform, locals, cookies, getClientAddress);
 	if (!user) throw error(401, 'auth');
+	// someone who just wrote about themselves is matched on it, not on last minute's vector;
+	// a slow model never holds the queue up for more than two seconds
+	await Promise.race([
+		fresh_vector(env, user.id).catch(() => null),
+		new Promise((done) => setTimeout(done, 2000))
+	]);
 	return json(await mint(user.id));
 };
