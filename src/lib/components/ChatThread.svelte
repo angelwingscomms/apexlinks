@@ -199,7 +199,8 @@
 	let files: Record<string, File> = {};
 	const uploads = new Map<string, () => void>();
 	let busy = $state(false);
-	let text = $state('');
+	// a dm opened from a post starts with that post quoted, once, never over typed text
+	let text = $state(untrack(() => (data.draft as string | undefined) ?? ''));
 	let scheduleAt = $state('');
 	let showSchedule = $state(false);
 	let online = $state(false);

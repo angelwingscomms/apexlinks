@@ -4,7 +4,7 @@
 	import type { PostNode } from '$lib/server/posts';
 	import PostRow from './PostRow.svelte';
 
-	let { data }: { data: { t: PostNode; mine: boolean } } = $props();
+	let { data }: { data: { t: PostNode; mine: boolean; user?: { id: string } | null } } = $props();
 
 	let x = $state('');
 	let busy = $state(false);
@@ -51,6 +51,9 @@
 		<p class="mt-2 flex items-center gap-2 text-[11px] text-mute">
 			{#if data.t.p.u && !data.t.p.an}
 				<a href="/@{data.t.p.u}" class="text-ink hover:underline">@{data.t.p.u}</a>
+				{#if data.t.p.au !== data.user?.id}
+					<a href="/@chat/{data.t.p.u}?q={data.t.p.id}" class="hover:text-ink">message</a>
+				{/if}
 			{/if}
 			<span
 				>· {ago(data.t.p.d)} · {data.t.p.rc}
@@ -98,7 +101,7 @@
 	{:else}
 		<div class="mt-3">
 			{#each data.t.c as child (child.p.id)}
-				<PostRow node={child} depth={0} onreply={send_reply} mine={data.mine} />
+				<PostRow node={child} depth={0} onreply={send_reply} mine={data.mine} me={data.user?.id} />
 			{/each}
 		</div>
 	{/if}

@@ -32,7 +32,7 @@
 			},
 			"message_poster": {
 				"s": "A named post opens a dm with the post quoted.\n1. On board cards and in PostRow, a named post that is not mine gets 'message', linking to /@chat/{username}?q={post id}.\n2. src/routes/@chat/[username]/+page.server.ts: when q names an existing named post by that same user, return draft = '“' + the post text cut to 140 chars (with '…' when cut) + '”' + newline. Anonymous or missing posts give no draft.\n3. ChatThread takes an optional `draft` prop and seeds the composer with it once, only while the composer is empty, focused at the end.\n4. Tests: the loader builds the quote; an anonymous post id gives none.",
-				"d": 0,
+				"d": 1,
 				"v": "grep -q 'pv' src/lib/server/posts.ts",
 				"t": "grep -q 'draft' src/routes/@chat/[username]/+page.server.ts && grep -q 'draft' src/lib/components/ChatThread.svelte && pnpm test && pnpm build"
 			},

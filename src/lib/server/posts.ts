@@ -201,3 +201,11 @@ export async function wrote_root(env: QEnv, id: string, uid: string): Promise<bo
 	const root = p && p.rt !== p.id ? body(await retrieve_one(env, p.rt)) : p;
 	return root?.au === uid;
 }
+
+/** a dm opened from a named post starts with that post quoted; anonymous ones never resolve */
+export async function quote_of(env: QEnv, id: string, author: string): Promise<string> {
+	const p = body(await retrieve_one(env, id).catch(() => null));
+	if (!p || p.s !== 'po' || is_anon(p) || p.pv || p.au !== author) return '';
+	const x = p.x.length > 140 ? `${p.x.slice(0, 140).trimEnd()}…` : p.x;
+	return `“${x}”\n`;
+}

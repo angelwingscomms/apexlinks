@@ -3,8 +3,11 @@
 	import { ago } from '$lib/time';
 	import type { PostView } from '$lib/server/posts';
 
-	let { data }: { data: { posts: PostView[]; next?: number; user?: { username: string } | null } } =
-		$props();
+	let {
+		data
+	}: {
+		data: { posts: PostView[]; next?: number; user?: { id: string; username: string } | null };
+	} = $props();
 
 	let x = $state('');
 	// whispers: anonymous unless you choose to sign it
@@ -164,6 +167,12 @@
 					</span>
 				</p>
 			</a>
+			{#if p.u && !p.an && p.au !== data.user?.id}
+				<a
+					href="/@chat/{p.u}?q={p.id}"
+					class="-mt-1 block pl-4 text-[11px] text-mute hover:text-ink">message @{p.u}</a
+				>
+			{/if}
 		{/each}
 	</div>
 

@@ -8,13 +8,15 @@
 		node,
 		depth = 0,
 		onreply,
-		mine = false
+		mine = false,
+		me = ''
 	}: {
 		node: PostNode;
 		depth?: number;
 		onreply: (pid: string, x: string) => Promise<boolean>;
 		/** the viewer wrote the root post: private replies are theirs to answer */
 		mine?: boolean;
+		me?: string;
 	} = $props();
 
 	let open = $state(false);
@@ -47,6 +49,9 @@
 			{/if}
 		{/if}
 		<button class="transition-colors hover:text-ink" onclick={() => (open = !open)}>reply</button>
+		{#if node.p.u && !node.p.an && !node.p.pv && node.p.au !== me}
+			<a href="/@chat/{node.p.u}?q={node.p.id}" class="transition-colors hover:text-ink">message</a>
+		{/if}
 	</p>
 
 	{#if open}
@@ -72,6 +77,6 @@
 	{/if}
 
 	{#each node.c as child (child.p.id)}
-		<Self node={child} depth={depth + 1} {onreply} {mine} />
+		<Self node={child} depth={depth + 1} {onreply} {mine} {me} />
 	{/each}
 </div>
