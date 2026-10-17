@@ -20,7 +20,7 @@
 	},
 	"companion_page": {
 		"s": "/chatbot says what it is for and shows the description being written.\n1. Intro line above the start control: 'talk to red. it asks about you and writes who you are into your description, so it can find people like you. it asks before adding anything personal, and you can change every word.'\n2. Below the transcript, a 'your description' panel: DescriptionBox (src/lib/components/DescriptionBox.svelte) with the user's current about from the page load. When onlearn fires, replace the value unless the textarea has focus, and fade the panel in once so the change is noticed.\n3. Rename the nav label 'bot' to 'get known' in src/lib/nav.ts (same route) and update the nav test.\n4. Component test: an onlearn result updates the panel text.",
-		"d": 0,
+		"d": 1,
 		"v": "grep -q 'onlearn' src/lib/live.ts && test -f src/lib/components/DescriptionBox.svelte",
 		"t": "grep -q 'DescriptionBox' src/routes/chatbot/+page.svelte && grep -q 'get known' src/lib/nav.ts && pnpm test && pnpm build"
 	}

@@ -2,6 +2,13 @@
 	import { onDestroy } from 'svelte';
 	import { LiveSession, type Provider } from '$lib/live';
 	import { Mic, MicOff, PhoneOff, LoaderCircle, AudioLines } from '@lucide/svelte';
+	import DescriptionBox from '$lib/components/DescriptionBox.svelte';
+
+	let { data }: { data: { about: string } } = $props();
+
+	let about = $state(data.about);
+	// bumps on each merge so the panel fades in once and the change is noticed
+	let learned = $state(0);
 
 	type Row = { r: 'u' | 'b'; t: string };
 
@@ -31,7 +38,11 @@
 			onsaid: said,
 			onstate: (v) => (phase = v),
 			onerr: (m) => (err = m),
-			onlevel: (v) => (talking = v)
+			onlevel: (v) => (talking = v),
+			onlearn: (a) => {
+				about = a;
+				learned++;
+			}
 		});
 		await s.start(who);
 	}
@@ -55,12 +66,13 @@
 </script>
 
 <div class="wrap flex min-h-0 flex-1 flex-col gap-4 py-6">
-	<p class="eyebrow">bot</p>
+	<p class="eyebrow">get known</p>
 	<p class="text-sm text-mute">
 		{#if phase === 'live'}
 			talk. it hears you while it speaks — cut in whenever.
 		{:else}
-			a voice that is trying to actually know you. not to agree with you.
+			talk to red. it asks about you and writes who you are into your description, so it can find
+			people like you. it asks before adding anything personal, and you can change every word.
 		{/if}
 	</p>
 
@@ -68,7 +80,7 @@
 		{#each rows as row, i (i)}
 			<div class="text-sm {row.r === 'u' ? 'text-ink' : 'text-ink-soft'}">
 				<span class="text-[10px] uppercase tracking-[0.2em] text-faint">
-					{row.r === 'u' ? 'you' : 'bot'}
+					{row.r === 'u' ? 'you' : 'red'}
 				</span>
 				<p class="mt-1 whitespace-pre-wrap">{row.t}</p>
 			</div>
@@ -76,6 +88,14 @@
 		{#if phase === 'live' && !rows.length}
 			<p class="text-sm text-faint">say something.</p>
 		{/if}
+	</div>
+
+	<div class="border-t border-line pt-3">
+		<label class="eyebrow" for="bot-about">your description</label>
+		{#key learned}
+			{#if learned}<p class="reveal text-[11.5px] text-accent">red just added to this</p>{/if}
+		{/key}
+		<DescriptionBox id="bot-about" value={about} />
 	</div>
 
 	{#if err}

@@ -78,9 +78,9 @@ export const NAV: NavItem[] = [
 	},
 	{
 		href: '/chatbot',
-		label: 'bot',
+		label: 'get known',
 		icon: Bot,
-		line: 'a voice that is trying to actually know you. not to agree with you.',
+		line: 'talk to red. it gets to know you and writes who you are, so it can find your people.',
 		group: 'you',
 		auth: true,
 		keys: ['ai', 'voice', 'companion', 'gemini', 'grok']
