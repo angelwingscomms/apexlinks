@@ -2,6 +2,7 @@ import type { User } from '../types';
 import { ensure, overwrite_payload, type QEnv } from './qdrant';
 import { get_user } from './user';
 import { stale, user_text } from './vectors';
+import { ABOUT_MAX } from '../limits';
 import { normalize_username, validate_username, username_free } from './username';
 
 // save editable profile fields; a changed about or interests is re-embedded by vectors.ts
@@ -35,7 +36,7 @@ export async function save_profile(
 	const merged: User = {
 		...cur,
 		u: username,
-		a: data.about ?? cur.a,
+		a: data.about === undefined ? cur.a : data.about.slice(0, ABOUT_MAX),
 		i: data.interests ?? cur.i,
 		ag: data.age ?? cur.ag,
 		r: data.gender ?? cur.r,

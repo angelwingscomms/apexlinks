@@ -69,6 +69,14 @@ describe('save_profile', () => {
 	});
 });
 
+describe('about length', () => {
+	it('cuts the about to 1800 characters', async () => {
+		getUserMock.mockResolvedValue({ ...BASE_USER, u: 'ada' });
+		await save_profile(ENV, 'uid', { about: 'x'.repeat(2000) });
+		expect(upsertMock.mock.calls[0][2].a).toHaveLength(1800);
+	});
+});
+
 describe('interests are private but still match', () => {
 	it('a change to them alone re-embeds, since matching is the only thing they are for', async () => {
 		getUserMock.mockResolvedValue({ ...BASE_USER, u: 'ada', i: ['jazz'] });

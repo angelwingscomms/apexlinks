@@ -2,11 +2,12 @@
 	"_": "lm_core: the homepage becomes talk, with video, a free gender filter, better pairing and an inline description editor. Read docs/like-minds.md first (thesis, settled decisions 1-5).\n\nREPO /home/ed/i/red, live at red.apexlinks.org. SvelteKit 2 + Svelte 5 RUNES ONLY ($props/$state/$derived/$effect, never `export let`), Tailwind v4, Cloudflare Workers. `ws/` is a second Worker (x2-ws) with Durable Objects; the random-talk queue is the MatchLobby DO in ws/src/lobby.ts (one global instance). Qdrant collection x2live via src/lib/server/qdrant.ts (named vector V = 'n', 2048-d; filters need payload indexes; reads swallow errors). Profile text: User.a (about) and User.i (interests) in src/lib/types.ts; gender User.r is 'm'|'f'|'o'. Saves go through save_profile in src/lib/server/profile.ts (partial updates; it stamps `es` so src/lib/server/vectors.ts re-embeds; never embed inline). fresh_vector(env, uid) in vectors.ts embeds on demand.\n\nTALK TODAY: src/routes/talk/+page.svelte (phases idle|searching|call|ended; start() POSTs /api/wstoken which mints a guest account if needed, then opens the lobby WebSocket at j.match with subprotocol x2.uid.exp.t). Calls use CallMesh from src/lib/call.ts (open(video), setVideo, setMic, announce, handle, hangup(silent)); the call UI is src/lib/components/CallOverlay.svelte (props canVideo, videoOn, ontogglevideo already exist) with tiles from CallTile.svelte. src/lib/components/ChatThread.svelte is the reference for video wiring (startCall, toggleVideo, VIDEO_FALLBACK from call.ts). Lobby messages client->lobby: again {skip}, stop, park {tz}, unpark; lobby->client: searching {n}, waiting {n}, parked, matched {peer, peer_name, conv, shared}.\n\nCONVENTIONS: pnpm only, never npm or npx. snake_case. Stored payload keys single letters with a comment at the definition. All UI text lowercase, no emoji. No code comments except a non-obvious why. No inline style= and no <style> blocks: class strings in a const, bound with class={...}. Tokens and classes in src/app.css (ink, ink-soft, mute, faint, line, panel, accent, danger; .btn .btn-ghost .btn-amber .btn-icon .card .eyebrow .display .h1 .reveal). Icons from '@lucide/svelte'. localStorage reads and writes always in try/catch.\n\nGATES: `pnpm test` and `pnpm build` must pass. Never gate on `pnpm check` (about 53 pre-existing errors). Run `pnpm exec prettier --write <files you touched>` before marking. Never start a dev server unless a step says so; `.log` at the repo root holds dev output when Ed runs one. Port 8787 on this machine is taken by caveman-proxy, which the ws dev worker also wants.\n\nGIT: the tree may carry an old uncommitted prettier reformat of unrelated files (.log, docs/mlvc-calls.md, src/lib/data/seat_deck.ts, src/lib/data/tod_deck.ts, src/lib/links.ts, src/routes/api/posts/+server.ts, two tests, src/routes/blog/+page.svelte). Never `git add -A` or `git add .`; stage only files your step changed. Commit after each mark: `type(scope): imperative, lowercase, at most 50 chars`, blank line, body wrapped at 72, last line `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`. Push only from master in /home/ed/i/red. Never deploy: deploys need Ed (docs/like-minds.md, ship runbook).",
 	"description": {
 		"s": "one description, editable inline, saved as you type",
+		"d": 0,
 		"t": "pnpm test && pnpm build",
 		"c": {
 			"about_limits_and_guests": {
 				"s": "The profile endpoint is ready for an inline editor that a brand-new visitor can use.\n1. New src/lib/limits.ts exporting ABOUT_MAX = 1800 (Ed's multiple-of-9 rule).\n2. save_profile slices data.about to ABOUT_MAX.\n3. POST /api/profile (src/routes/api/profile/+server.ts): identity is locals.user, else ensure_device_session(env, platform, locals, cookies, getClientAddress) exactly as /api/send does, so typing on the homepage creates the guest account; 401 only when both fail.\n4. Map save_profile's Error('bad_username') and Error('username_taken') to 400 with that message instead of a 500.\n5. Tests: over-long about is cut to 1800; a device session can save; taken username is a 400.",
-				"d": 0,
+				"d": 1,
 				"v": "grep -q 'export async function save_profile' src/lib/server/profile.ts",
 				"t": "test -f src/lib/limits.ts && grep -q 'ABOUT_MAX' src/lib/server/profile.ts && grep -q 'ensure_device_session' src/routes/api/profile/+server.ts && pnpm test && pnpm build"
 			},
@@ -20,6 +21,7 @@
 	},
 	"lobby": {
 		"s": "who you meet: mutual gender wishes, the closest person waiting, never the one you reported",
+		"d": 0,
 		"t": "pnpm test && pnpm build",
 		"c": {
 			"gender_and_ranking": {
@@ -38,6 +40,7 @@
 	},
 	"talk": {
 		"s": "the talk screen: video, safety, prefs and the description on one screen",
+		"d": 0,
 		"t": "pnpm test && pnpm build",
 		"c": {
 			"talk_component_video": {
@@ -56,6 +59,7 @@
 	},
 	"home": {
 		"s": "the homepage is talk",
+		"d": 0,
 		"t": "pnpm test && pnpm build",
 		"c": {
 			"home_is_talk": {
