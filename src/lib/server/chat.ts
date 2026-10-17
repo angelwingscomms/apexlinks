@@ -39,13 +39,15 @@ export type Draft = {
 	forwarded?: boolean;
 	view_once?: boolean;
 	sg?: Message['sg'];
+	gc?: Message['gc'];
+	id?: string;
 };
 
 async function store(env: QEnv, base: Pick<Message, 'c' | 'f' | 't' | 'gr'>, d: Draft) {
 	await ensure(env);
 	const m: Message = {
 		s: 'm',
-		id: new_id(),
+		id: d.id ?? new_id(),
 		...base,
 		x: d.text,
 		...(d.image ? { im: d.image } : {}),
@@ -54,6 +56,7 @@ async function store(env: QEnv, base: Pick<Message, 'c' | 'f' | 't' | 'gr'>, d: 
 		...(d.sticker ? { sk: d.sticker } : {}),
 		...(d.forwarded ? { fw: true } : {}),
 		...(d.sg ? { sg: d.sg } : {}),
+		...(d.gc ? { gc: d.gc } : {}),
 		d: Date.now()
 	};
 	// the kind is recorded up front because it is the one thing a view-once message still has

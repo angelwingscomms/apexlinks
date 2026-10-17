@@ -626,6 +626,7 @@ function build_relay_payload(type: string, body: Record<string, unknown>): Recor
 		group: body.group,
 		reply_msg: body.reply_msg,
 		sg: body.sg,
+		gc: body.gc,
 		ts: body.ts
 	};
 }

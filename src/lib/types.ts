@@ -75,6 +75,7 @@ export interface Message {
 		m?: string; // named uid, on n
 		f?: 'h' | 't'; // coin flip, on n
 	}; // immutable group seat move, circle history
+	gc?: { g: import('./games').GameId; n: number }; // game card: game id and card number
 	// view once — see src/lib/server/viewonce.ts. Content never rides in a thread payload:
 	// it is handed out once per recipient by /api/messages/[id]/view and then destroyed.
 	vo?: 1; // this message is view once

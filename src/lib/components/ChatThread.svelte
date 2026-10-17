@@ -513,6 +513,7 @@
 					fw: m.fw as boolean | undefined,
 					vo: m.vo as 1 | undefined,
 					vk: m.vk as Msg['vk'],
+					gc: m.gc as Msg['gc'],
 					d: m.ts as number
 				});
 				// the thread is open, so nothing here is unread — keep the badge honest
