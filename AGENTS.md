@@ -22,7 +22,15 @@ Global conventions live in `~/.agents/AGENTS.md`. This file holds only what is s
 
 ## Video calls (standing, 2026-10-11)
 
-Implement now: `docs/mlvc-calls.md`. Low-bitrate talking-head WebRTC in `src/lib/call.ts` (AV1>VP9>H264, 540p24, adaptive bitrate). Do **not** vendor microsoft/MLVC. Talk stays audio-only. No SFU, no Worker encoder.
+Implement now: `docs/mlvc-calls.md`. Low-bitrate talking-head WebRTC in `src/lib/call.ts` (AV1>VP9>H264, 540p24, adaptive bitrate). Do **not** vendor microsoft/MLVC. No SFU, no Worker encoder. Since 2026-10-17 talk (`src/lib/components/Talk.svelte`, the homepage) offers video through the same CallMesh path, with the stranger's picture veiled until tapped.
+
+## Like minds (2026-10-17)
+
+- Read `docs/like-minds.md` first; plans `plan/lm_*.plan.json`; marketing `docs/marketing.md`.
+- Models: `src/lib/server/or.ts` — `embed`/`embed_many` (nvidia/nemotron-3-embed-1b:free, 2048-d, named vector `n`) and `quick` (liquid/lfm-2.5-2.6b:free), secret `OPENROUTER`. Free tier: 20 req/min for the whole app.
+- Writers never embed inline: they stamp `es` (vectors.ts `stale()`); `/api/cron/vectors` (x2-ws cron) sweeps 8 a minute; `fresh_vector()` embeds on demand.
+- Description cap `ABOUT_MAX` in `src/lib/limits.ts`; edited only through `DescriptionBox.svelte` (2160 ms debounce).
+- Deploys are manual (`wrangler deploy`, app and `-c ws/wrangler.jsonc`) and need Ed; run `scripts/add-vector-n.mjs --apply` before the first deploy of the embedding switch.
 
 ## local QA
 

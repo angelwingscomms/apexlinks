@@ -6,7 +6,6 @@ Ed 2026-10-11: ship this immediately. Standing order for Claude in `~/i/red` (li
 
 - Do not clone, convert, or run MLVC (Python, ONNX, CoreML, QNN, C++ `msrtc_rans`). No browser payload type, no WebCodecs codec string, no WASM release. Weights 18.3M / 5.4M. Hybrid CPU entropy + NPU. Fixed YUV420 8-bit graphs. Cloudflare Workers cannot encode it.
 - Do not add an SFU, Cloudflare Calls, a transcode Worker, a Lightning sidecar, or `onnxruntime-web` inference for video. Mesh stays P2P.
-- Do not change talk (`src/routes/talk/+page.svelte`): it is audio-only (`mesh.open(false)`).
 - Do not change ws signal routing (`ws/src/hub.ts` `type: 'signal'`). Offers stay SDP.
 - Do not add UI chrome, a "HD" toggle, or copy that says "MLVC" / "AI codec".
 - Do not touch TOD, auth, Qdrant, R2, or pending `plan/tod*.plan.json` work.
@@ -17,7 +16,7 @@ One owner: `src/lib/call.ts`. Callers stay dumb:
 
 - `src/lib/components/ChatThread.svelte` (1:1 DM)
 - `src/routes/~[handle]/+page.svelte` (room mesh)
-- `src/routes/talk/+page.svelte` (audio only — no video path)
+- `src/lib/components/Talk.svelte` (the homepage; video since 2026-10-17, camera remembered, stranger veiled until tapped)
 
 All three already construct `CallMesh` and fetch TURN from `POST /api/turn`. Keep that.
 
@@ -47,10 +46,10 @@ Do not munge SDP by hand.
 
 After `setLocalDescription` of every offer/answer, and after `setVideo` renegotiation, for each video `RTCRtpSender`:
 
-| situation | maxBitrate | scaleResolutionDownBy | maxFramerate |
-| --- | --- | --- | --- |
-| 1:1 (`pcs.size === 1`) | 400_000 | 1 | 24 |
-| room, n remote peers | `Math.max(120_000, Math.floor(400_000 / n))` | n >= 3 ? 2 : 1 | 24 |
+| situation              | maxBitrate                                   | scaleResolutionDownBy | maxFramerate |
+| ---------------------- | -------------------------------------------- | --------------------- | ------------ |
+| 1:1 (`pcs.size === 1`) | 400_000                                      | 1                     | 24           |
+| room, n remote peers   | `Math.max(120_000, Math.floor(400_000 / n))` | n >= 3 ? 2 : 1        | 24           |
 
 `sender.getParameters()`, patch `encodings[0]`, `setParameters`. If `encodings` is empty, skip (browser will fill after the first packet — retry once on `onnegotiationneeded` or next stats tick).
 

@@ -59,7 +59,7 @@
 	},
 	"home": {
 		"s": "the homepage is talk",
-		"d": 0,
+		"d": 1,
 		"t": "pnpm test && pnpm build",
 		"c": {
 			"home_is_talk": {
@@ -69,10 +69,10 @@
 				"t": "grep -q '<Talk' src/routes/+page.svelte && grep -q 'redirect' src/routes/talk/+server.ts && ! grep -q \"'/talk'\" src/routes/sitemap.xml/+server.ts && pnpm test && pnpm build"
 			},
 			"docs_and_blog": {
-				"s": "The repo's own docs match what shipped.\n1. AGENTS.md 'Video calls' section: talk now offers video through the same CallMesh path; MLVC itself is still not vendored. Add one line each for the models (or.ts), the vector sweeper (vectors.ts, `es`, /api/cron/vectors) and the description cap (src/lib/limits.ts).\n2. docs/mlvc-calls.md: remove 'Do not change talk ... audio-only' and say talk uses the same video path.\n3. content/blog/*.md: the product is red, not x2 (replace the name and the 'Where x2 fits' headings).",
-				"d": 0,
+				"s": "The repo's own docs match what shipped.\n1. AGENTS.md 'Video calls' section: talk now offers video through the same CallMesh path; MLVC itself is still not vendored. Add one line each for the models (or.ts), the vector sweeper (vectors.ts, `es`, /api/cron/vectors) and the description cap (src/lib/limits.ts).\n2. docs/mlvc-calls.md: remove 'Do not change talk ... audio-only' and say talk uses the same video path.\n3. content/blog/*.md: the product is red, not x2 (replace the name and the 'Where x2 fits' headings; keep the x2-vs-omegle-vs-discord slug so its URL lives). content/ is gitignored, so this lives on the build machine only.",
+				"d": 1,
 				"v": "grep -q '<Talk' src/routes/+page.svelte",
-				"t": "! grep -q 'Talk stays audio-only' AGENTS.md && ! grep -rqw 'x2' content/blog && pnpm build"
+				"t": "! grep -q 'Talk stays audio-only' AGENTS.md && ! grep -rqP '\\bx2\\b(?!-)' content/blog && pnpm build"
 			}
 		}
 	}
