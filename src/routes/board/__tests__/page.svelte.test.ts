@@ -48,4 +48,55 @@ describe('/board', () => {
 		await fireEvent.click(screen.getByRole('button', { name: 'post' }));
 		await vi.waitFor(() => expect(screen.getByText(/too fast/)).toBeInTheDocument());
 	});
+
+	it('posts anonymously unless you choose to sign it', async () => {
+		const fetchMock = vi.fn(async () => Response.json({ p: post }));
+		vi.stubGlobal('fetch', fetchMock);
+		render(Page, { props: { data: { posts: [], user: { username: 'ada' } } } });
+		expect(screen.getByRole('button', { name: 'anonymous' })).toBeInTheDocument();
+		await fireEvent.input(screen.getByPlaceholderText(/anything, to everyone/), {
+			target: { value: 'hello' }
+		});
+		await fireEvent.click(screen.getByRole('button', { name: 'post' }));
+		await vi.waitFor(() =>
+			expect(JSON.parse((fetchMock.mock.calls[0][1] as RequestInit).body as string)).toEqual({
+				x: 'hello',
+				anon: true
+			})
+		);
+		await fireEvent.click(screen.getByRole('button', { name: 'anonymous' }));
+		expect(screen.getByRole('button', { name: 'post as @ada' })).toBeInTheDocument();
+	});
+
+	it('searches once the typing pauses and shows the results', async () => {
+		vi.useFakeTimers();
+		const fetchMock = vi.fn(async () =>
+			Response.json({ posts: [{ id: 'p9', x: 'cannot sleep again', d: Date.now(), rc: 0, an: 1 }] })
+		);
+		vi.stubGlobal('fetch', fetchMock);
+		render(Page, { props: { data: { posts: [post] } } });
+		await fireEvent.input(screen.getByLabelText('search posts'), { target: { value: 'sleep' } });
+		await vi.advanceTimersByTimeAsync(539);
+		expect(fetchMock).not.toHaveBeenCalled();
+		await vi.advanceTimersByTimeAsync(1);
+		expect(fetchMock).toHaveBeenCalledWith('/api/posts/search?q=sleep');
+		vi.useRealTimers();
+		await vi.waitFor(() => expect(screen.getByText('cannot sleep again')).toBeInTheDocument());
+		expect(screen.queryByText('first blood')).toBeNull();
+	});
+
+	it('posts like me without a description sends you to say who you are', async () => {
+		vi.stubGlobal(
+			'fetch',
+			vi.fn(async () => new Response('{}', { status: 409 }))
+		);
+		render(Page, { props: { data: { posts: [post] } } });
+		await fireEvent.click(screen.getByRole('button', { name: 'posts like me' }));
+		await vi.waitFor(() =>
+			expect(screen.getByRole('link', { name: /tell red who you are first/ })).toHaveAttribute(
+				'href',
+				'/'
+			)
+		);
+	});
 });
