@@ -233,3 +233,6 @@ still there, so setting `V` back to `'t'` in `src/lib/server/qdrant.ts` restores
   signed-out search
 - 891ac56, a4d8d31, 6229255 games: decks, dealer, gc on messages, deal endpoint
 - 1802bcc ai: nemotron embeddings and lfm via OpenRouter, async vector sweeper
+- all four plans finished 2026-10-17 (plans archived in wip-plans/, 1462 tests, build green).
+  Nothing is deployed yet: see the ship runbook. Not yet checked in a real browser: a two-person
+  video talk, the companion's learn tool against the live providers, and the free models' answers.
