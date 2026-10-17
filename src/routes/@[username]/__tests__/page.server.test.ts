@@ -77,3 +77,20 @@ describe('GET /@[username] — resolving the handle', () => {
 		expect(uidByUsernameMock).toHaveBeenCalledWith(expect.anything(), 'bob');
 	});
 });
+
+describe('GET /@[username] — how alike', () => {
+	it('shows the cosine of the two vectors as a whole percent', async () => {
+		retrieveOneMock.mockImplementation(async (_e: unknown, id: string) => ({
+			id,
+			payload: user(),
+			vector: { n: id === 'bob' ? [1, 0] : [1, 1] }
+		}));
+		const data = (await load(event('bob', 'me'))) as { alike: number | null };
+		expect(data.alike).toBe(71);
+	});
+
+	it('shows nothing until both people have a vector, or to signed-out readers', async () => {
+		expect(((await load(event('bob', 'me'))) as { alike: unknown }).alike).toBeNull();
+		expect(((await load(event('bob', null))) as { alike: unknown }).alike).toBeNull();
+	});
+});

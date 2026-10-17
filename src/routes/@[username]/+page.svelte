@@ -47,7 +47,7 @@
 
 	let commonText = $state<string | null>(null);
 	let commonLoading = $state(false);
-	let commonError = $state<'insufficient_credits' | 'llm_error' | 'blank_profiles' | null>(null);
+	let commonError = $state<'busy' | 'blank_profiles' | null>(null);
 
 	async function findCommon() {
 		commonLoading = true;
@@ -56,7 +56,7 @@
 		const body = await res.json();
 		commonLoading = false;
 		if (body.ok) commonText = body.text;
-		else commonError = body.reason ?? 'llm_error';
+		else commonError = body.reason ?? 'busy';
 	}
 </script>
 
@@ -111,6 +111,10 @@
 			</div>
 		{/if}
 	</div>
+
+	{#if data.alike !== null && data.alike !== undefined}
+		<p class="mb-3 font-display text-[15px] text-accent">you're {data.alike}% alike</p>
+	{/if}
 
 	{#if u.a}
 		<div class="card mb-6">
@@ -174,16 +178,12 @@
 			<button class="btn text-[13px]" disabled={commonLoading} onclick={findCommon}>
 				{commonLoading ? 'thinking…' : 'what do we have in common?'}
 			</button>
-			{#if commonError === 'insufficient_credits'}
+			{#if commonError === 'blank_profiles'}
 				<p class="mt-2 text-[12px] text-mute">
-					out of credits — back tomorrow, or buy more on your profile.
+					one of you hasn't said who they are yet — <a class="text-accent" href="/">write yours</a>.
 				</p>
-			{:else if commonError === 'blank_profiles'}
-				<p class="mt-2 text-[12px] text-mute">
-					one of your cards is still empty — fill in a few interests first.
-				</p>
-			{:else if commonError === 'llm_error'}
-				<p class="mt-2 text-[12px] text-mute">couldn't figure that out just now — try again.</p>
+			{:else if commonError === 'busy'}
+				<p class="mt-2 text-[12px] text-mute">try again in a minute.</p>
 			{/if}
 		{/if}
 	</div>

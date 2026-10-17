@@ -10,7 +10,7 @@ vi.mock('$lib/server/qdrant', async () => {
 	const actual = await vi.importActual<typeof import('$lib/server/qdrant')>('$lib/server/qdrant');
 	return { ...actual, retrieve_one: retrieveOneMock };
 });
-vi.mock('$lib/server/groq', () => ({ whats_in_common: whatsInCommonMock }));
+vi.mock('$lib/server/common', () => ({ whats_in_common: whatsInCommonMock }));
 
 import { GET } from '../+server';
 
@@ -24,7 +24,7 @@ function event(uid: string | null, id: string) {
 beforeEach(() => {
 	vi.clearAllMocks();
 	retrieveOneMock.mockImplementation(async (_e, id) => ({ id, payload: { s: 'u', u: id, d: 1 } }));
-	whatsInCommonMock.mockResolvedValue({ ok: true, text: 'you both love music', cost_kobo: 5 });
+	whatsInCommonMock.mockResolvedValue({ ok: true, text: 'you both love music' });
 });
 
 describe('GET /api/user/[id]/common', () => {
@@ -32,29 +32,28 @@ describe('GET /api/user/[id]/common', () => {
 		await expect(GET(event(null, 'bob'))).rejects.toMatchObject({ status: 401 });
 	});
 
-	it('returns llm_error instead of 404 when the other user does not exist', async () => {
+	it('says there is nothing to compare when the other user does not exist', async () => {
 		retrieveOneMock.mockResolvedValueOnce(undefined);
-		const res = await GET(event('ada', 'ghost'));
-		expect(res.status).toBe(200);
-		expect(await res.json()).toEqual({ ok: false, reason: 'llm_error' });
+		expect(await (await GET(event('ada', 'ghost'))).json()).toEqual({
+			ok: false,
+			reason: 'blank_profiles'
+		});
 	});
 
-	it('calls whats_in_common with the viewer as spender and returns the text', async () => {
+	it('is free: compares the two people and returns the line', async () => {
 		const body = await (await GET(event('ada', 'bob'))).json();
 		expect(whatsInCommonMock).toHaveBeenCalledWith(
 			{},
-			{},
-			'ada',
 			expect.objectContaining({ u: 'ada' }),
 			expect.objectContaining({ u: 'bob' })
 		);
 		expect(body).toEqual({ ok: true, text: 'you both love music' });
 	});
 
-	it('returns insufficient_credits without a 5xx', async () => {
-		whatsInCommonMock.mockResolvedValue({ ok: false, reason: 'insufficient_credits' });
+	it('a busy model is a 503 the page turns into "try again in a minute"', async () => {
+		whatsInCommonMock.mockResolvedValue({ ok: false, reason: 'busy' });
 		const res = await GET(event('ada', 'bob'));
-		expect(res.status).toBe(200);
-		expect(await res.json()).toEqual({ ok: false, reason: 'insufficient_credits' });
+		expect(res.status).toBe(503);
+		expect(await res.json()).toEqual({ ok: false, reason: 'busy' });
 	});
 });

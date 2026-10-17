@@ -1,7 +1,7 @@
 import type { PageServerLoad } from './$types';
 import { error } from '@sveltejs/kit';
 import { env } from '$env/dynamic/private';
-import { ensure, retrieve_one } from '$lib/server/qdrant';
+import { ensure, retrieve_one, V } from '$lib/server/qdrant';
 import { uid_by_username } from '$lib/server/username';
 import { shared_groups } from '$lib/server/group';
 import { is_muted } from '$lib/server/mute';
@@ -28,6 +28,7 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 	const nerve = await get_nerve(env, locals.x2_ws, id);
 	const tz = await resolve_tz({ tz: u.tz, co: u.co });
 	const posts = await posts_by(env, id).catch(() => []);
+	const alike = me && me !== id ? await alike_of(id, me).catch(() => null) : null;
 	// named one by one rather than spread, because everything returned here is serialised into
 	// the page html. Spreading leaks whatever field User gains next — that is how the email
 	// and the interest list were riding along. A new field is opt-in now.
@@ -39,6 +40,29 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 		muted,
 		nerve,
 		tz,
-		posts
+		posts,
+		alike
 	};
 };
+
+const vec_of = (raw: unknown): number[] | null => {
+	const v = (raw as Record<string, number[]> | undefined)?.[V];
+	return Array.isArray(v) && v.length ? v : null;
+};
+
+/** cosine of the two people's vectors as a whole percent; null until both have one */
+async function alike_of(a: string, b: string): Promise<number | null> {
+	const [pa, pb] = await Promise.all([retrieve_one(env, a, true), retrieve_one(env, b, true)]);
+	const x = vec_of(pa?.vector);
+	const y = vec_of(pb?.vector);
+	if (!x || !y || x.length !== y.length) return null;
+	let dot = 0,
+		nx = 0,
+		ny = 0;
+	for (let i = 0; i < x.length; i++) {
+		dot += x[i] * y[i];
+		nx += x[i] * x[i];
+		ny += y[i] * y[i];
+	}
+	return nx && ny ? Math.round((dot / Math.sqrt(nx * ny)) * 100) : null;
+}

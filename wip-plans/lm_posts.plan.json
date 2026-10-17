@@ -52,7 +52,7 @@
 	},
 	"pair_ai_free": {
 		"s": "Why two people match, free, on the small model.\n1. src/lib/server/blurb.ts uses quick() from or.ts instead of Groq; keep its cache, its one-lowercase-line rule and its 120-char cap.\n2. Move 'what do we have in common' from src/lib/server/groq.ts to src/lib/server/common.ts using quick(), with no credit hold or refund (it is free now); delete groq.ts; /api/user/[id]/common keeps its contract. A '' answer becomes 503 {why: 'busy'} and the button says 'try again in a minute'.\n3. src/routes/@[username]/: signed-in viewers whose vector and the profile's both exist see 'you're NN% alike' (cosine of the two `n` vectors x 100, rounded), computed in the loader.\n4. Tests updated and added for all three.",
-		"d": 0,
+		"d": 1,
 		"v": "test -f src/lib/server/groq.ts",
 		"t": "test -f src/lib/server/common.ts && test ! -f src/lib/server/groq.ts && grep -q 'quick' src/lib/server/blurb.ts && grep -q 'alike' src/routes/@[username]/+page.svelte && pnpm test && pnpm build"
 	}
