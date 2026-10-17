@@ -38,7 +38,7 @@
 			},
 			"profile_posts_and_find": {
 				"s": "From a person to their posts, and from search to a dm.\n1. posts.ts posts_by(env, uid, limit = 20): their named top-level posts (eq s 'po', eq au uid, eq an 0, eq pt ''), newest first, through view(). Never anonymous ones.\n2. src/routes/@[username]/: load posts_by and render a 'posts' section with id=\"posts\" under the about (each links to /p/{id}; empty: 'no posts yet').\n3. src/routes/find/+page.svelte: every result card gets two buttons, 'message' (chat_url) and 'posts' (/@{username}#posts).\n4. Tests: anonymous posts never appear on a profile; the find card renders both buttons.",
-				"d": 0,
+				"d": 1,
 				"v": "grep -q 'draft' src/lib/components/ChatThread.svelte",
 				"t": "grep -q 'export async function posts_by' src/lib/server/posts.ts && grep -q 'id=\"posts\"' src/routes/@[username]/+page.svelte && pnpm test && pnpm build"
 			},

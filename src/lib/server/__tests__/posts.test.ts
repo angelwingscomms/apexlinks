@@ -19,7 +19,7 @@ vi.mock('../qdrant', async (importActual) => {
 	};
 });
 
-import { create_post, build_tree, feed, thread, PostError, type Post } from '../posts';
+import { create_post, build_tree, feed, thread, posts_by, PostError, type Post } from '../posts';
 
 const post = (over: Partial<Post>): Post => ({
 	s: 'po',
@@ -136,3 +136,15 @@ describe('private replies', () => {
 		);
 	});
 });
+
+describe('posts_by', () => {
+	it('asks only for named top-level posts by that person', async () => {
+		calls.scroll.mockResolvedValue([]);
+		await posts_by({} as never, 'u1');
+		const must = calls.scroll.mock.calls[0][1].must;
+		expect(must).toContainEqual({ key: 'au', match: { value: 'u1' } });
+		expect(must).toContainEqual({ key: 'an', match: { value: 0 } });
+		expect(must).toContainEqual({ key: 'pt', match: { value: '' } });
+	});
+});
+

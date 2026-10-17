@@ -209,3 +209,21 @@ export async function quote_of(env: QEnv, id: string, author: string): Promise<s
 	const x = p.x.length > 140 ? `${p.x.slice(0, 140).trimEnd()}…` : p.x;
 	return `“${x}”\n`;
 }
+
+/** someone's named top-level posts, newest first; anonymous ones never appear on a profile */
+export async function posts_by(env: QEnv, uid: string, limit = 20): Promise<PostView[]> {
+	await ensure(env);
+	const pts = (await scroll(
+		env,
+		f(eq('s', 'po'), eq('au', uid), eq('an', 0), eq('pt', '')),
+		limit,
+		undefined,
+		{
+			key: 'd',
+			direction: 'desc'
+		}
+	)) as unknown as { payload: Post }[];
+	const posts = pts.map((pt) => pt.payload);
+	const names = await names_for(env, posts).catch(() => ({}));
+	return posts.map((p) => view(p, names));
+}

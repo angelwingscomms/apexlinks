@@ -8,6 +8,7 @@ import { is_muted } from '$lib/server/mute';
 import { get_nerve } from '$lib/server/hub_client';
 import { resolve_tz } from '$lib/tz';
 import type { User } from '$lib/types';
+import { posts_by } from '$lib/server/posts';
 
 export const load: PageServerLoad = async ({ params, locals }) => {
 	await ensure(env);
@@ -26,6 +27,7 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 	const muted = me ? await is_muted(env, locals.x2_ws, me, id) : false;
 	const nerve = await get_nerve(env, locals.x2_ws, id);
 	const tz = await resolve_tz({ tz: u.tz, co: u.co });
+	const posts = await posts_by(env, id).catch(() => []);
 	// named one by one rather than spread, because everything returned here is serialised into
 	// the page html. Spreading leaks whatever field User gains next — that is how the email
 	// and the interest list were riding along. A new field is opt-in now.
@@ -36,6 +38,7 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 		shared,
 		muted,
 		nerve,
-		tz
+		tz,
+		posts
 	};
 };

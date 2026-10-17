@@ -4,6 +4,7 @@
 	import Select from '$lib/components/Select.svelte';
 	import Modal from '$lib/components/Modal.svelte';
 	import { Search, MessageCircle, SlidersHorizontal } from '@lucide/svelte';
+	import { chat_url } from '$lib/links';
 
 	let q = $state('');
 	let gender = $state('');
@@ -217,6 +218,8 @@
 					<!-- outside the card link: an anchor inside an anchor is invalid html and
 					     the browser moves it on hydration -->
 					<div class="relative mt-3 flex items-center gap-3 self-end">
+						<a href={chat_url(u.n, u.id)} class="btn no-underline">message</a>
+						<a href="/@{u.n}#posts" class="btn btn-ghost no-underline">posts</a>
 						{#if u.wu}
 							<a href={u.wu} target="_blank" rel="noopener noreferrer" class="btn no-underline">
 								<MessageCircle size={13} /> chat on whatsapp

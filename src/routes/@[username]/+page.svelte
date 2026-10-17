@@ -118,6 +118,23 @@
 		</div>
 	{/if}
 
+	<section id="posts" class="mb-6">
+		<p class="eyebrow mb-2">posts</p>
+		{#if data.posts.length}
+			<div class="space-y-2">
+				{#each data.posts as p (p.id)}
+					<a href="/p/{p.id}" class="card block hover:border-line-2">
+						<p class="whitespace-pre-wrap break-words text-[13.5px] leading-relaxed text-ink">
+							{p.x}
+						</p>
+					</a>
+				{/each}
+			</div>
+		{:else}
+			<p class="text-[13px] text-mute">no posts yet</p>
+		{/if}
+	</section>
+
 	{#if shared.length}
 		<div class="card mb-6">
 			<button
