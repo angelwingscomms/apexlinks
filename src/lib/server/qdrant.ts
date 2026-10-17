@@ -86,12 +86,15 @@ export const new_id = (): string => crypto.randomUUID();
 // filter helpers: eq('s','o'), f(eq('s','o'), eq('j', id))
 export type Cond =
 	| { key: string; match: { value: string | number } }
-	| { key: string; range: { gte?: number; lte?: number } };
+	| { key: string; range: { gte?: number; lte?: number } }
+	| { has_id: string[] };
 export const eq = (key: string, value: string | number): Cond => ({ key, match: { value } });
 export const range = (key: string, gte?: number, lte?: number): Cond => ({
 	key,
 	range: { ...(gte !== undefined ? { gte } : {}), ...(lte !== undefined ? { lte } : {}) }
 });
+// only these points, e.g. the people waiting in the lobby
+export const ids = (list: string[]): Cond => ({ has_id: list });
 export const f = (...conds: Cond[]) => ({ must: conds });
 // AND every `musts`, but require at least one of `any_of` too (Qdrant's must+should combo)
 export const f_or = (musts: Cond[], any_of: Cond[]) => ({

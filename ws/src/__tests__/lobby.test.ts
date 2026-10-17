@@ -97,11 +97,16 @@ async function tokenFor(uid: string) {
 // the successful 101-upgrade Response construction is workerd-only and throws under Node (see
 // hub-do.test.ts) — swallow that; every assertion here is about pre-101 side effects (storage,
 // deliver calls) which already happened by the time that throws.
-async function connect(lobby: MatchLobby, state: ReturnType<typeof makeState>, uid: string) {
+async function connect(
+	lobby: MatchLobby,
+	state: ReturnType<typeof makeState>,
+	uid: string,
+	want = ''
+) {
 	const t = await tokenFor(uid);
 	await lobby
 		.fetch(
-			new Request(`https://dummy/match?uid=${uid}&t=${t}&exp=${EXP}`, {
+			new Request(`https://dummy/match?uid=${uid}&t=${t}&exp=${EXP}${want ? `&w=${want}` : ''}`, {
 				headers: { upgrade: 'websocket' }
 			})
 		)
@@ -174,7 +179,7 @@ describe('MatchLobby — queueing and matching', () => {
 		const alice = await connect(lobby, state, 'alice');
 		expect(alice.ofType('searching')).toEqual([{ type: 'searching', n: 1 }]);
 		expect(await state.storage.get('waiting')).toEqual([
-			{ uid: 'alice', name: 'Name-alice', avoid: [] }
+			{ uid: 'alice', name: 'Name-alice', avoid: [], r: '', w: 'a' }
 		]);
 	});
 
@@ -545,5 +550,55 @@ describe('MatchLobby — pairing must never fail closed', () => {
 
 		const carol = await connect(lobby, state, 'carol');
 		expect(carol.last()).toMatchObject({ type: 'matched', peer: 'bob' });
+	});
+});
+
+describe('MatchLobby — who you want to meet', () => {
+	const genders: Record<string, string> = { gia: 'f', fay: 'f', guy: 'm' };
+	beforeEach(() => {
+		retrieveOneMock.mockImplementation(async (_e: unknown, id: string) => ({
+			id,
+			payload: { r: genders[id] ?? '' }
+		}));
+	});
+
+	it('a girls-only searcher never meets a guy, and does meet a girl', async () => {
+		const state = makeState();
+		const lobby = makeLobby(state, env);
+		await connect(lobby, state, 'guy');
+		const gia = await connect(lobby, state, 'gia', 'f');
+		expect(gia.ofType('matched')).toEqual([]);
+		const fay = await connect(lobby, state, 'fay', 'f');
+		expect(fay.ofType('matched')[0].peer).toBe('gia');
+	});
+
+	it('both wishes must hold: anyone-seeking guy does not meet a girls-only girl', async () => {
+		const state = makeState();
+		const lobby = makeLobby(state, env);
+		await connect(lobby, state, 'gia', 'f');
+		const guy = await connect(lobby, state, 'guy', 'a');
+		expect(guy.ofType('matched')).toEqual([]);
+	});
+
+	it('two people open to anyone meet', async () => {
+		const state = makeState();
+		const lobby = makeLobby(state, env);
+		await connect(lobby, state, 'guy');
+		const gia = await connect(lobby, state, 'gia');
+		expect(gia.ofType('matched')[0].peer).toBe('guy');
+	});
+
+	it('ranks only the people waiting', async () => {
+		retrieveOneMock.mockImplementation(async (_e: unknown, id: string) => ({
+			id,
+			payload: { r: genders[id] ?? '' },
+			vector: { n: [1, 0] }
+		}));
+		const state = makeState();
+		const lobby = makeLobby(state, env);
+		await connect(lobby, state, 'guy');
+		await connect(lobby, state, 'gia');
+		const filter = searchMock.mock.calls.at(-1)![2];
+		expect(filter.must).toContainEqual({ has_id: ['guy'] });
 	});
 });

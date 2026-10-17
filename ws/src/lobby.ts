@@ -4,6 +4,7 @@ import {
 	retrieve_one,
 	eq,
 	f,
+	ids,
 	get_secret,
 	V,
 	type QEnv,
@@ -20,12 +21,22 @@ interface Env extends QEnv {
 	};
 }
 
-type Waiting = { uid: string; name: string; avoid: string[] };
+type Want = 'a' | 'f' | 'm';
+/** own gender from the profile (m, f, o or unset) and who they want to meet */
+type Pref = { r: string; w: Want };
+type Waiting = { uid: string; name: string; avoid: string[] } & Pref;
 /** someone who left the site and asked to be pinged when it is worth coming back */
 type Parked = { uid: string; at: number; pinged?: number; tz?: string };
 
 const WAITING_KEY = 'waiting';
 const PARK_KEY = 'park';
+
+const NO_PREF: Pref = { r: '', w: 'a' };
+
+/** both people's wishes hold: each wants anyone, or the other person's own gender */
+export function fits(a: Pref, b: Pref): boolean {
+	return (a.w === 'a' || a.w === b.r) && (b.w === 'a' || b.w === a.r);
+}
 
 /** how many recent partners a "next" remembers, so skipping never loops straight back */
 const AVOID = 3;
@@ -101,6 +112,10 @@ export class MatchLobby implements DurableObject {
 		if (!secret || !(await verify_token(secret, uid, exp, token)))
 			return new Response('denied', { status: 403 });
 
+		const w = (['a', 'f', 'm'] as const).find((x) => x === url.searchParams.get('w')) ?? 'a';
+		const r = String((await retrieve_one(this.env, uid).catch(() => null))?.payload?.r ?? '');
+		await this.state.storage.put(`pref:${uid}`, { r, w });
+
 		const pair = new WebSocketPair();
 		const [client, server] = Object.values(pair) as unknown as [WebSocket, WebSocket];
 		this.state.acceptWebSocket(server, [uid]);
@@ -144,7 +159,11 @@ export class MatchLobby implements DurableObject {
 	}
 
 	private async get_waiting(): Promise<Waiting[]> {
-		return (await this.state.storage.get<Waiting[]>(WAITING_KEY)) ?? [];
+		// entries queued before preferences existed read as "anyone, gender unknown"
+		return ((await this.state.storage.get<Waiting[]>(WAITING_KEY)) ?? []).map((e) => ({
+			...NO_PREF,
+			...e
+		}));
 	}
 
 	private async set_waiting(list: Waiting[]): Promise<void> {
@@ -264,7 +283,13 @@ export class MatchLobby implements DurableObject {
 		const vec = Array.isArray(raw) ? raw : raw?.[V];
 		if (!vec?.some((x) => x !== 0)) return undefined;
 
-		const ranked = await search(this.env, vec, f(eq('s', 'u')), others.length + 5);
+		// rank only the people actually waiting, or a big user base ranks nobody in the queue
+		const ranked = await search(
+			this.env,
+			vec,
+			f(eq('s', 'u'), ids(others.map((w) => w.uid))),
+			others.length
+		);
 		const by_uid = new Map(others.map((w) => [w.uid, w]));
 		for (const hit of ranked) {
 			const candidate = by_uid.get(String(hit.id));
@@ -285,10 +310,15 @@ export class MatchLobby implements DurableObject {
 		const queue = await this.get_waiting();
 		const mine = queue.find((w) => w.uid === uid);
 		const avoid = [...skip, ...(mine?.avoid ?? [])].slice(0, AVOID);
+		const pref = (await this.state.storage.get<Pref>(`pref:${uid}`)) ?? NO_PREF;
 
 		// a queue entry whose socket has gone is stale — never pair anyone with it
 		const others = queue.filter(
-			(w) => w.uid !== uid && this.state.getWebSockets(w.uid).length > 0 && !avoid.includes(w.uid)
+			(w) =>
+				w.uid !== uid &&
+				this.state.getWebSockets(w.uid).length > 0 &&
+				!avoid.includes(w.uid) &&
+				fits(pref, w)
 		);
 
 		// Ranking is a bonus; being paired at all is the product. Anything that goes wrong
@@ -306,7 +336,7 @@ export class MatchLobby implements DurableObject {
 
 		if (!partner) {
 			const rest = queue.filter((w) => w.uid !== uid);
-			const list = [...rest, { uid, name, avoid }];
+			const list = [...rest, { uid, name, avoid, ...pref }];
 			await this.set_waiting(list);
 			this.deliver(uid, { type: 'searching', n: list.length });
 			// somebody is now waiting with nobody to talk to — a good moment to wake people

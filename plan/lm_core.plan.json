@@ -26,7 +26,7 @@
 		"c": {
 			"gender_and_ranking": {
 				"s": "ws/src/lobby.ts pairs by mutual wish and ranks only the people waiting.\n1. Waiting gains r (own gender 'm'|'f'|'o'|'', read once at connect from the user's payload via retrieve_one) and w ('a'|'f'|'m', from the lobby URL query `w`, default 'a'). Keep both across 'again'.\n2. fits(a, b) = (a.w === 'a' || a.w === b.r) && (b.w === 'a' || b.w === a.r). try_match only considers others that fit the searcher.\n3. Ranking: replace the global search in best_of with one limited to the fitting waiting uids. Add a Cond variant `{ has_id: string[] }` and helper `ids(list)` to src/lib/server/qdrant.ts and search with f(eq('s', 'u'), ids(uids)), limit uids.length. Keep the FIFO fallback.\n4. Tests in ws/src/__tests__/lobby.test.ts: a girls-only searcher never meets a guy; two anyone searchers meet; ranking only ever returns waiting people.",
-				"d": 0,
+				"d": 1,
 				"v": "grep -q 'private async best_of' ws/src/lobby.ts",
 				"t": "grep -q 'has_id' src/lib/server/qdrant.ts && grep -q 'fits' ws/src/lobby.ts && pnpm test && pnpm build"
 			},
