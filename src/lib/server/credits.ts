@@ -27,7 +27,7 @@ export async function record_event(env: QEnv, e: Omit<CreditEvent, 's' | 'id'>):
 	await upsert(env, [
 		{
 			id: ev.id,
-			vector: new Array(4096).fill(0),
+			vector: {},
 			payload: ev as unknown as Record<string, unknown>
 		}
 	]);
@@ -45,6 +45,6 @@ export async function mark_paystack_ref_processed(env: QEnv, ref: string): Promi
 	const id = await uuid_from(`paystack:${ref}`);
 	const existing = await retrieve_one(env, id);
 	if (existing) return false;
-	await upsert(env, [{ id, vector: new Array(4096).fill(0), payload: { s: 'pr', ref } }]);
+	await upsert(env, [{ id, vector: {}, payload: { s: 'pr', ref } }]);
 	return true;
 }

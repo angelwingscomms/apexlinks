@@ -83,7 +83,7 @@ async function put(env: QEnv, g: Group): Promise<void> {
 	await upsert(env, [
 		{
 			id: await point_id(g.id),
-			vector: { [V]: vec },
+			vector: vec.some((n) => n !== 0) ? { [V]: vec } : {},
 			payload: g as unknown as Record<string, unknown>
 		}
 	]);

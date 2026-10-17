@@ -96,7 +96,9 @@ describe('ensure', () => {
 				at: {},
 				sent: {},
 				d: {},
-				rc: {}
+				rc: {},
+				g: {},
+				an: {}
 			}
 		});
 

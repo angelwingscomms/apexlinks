@@ -69,10 +69,10 @@ export const GET: RequestHandler = async ({ url, locals, platform }) => {
 	const { Country } = await import('country-state-city');
 	const to_row = (h: { id: string | number; payload: Record<string, unknown>; score?: number }) => {
 		const u = h.payload as unknown as User;
+		// a phone number is for people signed in, same rule as the profile page
+		const w = locals.user ? u.w : undefined;
 		const wu =
-			u.w && u.co
-				? `https://wa.me/${Country.getCountryByCode(u.co)?.phonecode ?? ''}${u.w}`
-				: undefined;
+			w && u.co ? `https://wa.me/${Country.getCountryByCode(u.co)?.phonecode ?? ''}${w}` : undefined;
 		return {
 			id: String(h.id),
 			n: u.u ?? u.n,
@@ -82,7 +82,7 @@ export const GET: RequestHandler = async ({ url, locals, platform }) => {
 			co: u.co,
 			st: u.st,
 			ci: u.ci,
-			w: u.w,
+			w,
 			wu,
 			s: h.score
 		};
