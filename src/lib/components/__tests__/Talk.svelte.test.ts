@@ -114,4 +114,28 @@ describe('Talk', () => {
 		await vi.advanceTimersByTimeAsync(15_000);
 		expect(lobby().sent).toContainEqual({ type: 'again', skip: 'you' });
 	});
+
+	it('sends who you want to meet to the lobby', async () => {
+		render(Talk, { props: { data: { user, gender: 'm' } } });
+		await fireEvent.click(screen.getByRole('button', { name: 'girls' }));
+		await start();
+		expect(lobby().url).toBe('ws://x/match?w=f');
+		expect(localStorage.getItem('talk-want')).toBe('f');
+	});
+
+	it('asks your gender once, only when you filter and red does not know it', async () => {
+		render(Talk, { props: { data: { user } } });
+		await fireEvent.click(screen.getByRole('button', { name: /start talking/ }));
+		expect(screen.queryByText('and you are?')).toBeNull();
+	});
+
+	it('asks before filtering when your gender is unknown, then starts', async () => {
+		render(Talk, { props: { data: { user } } });
+		await fireEvent.click(screen.getByRole('button', { name: 'guys' }));
+		await fireEvent.click(screen.getByRole('button', { name: /start talking/ }));
+		expect(screen.getByText('and you are?')).toBeInTheDocument();
+		await fireEvent.click(screen.getByRole('button', { name: 'a girl' }));
+		await vi.waitFor(() => expect(lobby().url).toBe('ws://x/match?w=m'));
+		expect(fetch).toHaveBeenCalledWith('/api/profile', expect.objectContaining({ method: 'POST' }));
+	});
 });

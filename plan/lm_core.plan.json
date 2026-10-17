@@ -40,7 +40,7 @@
 	},
 	"talk": {
 		"s": "the talk screen: video, safety, prefs and the description on one screen",
-		"d": 0,
+		"d": 1,
 		"t": "pnpm test && pnpm build",
 		"c": {
 			"talk_component_video": {
@@ -51,7 +51,7 @@
 			},
 			"talk_prefs_and_description": {
 				"s": "Talk.svelte shows who you want to meet and who you are, above the start button.\n1. A segmented 'meet: anyone · girls · guys' control ('a'|'f'|'m'), remembered in localStorage 'talk-want'; start() appends `?w=<want>` to the lobby URL (j.match).\n2. If want is not 'a' and the user's gender is unset, ask once before searching: 'and you are?' with 'a girl' / 'a guy' / 'neither', saved with POST /api/profile {gender: 'f'|'m'|'o'}.\n3. DescriptionBox above the controls, prefilled with the user's about (load it in the page's load from get_user; empty for a visitor without an account). Its label: 'who are you?'.\n4. Tests: the want reaches the lobby URL; the gender prompt appears only when needed.",
-				"d": 0,
+				"d": 1,
 				"v": "test -f src/lib/components/Talk.svelte",
 				"t": "grep -q 'talk-want' src/lib/components/Talk.svelte && grep -q 'DescriptionBox' src/lib/components/Talk.svelte && pnpm test && pnpm build"
 			}

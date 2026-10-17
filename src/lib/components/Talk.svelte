@@ -8,6 +8,7 @@
 	import { questions_for } from '$lib/prompts';
 	import CallOverlay from '$lib/components/CallOverlay.svelte';
 	import NotePool from '$lib/components/NotePool.svelte';
+	import DescriptionBox from '$lib/components/DescriptionBox.svelte';
 	import {
 		Mic,
 		LoaderCircle,
@@ -18,7 +19,22 @@
 		VideoOff
 	} from '@lucide/svelte';
 
-	let { data }: { data: { user?: { id: string; username: string } | null } } = $props();
+	let {
+		data
+	}: {
+		data: {
+			user?: { id: string; username: string } | null;
+			about?: string;
+			gender?: string;
+		};
+	} = $props();
+
+	type Want = 'a' | 'f' | 'm';
+	const WANTS: [Want, string][] = [
+		['a', 'anyone'],
+		['f', 'girls'],
+		['m', 'guys']
+	];
 
 	type Peer = { id: string; name: string; shared: string[]; conv: string };
 
@@ -32,6 +48,9 @@
 	let micOn = $state(true);
 	let videoOn = $state(false);
 	let cam = $state(read_cam());
+	let want = $state<Want>(read_want());
+	let gender = $state(data.gender ?? '');
+	let asking = $state(false);
 	let veiled = $state(true);
 	let localStream = $state<MediaStream | null>(null);
 	let remoteStream = $state<MediaStream | null>(null);
@@ -54,6 +73,36 @@
 		} catch {
 			return true;
 		}
+	}
+
+	function read_want(): Want {
+		try {
+			const w = localStorage.getItem('talk-want');
+			return w === 'f' || w === 'm' ? w : 'a';
+		} catch {
+			return 'a';
+		}
+	}
+
+	function pick_want(w: Want) {
+		want = w;
+		try {
+			localStorage.setItem('talk-want', w);
+		} catch {
+			/* private mode: the choice lasts for this visit */
+		}
+	}
+
+	/** a filter on someone else's gender only works if red knows yours */
+	async function set_gender(g: 'f' | 'm' | 'o') {
+		gender = g;
+		asking = false;
+		await fetch('/api/profile', {
+			method: 'POST',
+			headers: { 'content-type': 'application/json' },
+			body: JSON.stringify({ gender: g })
+		}).catch(() => {});
+		start();
 	}
 
 	function toggle_cam() {
@@ -93,6 +142,10 @@
 	}
 
 	async function start() {
+		if (want !== 'a' && !gender) {
+			asking = true;
+			return;
+		}
 		err = '';
 		phase = 'searching';
 		const r = await fetch('/api/wstoken', { method: 'POST' }).catch(() => null);
@@ -105,7 +158,7 @@
 		me = j.uid;
 		if (!data.user) invalidateAll();
 		signals();
-		lobby = new WebSocket(j.match, [`x2.${j.uid}.${j.exp}.${j.t}`]);
+		lobby = new WebSocket(`${j.match}?w=${want}`, [`x2.${j.uid}.${j.exp}.${j.t}`]);
 		lobby.onmessage = (ev) => {
 			const m = JSON.parse(ev.data) as {
 				type: string;
@@ -322,6 +375,30 @@
 				one tap, one real person, voice or video. red pairs you with whoever is waiting and closest
 				to how you see things, and tells you why.
 			</p>
+			<div class="w-full text-left">
+				<label class="eyebrow" for="talk-about">who are you?</label>
+				<DescriptionBox id="talk-about" value={data.about ?? ''} />
+			</div>
+			<div class="flex items-center gap-1 text-[12.5px]" role="group" aria-label="meet">
+				<span class="mr-1 text-mute">meet:</span>
+				{#each WANTS as [w, label] (w)}
+					<button
+						class="btn btn-ghost px-2.5 py-1 {want === w ? 'text-accent' : 'text-mute'}"
+						aria-pressed={want === w}
+						onclick={() => pick_want(w)}>{label}</button
+					>
+				{/each}
+			</div>
+			{#if asking}
+				<div class="card flex w-full flex-col items-center gap-2" role="group">
+					<p class="text-[13px] text-ink">and you are?</p>
+					<div class="flex gap-2">
+						<button class="btn" onclick={() => set_gender('f')}>a girl</button>
+						<button class="btn" onclick={() => set_gender('m')}>a guy</button>
+						<button class="btn btn-ghost" onclick={() => set_gender('o')}>neither</button>
+					</div>
+				</div>
+			{/if}
 			{#if phase === 'ended' && peer}
 				<div class="card flex w-full items-center gap-3 text-left">
 					<div class="min-w-0 flex-1">
