@@ -11,6 +11,7 @@
 	import { push_state, enable_push, disable_push } from '$lib/push-client';
 	import { phone_length_error } from '$lib/phone';
 	import { detect_location } from '$lib/geo-client';
+	import DescriptionBox from '$lib/components/DescriptionBox.svelte';
 	let { data } = $props();
 	let p = $state(data.p as User);
 
@@ -67,7 +68,6 @@
 		pushLoaded = true;
 	});
 
-	let about = $state(p.a ?? '');
 	let username = $state(p.u ?? '');
 	let interests = $state<string[]>(p.i ?? []);
 	let interestInput = $state('');
@@ -177,7 +177,7 @@
 	// saves at once, so it is left out of this
 	let started = false;
 	$effect(() => {
-		void [about, username, age, gender, country, region, city, whatsapp];
+		void [username, age, gender, country, region, city, whatsapp];
 		if (!started) {
 			started = true;
 			return;
@@ -194,7 +194,6 @@
 			method: 'POST',
 			headers: { 'content-type': 'application/json' },
 			body: JSON.stringify({
-				about,
 				username,
 				interests,
 				age: age ? Number(age) : undefined,
@@ -256,13 +255,8 @@
 			nobody sees these. they only decide who you get matched with.
 		</p>
 
-		<label class="eyebrow mt-4" for="p-about">more about me</label>
-		<textarea
-			id="p-about"
-			rows="4"
-			bind:value={about}
-			placeholder="tell people more about yourself — what you're into, what you're building…"
-		></textarea>
+		<label class="eyebrow mt-4" for="p-about">who you are</label>
+		<DescriptionBox id="p-about" value={p.a ?? ''} />
 
 		<div class="mt-4 flex gap-3">
 			<div class="flex-1">

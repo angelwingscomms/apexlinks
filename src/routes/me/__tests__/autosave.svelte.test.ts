@@ -76,6 +76,14 @@ describe('profile autosave', () => {
 		expect(posted?.username).toBe('ada');
 	});
 
+	it('leaves the about to its own box, so the form never re-sends it', async () => {
+		render(Page, { props: { data } });
+		await type('username', 'ada2');
+		await vi.advanceTimersByTimeAsync(DELAY);
+		expect(posted?.username).toBe('ada2');
+		expect(posted).not.toHaveProperty('about');
+	});
+
 	it('saves a tag the moment it is added, without the wait', async () => {
 		render(Page, { props: { data } });
 		const box = screen.getByLabelText('interests');
