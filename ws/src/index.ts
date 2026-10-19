@@ -46,6 +46,11 @@ const worker: ExportedHandler<Env> = {
 			return stub.fetch(request);
 		}
 
+		if (url.pathname === '/waiting') {
+			const stub = env.MATCH_LOBBY.get(env.MATCH_LOBBY.idFromName('lobby'));
+			return stub.fetch(request);
+		}
+
 		if (url.pathname === '/match') {
 			// one global queue: every searcher must land on the same instance
 			const stub = env.MATCH_LOBBY.get(env.MATCH_LOBBY.idFromName('lobby'));

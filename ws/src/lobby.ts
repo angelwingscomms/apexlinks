@@ -104,6 +104,14 @@ export class MatchLobby implements DurableObject {
 
 	async fetch(request: Request): Promise<Response> {
 		const url = new URL(request.url);
+		if (url.pathname === '/waiting') {
+			const secret = await get_secret(this.env.SECRET, this.env.DEV_SECRET);
+			if (!secret || request.headers.get('authorization') !== `Bearer ${secret}`)
+				return new Response('denied', { status: 403 });
+			const waiting = await this.get_waiting();
+			return Response.json({ waiting: waiting.map((w) => ({ uid: w.uid, name: w.name })) });
+		}
+
 		if (request.headers.get('upgrade') !== 'websocket') return new Response('bad', { status: 400 });
 
 		const proto = request.headers.get('sec-websocket-protocol') ?? '';

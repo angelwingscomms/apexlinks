@@ -621,3 +621,18 @@ describe('MatchLobby — report', () => {
 		expect(await state.storage.get('never:alice')).toEqual(['bob']);
 	});
 });
+
+describe('MatchLobby — waiting list', () => {
+	it('shows who is waiting only to a caller with the bearer secret', async () => {
+		const state = makeState();
+		await connect(makeLobby(state, env), state, 'alice');
+
+		const denied = await makeLobby(state, env).fetch(new Request('https://dummy/waiting'));
+		expect(denied.status).toBe(403);
+
+		const res = await makeLobby(state, env).fetch(
+			new Request('https://dummy/waiting', { headers: { authorization: `Bearer ${SECRET}` } })
+		);
+		expect(await res.json()).toEqual({ waiting: [{ uid: 'alice', name: 'Name-alice' }] });
+	});
+});
