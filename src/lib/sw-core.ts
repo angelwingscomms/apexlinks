@@ -151,9 +151,7 @@ export function target_url(data: { url?: string } | null, origin?: string): stri
 	if (!raw || /[\u0000-\u001f\u007f]/.test(raw)) return '/find';
 	const base =
 		origin ||
-		(typeof self !== 'undefined' && 'location' in self
-			? self.location.origin
-			: 'https://red.apexlinks.org');
+		(typeof self !== 'undefined' && 'location' in self ? self.location.origin : 'https://red9.me');
 	try {
 		const u = new URL(raw, base);
 		if (u.origin !== new URL(base).origin) return '/find';

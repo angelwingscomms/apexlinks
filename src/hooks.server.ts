@@ -22,7 +22,12 @@ function devFetcher(): Fetcher {
 // old hosts keep answering: pages move to red for good, while /api, the google
 // callback, media and the service worker stay served here so webhooks, the cron, in-flight
 // sign-ins and installed copies of the old app can still finish what they started
-const OLD_HOSTS = new Set(['x2.apexlinks.org', 'y2.apexlinks.org', 'x3.apexlinks.org']);
+const OLD_HOSTS = new Set([
+	'x2.apexlinks.org',
+	'y2.apexlinks.org',
+	'x3.apexlinks.org',
+	'red.apexlinks.org'
+]);
 const STAYS = /^\/(api|google|media)(\/|$)|^\/service-worker\.js$/;
 const MUTATING = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 const NO_ORIGIN = /^\/api\/(webhooks\/|cron\/)/;
@@ -46,7 +51,7 @@ export const handle: Handle = async ({ event, resolve }) => {
 		(request.method === 'GET' || request.method === 'HEAD') &&
 		!STAYS.test(url.pathname)
 	)
-		throw redirect(301, `https://red.apexlinks.org${url.pathname}${url.search}`);
+		throw redirect(301, `https://red9.me${url.pathname}${url.search}`);
 
 	if (
 		MUTATING.has(request?.method ?? 'GET') &&
