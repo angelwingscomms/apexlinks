@@ -353,7 +353,7 @@
 			{:else}
 				<button class="btn" onclick={park} disabled={parking}>
 					<BellRing size={13} />
-					{parking ? 'setting up…' : "notify me instead, i'll leave"}
+					{parking ? 'setting up…' : 'notify me when someone matches with me'}
 				</button>
 			{/if}
 			{#if park_err}<p class="max-w-[320px] text-[12px] text-danger">{park_err}</p>{/if}
