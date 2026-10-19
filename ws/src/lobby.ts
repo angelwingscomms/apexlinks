@@ -109,7 +109,9 @@ export class MatchLobby implements DurableObject {
 			if (!secret || request.headers.get('authorization') !== `Bearer ${secret}`)
 				return new Response('denied', { status: 403 });
 			const waiting = await this.get_waiting();
-			return Response.json({ waiting: waiting.map((w) => ({ uid: w.uid, name: w.name })) });
+			return Response.json({
+				waiting: waiting.map((e) => ({ uid: e.uid, name: e.name, r: e.r, w: e.w }))
+			});
 		}
 
 		if (request.headers.get('upgrade') !== 'websocket') return new Response('bad', { status: 400 });

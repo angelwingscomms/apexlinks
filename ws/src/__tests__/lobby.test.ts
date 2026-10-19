@@ -633,6 +633,8 @@ describe('MatchLobby — waiting list', () => {
 		const res = await makeLobby(state, env).fetch(
 			new Request('https://dummy/waiting', { headers: { authorization: `Bearer ${SECRET}` } })
 		);
-		expect(await res.json()).toEqual({ waiting: [{ uid: 'alice', name: 'Name-alice' }] });
+		expect(await res.json()).toEqual({
+			waiting: [{ uid: 'alice', name: 'Name-alice', r: '', w: 'a' }]
+		});
 	});
 });
