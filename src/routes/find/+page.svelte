@@ -80,7 +80,7 @@
 <section>
 	<div class="eyebrow">find people</div>
 	<h2 class="display mt-2 mb-5 text-[clamp(24px,4vw,34px)] leading-[0.98]">
-		search for <em class="italic text-accent">someone</em> specific.
+		search for <em class="not-italic text-accent">someone</em> specific.
 	</h2>
 
 	<div class="flex flex-row gap-2 sm:gap-3">

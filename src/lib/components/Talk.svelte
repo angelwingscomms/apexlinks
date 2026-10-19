@@ -363,7 +363,7 @@
 		<div class="reveal flex w-full max-w-[520px] flex-col items-center gap-5">
 			<div class="eyebrow">red</div>
 			<h1 class="display text-[clamp(30px,6vw,54px)]">
-				meet people<br /><em class="text-accent italic">who get you</em>.
+				meet people<br /><em class="text-accent not-italic">who get you</em>.
 			</h1>
 			<p class="text-[14px] leading-[1.6] text-ink-soft">
 				one tap, one real person, voice or video. red pairs you with whoever is waiting and closest

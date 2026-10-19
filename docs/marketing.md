@@ -83,8 +83,8 @@ row, exclamation marks.
 
 - Colour: red `#e11d2e` on near-black `#0b0b0c`, warm off-white ink `#ece7dd` (the app's own
   tokens). One accent with one meaning: red is the thread, the connection.
-- Type: the app's Space Grotesk for most words; Fraunces italic only for the one word that matters
-  (the app already does this: "who _gets it_").
+- Type: the app's Space Grotesk for every word. No serifs. The one emphasised word is set in
+  red, not italic (the app already does this: "who _gets it_").
 - Real UI as proof (screen captures from the live app with QA accounts, never mock-ups shown as
   real), magnified through a camera, not small cards on a void.
 - Motion: decelerating arrivals, cuts on motion, no fades between scenes, endings smaller and

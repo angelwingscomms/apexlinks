@@ -303,7 +303,7 @@
 	</form>
 	<div class="mt-4 rounded-[10px] border border-line bg-panel px-5 py-2.5">
 		<p class="text-[13.5px] leading-[1.55] text-ink-soft">
-			your <em class="italic text-ink">about</em>, <em class="italic text-ink">interests</em> +
+			your <em class="not-italic text-ink">about</em>, <em class="not-italic text-ink">interests</em> +
 			username are embedded into a semantic fingerprint — so others find you by
 			<span class="text-ink">the shape of what you're about</span>, not just a keyword.
 		</p>

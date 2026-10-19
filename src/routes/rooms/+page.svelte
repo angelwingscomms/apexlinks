@@ -119,7 +119,7 @@
 <section class="mb-8">
 	<div class="eyebrow">your rooms</div>
 	<h2 class="display mt-2 mb-5 text-[clamp(24px,4vw,34px)] leading-[0.98]">
-		find a <em class="italic text-accent">room</em><br />or start one.
+		find a <em class="not-italic text-accent">room</em><br />or start one.
 	</h2>
 
 	<div class="flex flex-col gap-3 sm:flex-row">
