@@ -108,9 +108,11 @@ export class MatchLobby implements DurableObject {
 			const secret = await get_secret(this.env.SECRET, this.env.DEV_SECRET);
 			if (!secret || request.headers.get('authorization') !== `Bearer ${secret}`)
 				return new Response('denied', { status: 403 });
-			const waiting = await this.get_waiting();
+			const all = await this.read_waiting();
+			const live = await this.get_waiting();
 			return Response.json({
-				waiting: waiting.map((e) => ({ uid: e.uid, name: e.name, r: e.r, w: e.w }))
+				waiting: live.map((e) => ({ uid: e.uid, name: e.name, r: e.r, w: e.w })),
+				ghosts: all.length - live.length
 			});
 		}
 
@@ -193,12 +195,26 @@ export class MatchLobby implements DurableObject {
 		}
 	}
 
-	private async get_waiting(): Promise<Waiting[]> {
+	/** every row on file, including the ones whose socket has since gone */
+	private async read_waiting(): Promise<Waiting[]> {
 		// entries queued before preferences existed read as "anyone, gender unknown"
 		return ((await this.state.storage.get<Waiting[]>(WAITING_KEY)) ?? []).map((e) => ({
 			...NO_PREF,
 			...e
 		}));
+	}
+
+	/**
+	 * Only the people still actually here.
+	 *
+	 * A row goes when the socket closes, so one that dies without a close — a shut laptop,
+	 * a dropped network — leaves a ghost on the list. Pairing already stepped over those,
+	 * but everything else still counted them: the queue advertised people who were not
+	 * there, and a real searcher sat next to nobody believing they had company. Filtering
+	 * here fixes every reader at once, and the next write persists the purge.
+	 */
+	private async get_waiting(): Promise<Waiting[]> {
+		return (await this.read_waiting()).filter((w) => this.state.getWebSockets(w.uid).length > 0);
 	}
 
 	private async set_waiting(list: Waiting[]): Promise<void> {
@@ -348,14 +364,8 @@ export class MatchLobby implements DurableObject {
 		const pref = (await this.state.storage.get<Pref>(`pref:${uid}`)) ?? NO_PREF;
 		const never = await this.never_of(uid);
 
-		// a queue entry whose socket has gone is stale — never pair anyone with it
 		const others = queue.filter(
-			(w) =>
-				w.uid !== uid &&
-				this.state.getWebSockets(w.uid).length > 0 &&
-				!avoid.includes(w.uid) &&
-				!never.includes(w.uid) &&
-				fits(pref, w)
+			(w) => w.uid !== uid && !avoid.includes(w.uid) && !never.includes(w.uid) && fits(pref, w)
 		);
 
 		// Ranking is a bonus; being paired at all is the product. Anything that goes wrong

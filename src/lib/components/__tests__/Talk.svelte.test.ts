@@ -138,4 +138,22 @@ describe('Talk', () => {
 		await vi.waitFor(() => expect(lobby().url).toBe('ws://x/match?w=m'));
 		expect(fetch).toHaveBeenCalledWith('/api/profile', expect.objectContaining({ method: 'POST' }));
 	});
+
+	it('does not search when red could not save your gender', async () => {
+		vi.stubGlobal(
+			'fetch',
+			vi.fn(async (url: string) =>
+				url === '/api/profile'
+					? new Response('no', { status: 500 })
+					: Response.json({ uid: 'me', match: 'ws://x/match', t: 'a', exp: 1 })
+			)
+		);
+		render(Talk, { props: { data: { user } } });
+		await fireEvent.click(screen.getByRole('button', { name: 'guys' }));
+		await fireEvent.click(screen.getByRole('button', { name: /start talking/ }));
+		await fireEvent.click(screen.getByRole('button', { name: 'a girl' }));
+
+		expect(await screen.findByText(/could not save that/)).toBeInTheDocument();
+		expect(lobby()).toBeUndefined();
+	});
 });

@@ -634,7 +634,26 @@ describe('MatchLobby — waiting list', () => {
 			new Request('https://dummy/waiting', { headers: { authorization: `Bearer ${SECRET}` } })
 		);
 		expect(await res.json()).toEqual({
-			waiting: [{ uid: 'alice', name: 'Name-alice', r: '', w: 'a' }]
+			waiting: [{ uid: 'alice', name: 'Name-alice', r: '', w: 'a' }],
+			ghosts: 0
 		});
+	});
+
+	it('leaves a ghost row out of the count and drops it on the next write', async () => {
+		const state = makeState();
+		await state.storage.put('waiting', [
+			{ uid: 'ghost', name: 'Name-ghost', avoid: [], r: '', w: 'a' }
+		]);
+
+		const seen = await makeLobby(state, env).fetch(
+			new Request('https://dummy/waiting', { headers: { authorization: `Bearer ${SECRET}` } })
+		);
+		expect(await seen.json()).toEqual({ waiting: [], ghosts: 1 });
+
+		const alice = await connect(makeLobby(state, env), state, 'alice');
+		expect(alice.ofType('searching')).toEqual([{ type: 'searching', n: 1 }]);
+		expect(await state.storage.get('waiting')).toEqual([
+			{ uid: 'alice', name: 'Name-alice', avoid: [], r: '', w: 'a' }
+		]);
 	});
 });

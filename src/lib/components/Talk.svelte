@@ -50,6 +50,7 @@
 	let want = $state<Want>(read_want());
 	let gender = $state(data.gender ?? '');
 	let asking = $state(false);
+	let gender_err = $state('');
 	let veiled = $state(true);
 	let localStream = $state<MediaStream | null>(null);
 	let remoteStream = $state<MediaStream | null>(null);
@@ -94,13 +95,19 @@
 
 	/** a filter on someone else's gender only works if red knows yours */
 	async function set_gender(g: 'f' | 'm' | 'o') {
-		gender = g;
-		asking = false;
-		await fetch('/api/profile', {
+		gender_err = '';
+		const res = await fetch('/api/profile', {
 			method: 'POST',
 			headers: { 'content-type': 'application/json' },
 			body: JSON.stringify({ gender: g })
-		}).catch(() => {});
+		}).catch(() => null);
+		// searching on a filter red never stored is a queue nobody can be matched in
+		if (!res?.ok) {
+			gender_err = 'could not save that — try again.';
+			return;
+		}
+		gender = g;
+		asking = false;
 		start();
 	}
 
@@ -391,6 +398,7 @@
 						<button class="btn" onclick={() => set_gender('m')}>a guy</button>
 						<button class="btn btn-ghost" onclick={() => set_gender('o')}>neither</button>
 					</div>
+					{#if gender_err}<p class="text-[12px] text-danger">{gender_err}</p>{/if}
 				</div>
 			{/if}
 			{#if phase === 'ended' && peer}
