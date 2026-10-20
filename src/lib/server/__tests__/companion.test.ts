@@ -19,28 +19,14 @@ describe('live_token', () => {
 		});
 		await expect(live_token(env)).resolves.toEqual({ token: 'tok', model: LIVE_MODEL });
 		const b = JSON.parse(seen[0]);
-		expect(b.liveConnectConstraints.config.systemInstruction.parts[0].text).toContain(
-			COMPANION_PROMPT
-		);
-		expect(b.liveConnectConstraints.config.generationConfig.responseModalities).toEqual(['AUDIO']);
+		expect(b.bidiGenerateContentSetup.systemInstruction.parts[0].text).toContain(COMPANION_PROMPT);
+		expect(b.bidiGenerateContentSetup.generationConfig.responseModalities).toEqual(['AUDIO']);
 		expect(b.uses).toBe(1);
 	});
 
-	it('falls back to the reference body shape when the guide shape is rejected', async () => {
-		let n = 0;
-		vi.stubGlobal('fetch', () => {
-			n++;
-			return Promise.resolve(
-				n === 1 ? new Response('bad', { status: 400 }) : Response.json({ name: 'tok2' })
-			);
-		});
-		await expect(live_token(env)).resolves.toEqual({ token: 'tok2', model: LIVE_MODEL });
-		expect(n).toBe(2);
-	});
-
-	it('throws when both shapes are rejected', async () => {
+	it('throws the status when Google rejects the token', async () => {
 		vi.stubGlobal('fetch', () => Promise.resolve(new Response('nope', { status: 400 })));
-		await expect(live_token(env)).rejects.toThrow(/rejected/);
+		await expect(live_token(env)).rejects.toThrow('token 400');
 	});
 
 	it('throws without a key rather than calling out', async () => {
@@ -99,7 +85,7 @@ describe('the learn tool and the person', () => {
 			return Promise.resolve(Response.json({ name: 'tok' }));
 		});
 		await live_token(env, 'i like boats');
-		const c = JSON.parse(seen[0]).liveConnectConstraints.config;
+		const c = JSON.parse(seen[0]).bidiGenerateContentSetup;
 		expect(c.tools[0].functionDeclarations[0]).toMatchObject({
 			name: 'learn',
 			parameters: { type: 'OBJECT', required: ['fact'] }

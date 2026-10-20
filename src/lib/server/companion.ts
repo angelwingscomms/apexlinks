@@ -164,36 +164,22 @@ export async function live_token(
 		tools: [{ functionDeclarations: [{ ...LEARN, parameters: LEARN_GEMINI }] }]
 	};
 
-	// The two Google docs pages disagree on this request body: the ephemeral-tokens guide's curl
-	// wraps the setup in `liveConnectConstraints`, while the Live API reference says
-	// CreateAuthTokenRequest takes `config.bidiGenerateContentSetup`. Both are documented, so try
-	// the guide's shape and fall back rather than guess — a wrong shape is a 400, not a bad token.
-	const shapes = [
-		{ liveConnectConstraints: { model: setup.model, config: setup } },
-		{ config: { bidiGenerateContentSetup: setup } }
-	];
-
-	let last = '';
-	for (const shape of shapes) {
-		const r = await fetch(AUTH_TOKENS, {
-			method: 'POST',
-			headers: { 'x-goog-api-key': key, 'content-type': 'application/json' },
-			body: JSON.stringify({
-				uses: 1,
-				expireTime: stamp(30 * 60_000),
-				newSessionExpireTime: stamp(2 * 60_000),
-				...shape
-			})
-		}).catch(() => null);
-		if (!r) throw new Error('token unreachable');
-		if (r.status === 400) {
-			last = await r.text().catch(() => '400');
-			continue;
-		}
-		if (!r.ok) throw new Error(`token ${r.status}`);
-		const j = (await r.json().catch(() => null)) as { name?: string } | null;
-		if (!j?.name) throw new Error('token shape');
-		return { token: j.name, model: LIVE_MODEL };
-	}
-	throw new Error(`token rejected: ${last.slice(0, 200)}`);
+	// v1beta reads the setup at the top level. The docs disagree on a wrapper, and both
+	// wrappers came back 400 "Unknown name" (probed 2026-10-20), so every voice grant failed.
+	const r = await fetch(AUTH_TOKENS, {
+		method: 'POST',
+		headers: { 'x-goog-api-key': key, 'content-type': 'application/json' },
+		body: JSON.stringify({
+			uses: 1,
+			expireTime: stamp(30 * 60_000),
+			newSessionExpireTime: stamp(2 * 60_000),
+			bidiGenerateContentSetup: setup
+		})
+	}).catch(() => null);
+	if (!r) throw new Error('token unreachable');
+	if (!r.ok)
+		throw new Error(`token ${r.status}: ${(await r.text().catch(() => '')).slice(0, 200)}`);
+	const j = (await r.json().catch(() => null)) as { name?: string } | null;
+	if (!j?.name) throw new Error('token shape');
+	return { token: j.name, model: LIVE_MODEL };
 }
