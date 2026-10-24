@@ -21,6 +21,13 @@
 		if (data.pin_on) return arm_lock();
 	});
 
+	onMount(() => {
+		const tg = (window as unknown as { Telegram?: { WebApp?: { ready(): void; expand(): void } } })
+			.Telegram?.WebApp;
+		tg?.ready();
+		tg?.expand();
+	});
+
 	onMount(async () => {
 		if (!data.user) return;
 		if ('serviceWorker' in navigator) {
