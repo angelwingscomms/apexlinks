@@ -8,7 +8,7 @@ function event(pathname: string, user: unknown = null) {
 }
 
 describe('root layout redirect', () => {
-	it('leaves a logged-in user on / — the homepage is the voice match, not a redirect', async () => {
+	it('leaves a logged-in user on / — the homepage is the chatbot, not a redirect', async () => {
 		expect(await load(event('/', { id: 'u1' }))).toEqual({ user: { id: 'u1' } });
 	});
 	it('does not redirect a logged-out user from /', async () => {
@@ -28,7 +28,7 @@ describe('root layout redirect', () => {
 		});
 	});
 	it('lets a logged-out visitor browse rooms, read one, and look at a profile', async () => {
-		for (const path of ['/rooms', '/~abc123', '/@ada', '/find']) {
+		for (const path of ['/rooms', '/~abc123', '/@ada', '/find', '/services', '/talk']) {
 			expect(await load(event(path))).toEqual({ user: null });
 		}
 	});

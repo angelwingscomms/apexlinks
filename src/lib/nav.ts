@@ -1,5 +1,6 @@
 import {
 	Bot,
+	BriefcaseBusiness,
 	DoorOpen,
 	MessageCircle,
 	MessagesSquare,
@@ -35,6 +36,15 @@ export type NavItem = {
 export const NAV: NavItem[] = [
 	{
 		href: '/',
+		label: 'red',
+		icon: Bot,
+		line: 'talk to red. it gets to know you and writes who you are, so it can find your people.',
+		group: 'talk',
+		exact: true,
+		keys: ['ai', 'voice', 'companion', 'gemini', 'grok', 'chatbot', 'home']
+	},
+	{
+		href: '/talk',
 		label: 'talk',
 		icon: Radio,
 		line: 'one tap, voice or video — paired with whoever is waiting and closest to how you see things.',
@@ -77,13 +87,12 @@ export const NAV: NavItem[] = [
 		keys: ['messages', 'dm', 'inbox', 'photos', 'calls']
 	},
 	{
-		href: '/chatbot',
-		label: 'get known',
-		icon: Bot,
-		line: 'talk to red. it gets to know you and writes who you are, so it can find your people.',
-		group: 'you',
-		auth: true,
-		keys: ['ai', 'voice', 'companion', 'gemini', 'grok']
+		href: '/services',
+		label: 'services',
+		icon: BriefcaseBusiness,
+		line: 'find someone who can help, offer what you do, and talk directly.',
+		group: 'talk',
+		keys: ['work', 'hire', 'freelance', 'offer', 'skills']
 	},
 	{
 		href: '/me',
@@ -107,7 +116,7 @@ export const NAV: NavItem[] = [
 
 // the handful that fit across the top on desktop and along the bottom on a phone; everything
 // else lives one tap away in the sidebar
-export const BAR = ['/board', '/', '/rooms', '/chats', '/find', '/chatbot', '/me'];
+export const BAR = ['/', '/services', '/talk', '/rooms', '/chats', '/find', '/me'];
 
 export const bar_items = (): NavItem[] =>
 	BAR.map((h) => NAV.find((i) => i.href === h)).filter((i): i is NavItem => !!i);

@@ -40,7 +40,7 @@ describe('search', () => {
 
 	it('finds a page by what it does, not only by its name', () => {
 		expect(search('stickers').map((i) => i.href)).toContain('/chats');
-		expect(search('gemini').map((i) => i.href)).toContain('/chatbot');
+		expect(search('gemini').map((i) => i.href)).toContain('/');
 		expect(search('profile').map((i) => i.href)).toContain('/me');
 	});
 

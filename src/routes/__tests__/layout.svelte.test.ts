@@ -73,20 +73,20 @@ describe('bottom nav', () => {
 		expect(navLabels.length).toBe(0);
 	});
 
-	it('renders talk as the first nav item', () => {
+	it('puts the chatbot home and services first', () => {
 		render(Layout, {
 			props: { data: { user: fakeUser }, children: (() => '') as unknown as Snippet }
 		});
 		const links = screen.getAllByRole('link').filter((l) => l.textContent?.toLowerCase().trim());
 		const navLinks = links.filter((l) =>
-			['board', 'talk', 'chats', 'rooms', 'find', 'me'].includes(
+			['red', 'services', 'talk', 'chats', 'rooms', 'find', 'me'].includes(
 				l.textContent?.toLowerCase().trim() ?? ''
 			)
 		);
-		expect(navLinks[0]).toHaveTextContent('board');
-		expect(navLinks[0]).toHaveAttribute('href', '/board');
-		expect(navLinks[1]).toHaveTextContent('talk');
-		expect(navLinks[1]).toHaveAttribute('href', '/');
+		expect(navLinks[0]).toHaveTextContent('red');
+		expect(navLinks[0]).toHaveAttribute('href', '/');
+		expect(navLinks[1]).toHaveTextContent('services');
+		expect(navLinks[1]).toHaveAttribute('href', '/services');
 	});
 
 	it('logo links to the homepage', () => {

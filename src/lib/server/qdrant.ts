@@ -58,8 +58,8 @@ export const C = 'x2live';
 export const V = 'n';
 
 export type QEnv = {
-	QDRANT_URL: SecretVal;
-	QDRANT_KEY: SecretVal;
+	QDRANT_URL?: SecretVal;
+	QDRANT_KEY?: SecretVal;
 	SECRET?: SecretVal;
 	// local dev fallback shared with the ws worker (ws/.env DEV_SECRET) — the ws worker's
 	// Secrets Store is empty locally, so it validates bearer tokens against this instead

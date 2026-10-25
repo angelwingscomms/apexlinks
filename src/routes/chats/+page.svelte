@@ -110,7 +110,7 @@
 		</ul>
 	{:else}
 		<p class="mt-4 text-[13px] text-faint">
-			no conversations yet. <a href="/" class="text-accent">start talking</a>, or search someone
+			no conversations yet. <a href="/talk" class="text-accent">start talking</a>, or search someone
 			with the same vibe.
 		</p>
 	{/if}

@@ -10,9 +10,17 @@ export const load: LayoutServerLoad = async ({ locals, url }): Promise<Data> => 
 	// are readable signed out, so a link shared with a stranger always lands somewhere real
 	// the landing page, the board and the talk lobby are the signed-out front doors
 	const open =
-		['/', '/board', '/login', '/rooms', '/whatsapp', '/find', '/talk', '/offline'].includes(
-			url.pathname
-		) ||
+		[
+			'/',
+			'/board',
+			'/login',
+			'/rooms',
+			'/whatsapp',
+			'/find',
+			'/talk',
+			'/offline',
+			'/services'
+		].includes(url.pathname) ||
 		url.pathname.startsWith('/p/') ||
 		url.pathname.startsWith('/blog') ||
 		url.pathname.startsWith('/~') ||

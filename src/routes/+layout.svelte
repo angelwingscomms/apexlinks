@@ -74,7 +74,7 @@
 			<nav class="wrap flex items-center justify-between gap-4 py-2.5">
 				<div class="flex shrink-0 items-center gap-2.5">
 					<button
-						class="flex h-7 w-7 items-center justify-center rounded-full text-mute transition-colors duration-300 hover:bg-panel hover:text-ink"
+						class="flex h-11 w-11 items-center justify-center rounded-full text-ink-soft transition-colors duration-300 hover:bg-panel hover:text-ink"
 						onclick={() => (menu = true)}
 						aria-label="all pages"
 						aria-haspopup="dialog"
@@ -91,12 +91,12 @@
 						{#each nav as item (item.href)}
 							<a
 								href={item.href}
-								class="group relative pb-0.5 text-[10px] uppercase tracking-[0.2em] transition-colors duration-300 {is_active(
+								class="group relative inline-flex min-h-11 items-center pb-0.5 text-[10px] uppercase tracking-[0.2em] transition-colors duration-300 {is_active(
 									item,
 									here
 								)
 									? 'text-ink'
-									: 'text-mute hover:text-ink'}"
+									: 'text-ink-soft hover:text-ink'}"
 							>
 								{item.short ?? item.label}
 								<span
@@ -152,7 +152,7 @@
 						here
 					)
 						? 'text-accent'
-						: 'text-mute'}"
+						: 'text-ink-soft'}"
 				>
 					<item.icon size={17} />
 					{item.short ?? item.label}
