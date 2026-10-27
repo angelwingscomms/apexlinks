@@ -1,6 +1,14 @@
 <script lang="ts">
+	import { onMount } from 'svelte';
+	import { invalidateAll } from '$app/navigation';
 	import Chatbot from '$lib/components/Chatbot.svelte';
 	let { data } = $props();
+
+	onMount(async () => {
+		if (data.user) return;
+		const r = await fetch('/api/auth/device', { method: 'POST' }).catch(() => null);
+		if (r?.ok) await invalidateAll();
+	});
 </script>
 
 <svelte:head>
