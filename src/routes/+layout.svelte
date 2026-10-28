@@ -10,6 +10,7 @@
 	import { sync_subscription } from '$lib/push-client';
 	import { arm_lock } from '$lib/pin-client';
 	import NavSidebar from '$lib/components/NavSidebar.svelte';
+	import Feedback from '$lib/components/Feedback.svelte';
 	import { bar_items, is_active } from '$lib/nav';
 	import { LogOut, Menu } from '@lucide/svelte';
 
@@ -86,7 +87,8 @@
 					</a>
 				</div>
 				<!-- links live in the bottom bar on phones; only the sign-out stays up here -->
-				<div class="flex items-center justify-end gap-5">
+				<div class="flex items-center justify-end gap-2 sm:gap-5">
+					<Feedback />
 					<div class="hidden items-center gap-5 sm:flex">
 						{#each nav as item (item.href)}
 							<a
@@ -121,6 +123,8 @@
 				</div>
 			</nav>
 		</header>
+	{:else}
+		<div class="flex justify-end px-4"><Feedback /></div>
 	{/if}
 	{#if data.user?.is_device}
 		<div
