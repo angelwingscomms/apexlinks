@@ -1,10 +1,10 @@
 <script lang="ts">
-	import { onMount, untrack } from 'svelte';
+	import { onMount } from 'svelte';
 	import { invalidateAll } from '$app/navigation';
 	import Chatbot from '$lib/components/Chatbot.svelte';
 	import Talk from '$lib/components/Talk.svelte';
 	let { data } = $props();
-	let choice = $state<'ai' | 'people'>(untrack(() => (data.talk ? 'people' : 'ai')));
+	let choice = $state<'ai' | 'people'>('people');
 
 	onMount(async () => {
 		if (data.user || data.talk) return;
