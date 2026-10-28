@@ -11,7 +11,7 @@
 	import { push_state, enable_push, disable_push } from '$lib/push-client';
 	import { phone_length_error } from '$lib/phone';
 	import { detect_location } from '$lib/geo-client';
-	import DescriptionBox from '$lib/components/DescriptionBox.svelte';
+	import Interests from '$lib/components/Interests.svelte';
 	let { data } = $props();
 	let p = $state(data.p as User);
 
@@ -69,8 +69,6 @@
 	});
 
 	let username = $state(p.u ?? '');
-	let interests = $state<string[]>(p.i ?? []);
-	let interestInput = $state('');
 	let age = $state(p.ag ?? '');
 	let gender = $state(p.r ?? '');
 	let country = $state(p.co ?? '');
@@ -158,19 +156,6 @@
 		locationWarning = null;
 	}
 
-	function addInterest() {
-		const t = interestInput.trim();
-		interestInput = '';
-		if (!t || interests.includes(t)) return;
-		interests = [...interests, t];
-		save();
-	}
-
-	function removeInterest(t: string) {
-		interests = interests.filter((i) => i !== t);
-		save();
-	}
-
 	let phone_error = $state<string | null>(null);
 
 	// typing saves itself, but only once the typing stops — a tag is one deliberate act and
@@ -195,7 +180,6 @@
 			headers: { 'content-type': 'application/json' },
 			body: JSON.stringify({
 				username,
-				interests,
 				age: age ? Number(age) : undefined,
 				gender,
 				country,
@@ -225,38 +209,7 @@
 		<input id="p-username" bind:value={username} placeholder="display handle" />
 
 		<label class="eyebrow mt-4" for="p-interests">interests</label>
-		<div
-			class="flex min-h-[38px] flex-wrap items-center gap-2 rounded-[10px] border border-line bg-panel-solid px-3 py-2 transition-colors duration-300 focus-within:border-accent"
-		>
-			{#each interests as t}
-				<span
-					class="flex items-center gap-1 rounded-full border border-line bg-panel px-3 py-1 text-[13px] text-ink"
-				>
-					{t}
-					<button
-						type="button"
-						onclick={() => removeInterest(t)}
-						class="text-[13.5px] leading-none text-faint transition-colors hover:text-accent"
-						aria-label="remove {t}">&times;</button
-					>
-				</span>
-			{/each}
-			<input
-				id="p-interests"
-				class="min-w-[100px] flex-1 border-none bg-transparent px-1 py-1 text-[13px] text-ink outline-none placeholder:text-mute"
-				bind:value={interestInput}
-				onkeydown={(e) => {
-					if (e.key === 'Enter') (e.preventDefault(), addInterest());
-				}}
-				placeholder={interests.length ? '' : 'add an interest…'}
-			/>
-		</div>
-		<p class="mt-2 text-[12px] text-mute">
-			nobody sees these. they only decide who you get matched with.
-		</p>
-
-		<label class="eyebrow mt-4" for="p-about">who you are</label>
-		<DescriptionBox id="p-about" value={p.a ?? ''} />
+		<Interests id="p-interests" value={p.i ?? []} />
 
 		<div class="mt-4 flex gap-3">
 			<div class="flex-1">
@@ -301,13 +254,6 @@
 
 		{#if saved}<p class="mt-5 text-[13px] tracking-[0.04em] text-accent">saved</p>{/if}
 	</form>
-	<div class="mt-4 rounded-[10px] border border-line bg-panel px-5 py-2.5">
-		<p class="text-[13.5px] leading-[1.55] text-ink-soft">
-			your <em class="not-italic text-ink">about</em>, <em class="not-italic text-ink">interests</em> +
-			username are embedded into a semantic fingerprint — so others find you by
-			<span class="text-ink">the shape of what you're about</span>, not just a keyword.
-		</p>
-	</div>
 
 	<div class="card mt-4">
 		<div class="eyebrow mb-3">credits</div>

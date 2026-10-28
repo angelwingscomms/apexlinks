@@ -7,7 +7,7 @@
 	import { enable_push, push_available } from '$lib/push-client';
 	import { questions_for } from '$lib/prompts';
 	import CallOverlay from '$lib/components/CallOverlay.svelte';
-	import DescriptionBox from '$lib/components/DescriptionBox.svelte';
+	import Interests from '$lib/components/Interests.svelte';
 	import LocationPicker from '$lib/LocationPicker.svelte';
 	import {
 		Mic,
@@ -24,7 +24,7 @@
 	}: {
 		data: {
 			user?: { id: string; username: string } | null;
-			about?: string;
+			interests?: string[];
 			gender?: string;
 		};
 	} = $props();
@@ -381,8 +381,8 @@
 				to how you see things, and tells you why.
 			</p>
 			<div class="w-full text-left">
-				<label class="eyebrow" for="talk-about">who are you?</label>
-				<DescriptionBox id="talk-about" value={data.about ?? ''} />
+				<label class="eyebrow" for="talk-interests">your interests</label>
+				<Interests id="talk-interests" value={data.interests ?? []} />
 			</div>
 			<div class="flex items-center gap-1 text-[12.5px]" role="group" aria-label="meet">
 				<span class="mr-1 text-mute">meet:</span>
