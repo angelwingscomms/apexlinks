@@ -8,6 +8,7 @@
 	import { questions_for } from '$lib/prompts';
 	import CallOverlay from '$lib/components/CallOverlay.svelte';
 	import DescriptionBox from '$lib/components/DescriptionBox.svelte';
+	import LocationPicker from '$lib/LocationPicker.svelte';
 	import {
 		Mic,
 		LoaderCircle,
@@ -48,6 +49,8 @@
 	let videoOn = $state(false);
 	let cam = $state(read_cam());
 	let want = $state<Want>(read_want());
+	let country = $state('');
+	let region = $state('');
 	let gender = $state(data.gender ?? '');
 	let asking = $state(false);
 	let gender_err = $state('');
@@ -164,7 +167,8 @@
 		me = j.uid;
 		if (!data.user) invalidateAll();
 		signals();
-		lobby = new WebSocket(`${j.match}?w=${want}`, [`x2.${j.uid}.${j.exp}.${j.t}`]);
+		const params = new URLSearchParams({ w: want, country, state: region });
+		lobby = new WebSocket(`${j.match}?${params}`, [`x2.${j.uid}.${j.exp}.${j.t}`]);
 		lobby.onmessage = (ev) => {
 			const m = JSON.parse(ev.data) as {
 				type: string;
@@ -389,6 +393,11 @@
 						onclick={() => pick_want(w)}>{label}</button
 					>
 				{/each}
+			</div>
+			<div class="w-full text-left">
+				<span class="eyebrow">where to meet</span>
+				<LocationPicker bind:country bind:region showCity={false} anyLabel="any country" />
+				<p class="mt-1 text-[12px] text-ink-soft">matches use the location people set in their profiles.</p>
 			</div>
 			{#if asking}
 				<div class="card flex w-full flex-col items-center gap-2" role="group">

@@ -23,7 +23,7 @@ interface Env extends QEnv {
 
 type Want = 'a' | 'f' | 'm';
 /** own gender from the profile (m, f, o or unset) and who they want to meet */
-type Pref = { r: string; w: Want };
+type Pref = { r: string; w: Want; co?: string; st?: string; wc?: string; ws?: string };
 type Waiting = { uid: string; name: string; avoid: string[] } & Pref;
 /** someone who left the site and asked to be pinged when it is worth coming back */
 type Parked = { uid: string; at: number; pinged?: number; tz?: string };
@@ -35,7 +35,14 @@ const NO_PREF: Pref = { r: '', w: 'a' };
 
 /** both people's wishes hold: each wants anyone, or the other person's own gender */
 export function fits(a: Pref, b: Pref): boolean {
-	return (a.w === 'a' || a.w === b.r) && (b.w === 'a' || b.w === a.r);
+	return (
+		(a.w === 'a' || a.w === b.r) &&
+		(b.w === 'a' || b.w === a.r) &&
+		(!a.wc || a.wc === b.co) &&
+		(!b.wc || b.wc === a.co) &&
+		(!a.ws || a.ws === b.st) &&
+		(!b.ws || b.ws === a.st)
+	);
 }
 
 /** how many people a report keeps someone away from, newest first */
@@ -128,8 +135,13 @@ export class MatchLobby implements DurableObject {
 			return new Response('denied', { status: 403 });
 
 		const w = (['a', 'f', 'm'] as const).find((x) => x === url.searchParams.get('w')) ?? 'a';
-		const r = String((await retrieve_one(this.env, uid).catch(() => null))?.payload?.r ?? '');
-		await this.state.storage.put(`pref:${uid}`, { r, w });
+		const profile = (await retrieve_one(this.env, uid).catch(() => null))?.payload;
+		const r = String(profile?.r ?? '');
+		const co = String(profile?.co ?? '');
+		const st = String(profile?.st ?? '');
+		const wc = url.searchParams.get('country') ?? '';
+		const ws = wc ? (url.searchParams.get('state') ?? '') : '';
+		await this.state.storage.put(`pref:${uid}`, { r, w, co, st, wc, ws });
 
 		const pair = new WebSocketPair();
 		const [client, server] = Object.values(pair) as unknown as [WebSocket, WebSocket];

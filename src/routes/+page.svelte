@@ -26,14 +26,14 @@
 <div class="mx-auto w-full max-w-3xl">
 	<div class="grid grid-cols-2 gap-2" role="group" aria-label="choose who to talk to">
 		<button
-			class="btn min-h-11 {choice === 'ai' ? 'btn-amber' : ''}"
-			aria-pressed={choice === 'ai'}
-			onclick={() => (choice = 'ai')}>chat with ai</button
-		>
-		<button
 			class="btn min-h-11 {choice === 'people' ? 'btn-amber' : ''}"
 			aria-pressed={choice === 'people'}
 			onclick={() => (choice = 'people')}>meet someone</button
+		>
+		<button
+			class="btn min-h-11 {choice === 'ai' ? 'btn-amber' : ''}"
+			aria-pressed={choice === 'ai'}
+			onclick={() => (choice = 'ai')}>chat with ai</button
 		>
 	</div>
 	{#if choice === 'ai'}
