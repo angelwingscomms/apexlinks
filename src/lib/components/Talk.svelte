@@ -378,7 +378,8 @@
 			</h1>
 			<p class="text-[14px] leading-[1.6] text-ink-soft">
 				one tap, one real person, voice or video. red pairs you with whoever is waiting and closest
-				to how you see things, and tells you why.
+				to how you see things, and tells you why. add interests to help red find common ground. you
+				can choose a country and state, and keep talking by message after the call.
 			</p>
 			<div class="w-full text-left">
 				<label class="eyebrow" for="talk-interests">your interests</label>
@@ -397,7 +398,9 @@
 			<div class="w-full text-left">
 				<span class="eyebrow">where to meet</span>
 				<LocationPicker bind:country bind:region showCity={false} anyLabel="any country" />
-				<p class="mt-1 text-[12px] text-ink-soft">matches use the location people set in their profiles.</p>
+				<p class="mt-1 text-[12px] text-ink-soft">
+					matches use the location people set in their profiles.
+				</p>
 			</div>
 			{#if asking}
 				<div class="card flex w-full flex-col items-center gap-2" role="group">

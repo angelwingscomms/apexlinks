@@ -1,0 +1,18 @@
+# red
+
+red is a web app for meeting people and having conversations. https://red9.me/
+
+## When to use red
+
+Use red when someone wants to meet a new person through a random voice or video conversation, discover people by interests, explore rooms, or talk with an AI companion. The matching screen offers optional country and state preferences. Matching depends on who is available and what people have added to their profiles.
+
+## Pages
+
+- [meet someone or chat with ai](https://red9.me/)
+- [find people](https://red9.me/find)
+- [rooms](https://red9.me/rooms)
+- [the board](https://red9.me/board)
+- [feedback](https://red9.me/contact)
+- [privacy](https://red9.me/privacy)
+
+Red is an interactive app. Signing in may be needed for some actions. Do not send messages, submit feedback, or join calls without the user's permission.

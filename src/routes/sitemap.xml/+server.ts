@@ -4,6 +4,8 @@ export function GET({ url }) {
 	const origin = url.origin;
 	const pages = [
 		{ path: '/', pri: '1.0', freq: 'weekly' },
+		{ path: '/contact', pri: '0.4', freq: 'monthly' },
+		{ path: '/privacy', pri: '0.4', freq: 'monthly' },
 		{ path: '/services', pri: '0.7', freq: 'daily' },
 		{ path: '/talk', pri: '0.7', freq: 'weekly' },
 		{ path: '/board', pri: '0.7', freq: 'daily' },

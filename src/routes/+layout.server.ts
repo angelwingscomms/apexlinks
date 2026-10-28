@@ -20,7 +20,9 @@ export const load: LayoutServerLoad = async ({ locals, url, route }): Promise<Da
 			'/find',
 			'/talk',
 			'/offline',
-			'/services'
+			'/services',
+			'/contact',
+			'/privacy'
 		].includes(url.pathname) ||
 		url.pathname.startsWith('/p/') ||
 		url.pathname.startsWith('/blog') ||
