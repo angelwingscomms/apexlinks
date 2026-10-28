@@ -17,10 +17,14 @@
 	<title>red — talk to someone</title>
 	<meta name="description" content="talk to a friendly ai or meet someone new on red." />
 	<link rel="canonical" href="{data.o}/" />
+	<meta property="og:type" content="website" />
+	<meta property="og:site_name" content="red" />
+	<meta name="twitter:card" content="summary" />
 	<meta property="og:title" content="red — talk to someone" />
 	<meta property="og:description" content="talk to a friendly ai or meet someone new on red." />
 	<meta property="og:url" content="{data.o}/" />
 	<meta property="og:image" content="{data.o}/icons/icon-512-maskable.png" />
+	{@html `<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@type': 'WebApplication', name: 'red', url: 'https://red9.me/', description: 'meet people through voice or video and chat with a friendly ai.', applicationCategory: 'SocialNetworkingApplication', operatingSystem: 'Any' }).replace(/</g, '\u003c')}</script>`}
 </svelte:head>
 
 <div class="mx-auto w-full max-w-3xl">

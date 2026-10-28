@@ -109,6 +109,7 @@
 </script>
 
 <svelte:head>
+	<link rel="canonical" href="https://red9.me/rooms" />
 	<title>red rooms — see what's live before you join</title>
 	<meta
 		name="description"
@@ -118,9 +119,9 @@
 
 <section class="mb-8">
 	<div class="eyebrow">your rooms</div>
-	<h2 class="display mt-2 mb-5 text-[clamp(24px,4vw,34px)] leading-[0.98]">
+	<h1 class="display mt-2 mb-5 text-[clamp(24px,4vw,34px)] leading-[0.98]">
 		find a <em class="not-italic text-accent">room</em><br />or start one.
-	</h2>
+	</h1>
 
 	<div class="flex flex-col gap-3 sm:flex-row">
 		<div class="relative min-w-0 flex-1">

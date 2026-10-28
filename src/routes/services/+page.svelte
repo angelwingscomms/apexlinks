@@ -22,6 +22,7 @@
 </script>
 
 <svelte:head>
+	<link rel="canonical" href="https://red9.me/services" />
 	<title>red — services</title>
 	<meta
 		name="description"

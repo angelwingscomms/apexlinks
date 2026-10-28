@@ -70,6 +70,7 @@
 </script>
 
 <svelte:head>
+	<link rel="canonical" href="https://red9.me/find" />
 	<title>red find — meet people who share your interests</title>
 	<meta
 		name="description"
@@ -79,9 +80,9 @@
 
 <section>
 	<div class="eyebrow">find people</div>
-	<h2 class="display mt-2 mb-5 text-[clamp(24px,4vw,34px)] leading-[0.98]">
+	<h1 class="display mt-2 mb-5 text-[clamp(24px,4vw,34px)] leading-[0.98]">
 		search for <em class="not-italic text-accent">someone</em> specific.
-	</h2>
+	</h1>
 
 	<div class="flex flex-row gap-2 sm:gap-3">
 		<div class="relative min-w-0 flex-1">

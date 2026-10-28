@@ -5,7 +5,8 @@ import type { LayoutServerLoad } from './$types';
 // existed — an absent flag means the same thing as false everywhere it is read
 type Data = { user: App.Locals['user']; pin_on?: boolean };
 
-export const load: LayoutServerLoad = async ({ locals, url }): Promise<Data> => {
+export const load: LayoutServerLoad = async ({ locals, url, route }): Promise<Data> => {
+	if (route?.id === null) return { user: null };
 	// watching is free; talking is what needs an account. Rooms, profiles and both searches
 	// are readable signed out, so a link shared with a stranger always lands somewhere real
 	// the landing page, the board and the talk lobby are the signed-out front doors

@@ -73,6 +73,7 @@
 </script>
 
 <svelte:head>
+	<link rel="canonical" href="https://red9.me/board" />
 	<title>red — the board</title>
 	<meta
 		name="description"
