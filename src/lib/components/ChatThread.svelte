@@ -26,6 +26,7 @@
 	import Modal from '$lib/components/Modal.svelte';
 	import AiThread from '$lib/components/AiThread.svelte';
 	import GameCard from '$lib/components/GameCard.svelte';
+	import TicTacToe from '$lib/components/TicTacToe.svelte';
 	import { GAMES, type GameId } from '$lib/games';
 	import {
 		ArrowLeft,
@@ -413,6 +414,7 @@
 	}
 
 	let games_open = $state(false);
+	let ttt_open = $state(false);
 
 	function next_n(g: GameId): number {
 		const ns = messages.filter((x) => x.gc?.g === g).map((x) => x.gc!.n);
@@ -1078,8 +1080,24 @@
 				<p class="text-[12.5px] text-ink-soft">{GAMES[g].blurb}</p>
 			</button>
 		{/each}
+		<button
+			class="card text-left"
+			onclick={() => {
+				games_open = false;
+				ttt_open = true;
+			}}
+		>
+			<span class="font-display text-[16px]">tic-tac-toe</span>
+			<p class="text-[12.5px] text-ink-soft">take turns. get three in a row.</p>
+		</button>
 	</div>
 </Modal>
+
+{#if ttt_open && me}
+	<Modal open={ttt_open} title="tic-tac-toe" onclose={() => (ttt_open = false)}>
+		<TicTacToe peer={data.peer} {me} peer_name={data.peer_name} />
+	</Modal>
+{/if}
 
 {#if reactingTo}
 	<Modal open onclose={() => (reactingTo = null)} title="react">

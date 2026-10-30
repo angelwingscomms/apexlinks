@@ -2,6 +2,7 @@ import { relay } from './relay';
 import { online } from './online';
 import { get_secret, type SecretVal } from '../../src/lib/server/qdrant';
 import { parse_tod_pair, TodError, tod_http } from '../../src/lib/tod';
+import { parse_ttt_pair, ttt_http } from '../../src/lib/ttt';
 
 interface Env {
 	CHAT_HUB: DurableObjectNamespace;
@@ -18,6 +19,25 @@ interface Env {
 const worker: ExportedHandler<Env> = {
 	async fetch(request, env): Promise<Response> {
 		const url = new URL(request.url);
+		if (url.pathname.startsWith('/ttt/')) {
+			const secret = await get_secret(env.SECRET, env.DEV_SECRET);
+			if (!secret || request.headers.get('authorization') !== `Bearer ${secret}`)
+				return ttt_http(403, { g: null, e: 'denied' });
+			try {
+				const players = parse_ttt_pair(decodeURIComponent(url.pathname.slice(5)));
+				const stub = env.CHAT_HUB.get(env.CHAT_HUB.idFromName(players[0]));
+				const body = request.method === 'POST' ? await request.text() : undefined;
+				return stub.fetch(
+					new Request(`https://dummy/ttt/${players.join('|')}`, {
+						method: request.method,
+						headers: request.headers,
+						...(body === undefined ? {} : { body })
+					})
+				);
+			} catch {
+				return ttt_http(400, { g: null, e: 'input' });
+			}
+		}
 		if (url.pathname === '/tod' || url.pathname.startsWith('/tod/')) {
 			const secret = await get_secret(env.SECRET, env.DEV_SECRET);
 			if (!secret || request.headers.get('authorization') !== `Bearer ${secret}`)

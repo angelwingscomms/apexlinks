@@ -17,6 +17,8 @@ import {
 } from '../../src/lib/tod';
 import { get_user_name } from '../../src/lib/server/user';
 import { chat_url } from '../../src/lib/links';
+import { parse_ttt_pair, ttt_http } from '../../src/lib/ttt';
+import { fetch_ttt } from './ttt_store';
 import {
 	send_push,
 	clamp_payload,
@@ -70,6 +72,21 @@ export class ChatHub implements DurableObject {
 
 	async fetch(request: Request): Promise<Response> {
 		const url = new URL(request.url);
+		if (url.pathname.startsWith('/ttt/')) {
+			const secret = await get_secret(this.env.SECRET, this.env.DEV_SECRET);
+			if (!secret || request.headers.get('authorization') !== `Bearer ${secret}`)
+				return ttt_http(403, { g: null, e: 'denied' });
+			try {
+				const players = parse_ttt_pair(decodeURIComponent(url.pathname.slice(5)));
+				const actor = request.headers.get('x-ttt-user') ?? '';
+				if (!players.includes(actor.toLowerCase())) return ttt_http(403, { g: null, e: 'denied' });
+				if (!this.state.id.equals(this.env.CHAT_HUB.idFromName(players[0])))
+					return ttt_http(403, { g: null, e: 'denied' });
+				return fetch_ttt(this.state.storage, request, players, actor);
+			} catch {
+				return ttt_http(400, { g: null, e: 'input' });
+			}
+		}
 		if (url.pathname === '/tod-deliver' && request.method === 'POST') {
 			const secret = await get_secret(this.env.SECRET, this.env.DEV_SECRET);
 			if (!secret || request.headers.get('authorization') !== `Bearer ${secret}`)
