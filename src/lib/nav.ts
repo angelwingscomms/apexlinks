@@ -5,6 +5,7 @@ import {
 	MessageCircle,
 	MessagesSquare,
 	Newspaper,
+	Package,
 	Search,
 	UserRound
 } from '@lucide/svelte';
@@ -83,6 +84,14 @@ export const NAV: NavItem[] = [
 		line: 'find someone who can help, offer what you do, and talk directly.',
 		group: 'talk',
 		keys: ['work', 'hire', 'freelance', 'offer', 'skills']
+	},
+	{
+		href: '/products',
+		label: 'products',
+		icon: Package,
+		line: 'find something made or sold by someone here. list what you make or sell.',
+		group: 'talk',
+		keys: ['product', 'shop', 'sell', 'buy', 'store', 'make']
 	},
 	{
 		href: '/me',

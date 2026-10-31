@@ -20,6 +20,7 @@ export const load: LayoutServerLoad = async ({ locals, url, route }): Promise<Da
 			'/find',
 			'/offline',
 			'/services',
+			'/products',
 			'/contact',
 			'/privacy'
 		].includes(url.pathname) ||
