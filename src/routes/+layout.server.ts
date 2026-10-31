@@ -9,7 +9,7 @@ export const load: LayoutServerLoad = async ({ locals, url, route }): Promise<Da
 	if (route?.id === null) return { user: null };
 	// watching is free; talking is what needs an account. Rooms, profiles and both searches
 	// are readable signed out, so a link shared with a stranger always lands somewhere real
-	// the landing page, the board and the talk lobby are the signed-out front doors
+	// the landing page, the board and the services are the signed-out front doors
 	const open =
 		[
 			'/',
@@ -18,7 +18,6 @@ export const load: LayoutServerLoad = async ({ locals, url, route }): Promise<Da
 			'/rooms',
 			'/whatsapp',
 			'/find',
-			'/talk',
 			'/offline',
 			'/services',
 			'/contact',

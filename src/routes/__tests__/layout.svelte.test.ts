@@ -53,14 +53,14 @@ describe('bottom nav', () => {
 		render(Layout, { props: { data: { user: fakeUser }, children: () => '' } });
 		const links = screen.getAllByRole('link');
 		const labels = links.map((l) => l.textContent?.toLowerCase().trim());
-		expect(labels).toEqual(expect.arrayContaining(['talk', 'chats', 'rooms', 'find', 'me']));
+		expect(labels).toEqual(expect.arrayContaining(['chats', 'rooms', 'find', 'me']));
 	});
 
 	it('renders nav without a sign-out button when signed out', () => {
 		render(Layout, { props: { data: { user: null }, children: () => '' } });
 		const links = screen.getAllByRole('link');
 		const labels = links.map((l) => l.textContent?.toLowerCase().trim());
-		expect(labels).toEqual(expect.arrayContaining(['talk', 'chats', 'rooms', 'find', 'me']));
+		expect(labels).toEqual(expect.arrayContaining(['chats', 'rooms', 'find', 'me']));
 		expect(screen.queryByText(/sign out/)).toBeNull();
 	});
 
@@ -68,7 +68,7 @@ describe('bottom nav', () => {
 		render(Layout, { props: { data: { user: null, pin_on: true }, children: () => '' } });
 		const links = screen.queryAllByRole('link');
 		const navLabels = links.filter((l) =>
-			['talk', 'chats', 'rooms', 'find', 'me'].includes(l.textContent?.toLowerCase().trim() ?? '')
+			['chats', 'rooms', 'find', 'me'].includes(l.textContent?.toLowerCase().trim() ?? '')
 		);
 		expect(navLabels.length).toBe(0);
 	});
@@ -79,7 +79,7 @@ describe('bottom nav', () => {
 		});
 		const links = screen.getAllByRole('link').filter((l) => l.textContent?.toLowerCase().trim());
 		const navLinks = links.filter((l) =>
-			['red', 'services', 'talk', 'chats', 'rooms', 'find', 'me'].includes(
+			['red', 'services', 'chats', 'rooms', 'find', 'me'].includes(
 				l.textContent?.toLowerCase().trim() ?? ''
 			)
 		);

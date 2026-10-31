@@ -48,15 +48,21 @@ export const handle: Handle = async ({ event, resolve }) => {
 	const { url, request } = event;
 	const markdown = request.headers.get('accept')?.includes('text/markdown');
 	if (request.method === 'GET' && markdown && url.pathname === '/') {
-		return new Response('# red\n\nmeet someone new through random voice or video chat, or talk to a friendly ai. choose interests and a location to help find people.\n\nexplore [rooms](/rooms), [people](/find), and [the board](/board).\n', {
-			headers: { 'content-type': 'text/markdown; charset=utf-8', vary: 'Accept' }
-		});
+		return new Response(
+			'# red\n\nmeet people by what they are into, or talk to a friendly ai. choose interests and a location to help find people.\n\nexplore [rooms](/rooms), [people](/find), and [the board](/board).\n',
+			{
+				headers: { 'content-type': 'text/markdown; charset=utf-8', vary: 'Accept' }
+			}
+		);
 	}
 	if (request.method === 'GET' && markdown && event.route?.id === null) {
-		return new Response('# page not found\n\nthis page does not exist. visit [red](/) or the [sitemap](/sitemap.xml).\n', {
-			status: 404,
-			headers: { 'content-type': 'text/markdown; charset=utf-8', vary: 'Accept' }
-		});
+		return new Response(
+			'# page not found\n\nthis page does not exist. visit [red](/) or the [sitemap](/sitemap.xml).\n',
+			{
+				status: 404,
+				headers: { 'content-type': 'text/markdown; charset=utf-8', vary: 'Accept' }
+			}
+		);
 	}
 	if (
 		OLD_HOSTS.has(url?.hostname ?? '') &&

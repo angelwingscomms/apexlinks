@@ -9,8 +9,6 @@
 		mirror = false,
 		fit = 'cover',
 		showName = true,
-		veil = false,
-		onunveil,
 		class: cls = ''
 	}: {
 		stream: MediaStream | null;
@@ -19,8 +17,6 @@
 		mirror?: boolean;
 		fit?: 'cover' | 'contain';
 		showName?: boolean;
-		veil?: boolean;
-		onunveil?: () => void;
 		class?: string;
 	} = $props();
 
@@ -54,17 +50,8 @@
 		onemptied={() => (has_picture = false)}
 		class="h-full w-full {fit === 'cover' ? 'object-cover' : 'object-contain'} {mirror
 			? '-scale-x-100'
-			: ''} {has_picture ? '' : 'opacity-0'} {veil && has_picture ? 'scale-110 blur-2xl' : ''}"
+			: ''} {has_picture ? '' : 'opacity-0'}"
 	></video>
-
-	{#if veil && has_picture}
-		<button
-			class="absolute inset-0 flex items-center justify-center text-[13px] text-ink"
-			onclick={onunveil}
-		>
-			<span class="rounded-full bg-black/55 px-3 py-1.5 backdrop-blur-sm">tap to see</span>
-		</button>
-	{/if}
 
 	{#if !has_picture}
 		<div class="absolute inset-0 flex flex-col items-center justify-center gap-2.5">

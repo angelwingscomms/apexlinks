@@ -17,7 +17,7 @@
 		passwords, payment details, or other sensitive information in your message.
 	</p>
 	<p class="mt-4 text-ink-soft">
-		To report someone after a random call, use the report option in the call screen. Feedback helps
-		us understand what needs attention, but it is not an emergency service.
+		To report someone, use the report option where you found them. Feedback helps us understand what
+		needs attention, but it is not an emergency service.
 	</p>
 </section>

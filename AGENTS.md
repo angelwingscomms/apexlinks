@@ -22,7 +22,7 @@ Global conventions live in `~/.agents/AGENTS.md`. This file holds only what is s
 
 ## Video calls (standing, 2026-10-11)
 
-Implement now: `docs/mlvc-calls.md`. Low-bitrate talking-head WebRTC in `src/lib/call.ts` (AV1>VP9>H264, 540p24, adaptive bitrate). Do **not** vendor microsoft/MLVC. No SFU, no Worker encoder. Since 2026-10-17 talk (`src/lib/components/Talk.svelte`, the homepage) offers video through the same CallMesh path, with the stranger's picture veiled until tapped.
+Implement now: `docs/mlvc-calls.md`. Low-bitrate talking-head WebRTC in `src/lib/call.ts` (AV1>VP9>H264, 540p24, adaptive bitrate). Do **not** vendor microsoft/MLVC. No SFU, no Worker encoder. The random talk (`Talk.svelte`, `/talk`, the homepage lobby, `ws/src/lobby.ts`) was removed 2026-10-31; CallMesh now serves only DM and room calls.
 
 ## Like minds (2026-10-17)
 

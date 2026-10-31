@@ -5,9 +5,8 @@ import { ensure, upsert, uuid_from, new_id } from '$lib/server/qdrant';
 import { guard } from '$lib/server/rl';
 
 /**
- * A random voice call with a stranger is the one place in this app where someone can be
- * abused with no record left behind. A report writes that record. It is deliberately the
- * cheapest action in the call UI — never rate-limited into uselessness, never delayed.
+ * A report writes a record that outlives the call or the post it names. It is deliberately the
+ * cheapest action in the app — never rate-limited into uselessness, never delayed.
  */
 export const POST: RequestHandler = async ({ request, locals, platform }) => {
 	if (!locals.user) throw error(401, 'auth');

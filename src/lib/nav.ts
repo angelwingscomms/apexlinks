@@ -5,7 +5,6 @@ import {
 	MessageCircle,
 	MessagesSquare,
 	Newspaper,
-	Radio,
 	Search,
 	UserRound
 } from '@lucide/svelte';
@@ -42,15 +41,6 @@ export const NAV: NavItem[] = [
 		group: 'talk',
 		exact: true,
 		keys: ['ai', 'voice', 'companion', 'gemini', 'grok', 'chatbot', 'home']
-	},
-	{
-		href: '/talk',
-		label: 'talk',
-		icon: Radio,
-		line: 'one tap, voice or video — paired with whoever is waiting and closest to how you see things.',
-		group: 'talk',
-		exact: true,
-		keys: ['voice', 'video', 'call', 'random', 'match', 'stranger', 'home']
 	},
 	{
 		href: '/rooms',
@@ -116,7 +106,7 @@ export const NAV: NavItem[] = [
 
 // the handful that fit across the top on desktop and along the bottom on a phone; everything
 // else lives one tap away in the sidebar
-export const BAR = ['/', '/services', '/talk', '/rooms', '/chats', '/find', '/me'];
+export const BAR = ['/', '/services', '/rooms', '/chats', '/find', '/me'];
 
 export const bar_items = (): NavItem[] =>
 	BAR.map((h) => NAV.find((i) => i.href === h)).filter((i): i is NavItem => !!i);

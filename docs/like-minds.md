@@ -1,3 +1,5 @@
+> Update 2026-10-31: the random talk (`/talk`, `Talk.svelte`, `ws/src/lobby.ts` MatchLobby) was removed. Sections on pairing, talk video and the lobby describe that removed feature.
+
 # like minds — the red plan
 
 Written 2026-10-17 by the planner session (Claude Opus 5.5, max effort) from Ed's brief of the

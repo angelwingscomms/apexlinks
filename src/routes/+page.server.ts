@@ -8,7 +8,6 @@ export const load: PageServerLoad = async ({ url, locals }) => {
 		o: url.origin,
 		about: user?.a ?? '',
 		interests: user?.i ?? [],
-		gender: user?.r ?? '',
-		talk: url.searchParams.has('talk')
+		gender: user?.r ?? ''
 	};
 };

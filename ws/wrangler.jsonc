@@ -8,10 +8,7 @@
 		"bindings": [
 			{ "name": "CHAT_HUB", "class_name": "ChatHub" },
 			{ "name": "CREDIT_ACCOUNT", "class_name": "CreditAccount" },
-			{ "name": "ROOM", "class_name": "Room" },
-			// MatchLobby holds CHAT_HUB too: waking a parked searcher is a web push, and
-			// ChatHub owns the subscriptions and the VAPID keys that send one.
-			{ "name": "MATCH_LOBBY", "class_name": "MatchLobby" }
+			{ "name": "ROOM", "class_name": "Room" }
 		]
 	},
 	"migrations": [
@@ -21,8 +18,9 @@
 		// dropping a DO class without a deleted_classes migration fails the deploy
 		{ "tag": "v4", "deleted_classes": ["MatchLobby"] },
 		{ "tag": "v5", "new_sqlite_classes": ["Room"] },
-		// the random voice match is back, so the class has to be re-created
-		{ "tag": "v6", "new_sqlite_classes": ["MatchLobby"] }
+		{ "tag": "v6", "new_sqlite_classes": ["MatchLobby"] },
+		// the random voice match is removed; MatchLobby is no longer in the code
+		{ "tag": "v7", "deleted_classes": ["MatchLobby"] }
 	],
 	"dev": { "port": 8787 },
 	"triggers": { "crons": ["*/1 * * * *"] },

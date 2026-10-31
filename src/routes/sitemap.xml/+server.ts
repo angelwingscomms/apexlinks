@@ -7,7 +7,6 @@ export function GET({ url }) {
 		{ path: '/contact', pri: '0.4', freq: 'monthly' },
 		{ path: '/privacy', pri: '0.4', freq: 'monthly' },
 		{ path: '/services', pri: '0.7', freq: 'daily' },
-		{ path: '/talk', pri: '0.7', freq: 'weekly' },
 		{ path: '/board', pri: '0.7', freq: 'daily' },
 		{ path: '/rooms', pri: '0.7', freq: 'daily' },
 		{ path: '/find', pri: '0.6', freq: 'weekly' },

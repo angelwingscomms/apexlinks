@@ -11,9 +11,9 @@
 	<h1 class="h1">privacy on red</h1>
 	<p class="mt-4 text-ink-soft">
 		Red uses the details you provide to run your account and help you find people. These can include
-		your profile, interests, location and messages. Country and state preferences in random matching
-		are compared with the locations people have saved in their profiles. You can edit your profile
-		from the app.
+		your profile, interests, location and messages. Country and state preferences used to find
+		people are compared with the locations people have saved in their profiles. You can edit your
+		profile from the app.
 	</p>
 	<p class="mt-4 text-ink-soft">
 		When you use the feedback form, red receives your message and the path of the page you were on.
