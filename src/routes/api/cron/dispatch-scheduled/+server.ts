@@ -4,7 +4,7 @@ import { env } from '$env/dynamic/private';
 import { get_secret } from '$lib/server/qdrant';
 import { send_scheduled_batch } from '$lib/server/scheduled';
 
-// Called by the x2-ws worker's cron trigger (adapter-cloudflare's generated worker doesn't
+// Called by the apexlinks-ws worker's cron trigger (adapter-cloudflare's generated worker doesn't
 // expose a `scheduled` hook, so the cron lives on ws, which already has a Qdrant binding and
 // calls back here — the one place that also knows how to push-notify and relay over the socket).
 export const POST: RequestHandler = async ({ request, locals }) => {

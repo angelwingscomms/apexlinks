@@ -4,7 +4,7 @@ import { env } from '$env/dynamic/private';
 import { get_secret } from '$lib/server/qdrant';
 import { sweep } from '$lib/server/vectors';
 
-// called every minute by the x2-ws cron, like dispatch-scheduled
+// called every minute by the apexlinks-ws cron, like dispatch-scheduled
 export const POST: RequestHandler = async ({ request }) => {
 	const auth = request.headers.get('authorization');
 	const expected = await get_secret(env.SECRET);

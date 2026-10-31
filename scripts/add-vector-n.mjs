@@ -1,6 +1,6 @@
 // Adds the nemotron vector `n` (2048-d) to x2live in place and marks every point that has a
 // vector-worthy text as stale, so the app's sweeper (src/lib/server/vectors.ts, run every
-// minute by the x2-ws cron) embeds them. Additive only: the old 4096-d vector `t` and every
+// minute by the apexlinks-ws cron) embeds them. Additive only: the old 4096-d vector `t` and every
 // payload stay as they are. Rollback: set V back to 't' in src/lib/server/qdrant.ts and deploy;
 // dropping `t` later (DELETE /collections/x2live/vectors/t) is a separate, deliberate step.
 //

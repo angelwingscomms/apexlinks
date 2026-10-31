@@ -1,6 +1,6 @@
 {
 	"$schema": "./node_modules/wrangler/config-schema.json",
-	"name": "y2",
+	"name": "apexlinks-app",
 	"compatibility_date": "2026-07-18",
 	"compatibility_flags": ["nodejs_compat_v2"],
 	"main": ".svelte-kit/cloudflare/_worker.js",
@@ -119,16 +119,16 @@
 		// 	"secret_name": "XAI"
 		// }
 	],
-	// WS_ORIGIN: the deployed x2-ws worker's public origin. Committed here (not left blank and
+	// WS_ORIGIN: the deployed apexlinks-ws worker's public origin. Committed here (not left blank and
 	// patched via dashboard) because `wrangler deploy` overwrites dashboard-set vars with
 	// whatever wrangler.jsonc says on every deploy — a blank value here silently re-breaks
 	// realtime delivery (client never opens a websocket, /api/wstoken 503s) on the next push.
 	// Local dev falls back to ws://localhost:8787 (see ws/wrangler.jsonc dev port) when unset.
 	"vars": {
-		"WS_ORIGIN": "wss://x2-ws.apexlinks.workers.dev",
+		"WS_ORIGIN": "wss://apexlinks-ws.apexlinks.workers.dev",
 		"MIN_URL": ""
 	},
-	"services": [{ "binding": "X2_WS", "service": "x2-ws" }],
+	"services": [{ "binding": "X2_WS", "service": "apexlinks-ws" }],
 	// per-user quotas on paid/heavy endpoints — keyed on uid in src/lib/server/rl.ts, never IP
 	// (everything below is authenticated, and IP buckets punish shared NAT). period is Cloudflare's
 	// enum: exactly 10 or 60 seconds, nothing else validates.
@@ -160,13 +160,6 @@
 	"r2_buckets": [
 		{ "binding": "MEDIA", "bucket_name": "x2-media", "remote": true },
 		{ "binding": "SNAPSHOTS", "bucket_name": "x2-snapshots", "remote": true }
-	],
-	"routes": [
-		{ "pattern": "red9.me", "custom_domain": true },
-		{ "pattern": "red.apexlinks.org", "custom_domain": true },
-		{ "pattern": "x3.apexlinks.org", "custom_domain": true },
-		{ "pattern": "x2.apexlinks.org", "custom_domain": true },
-		{ "pattern": "y2.apexlinks.org", "custom_domain": true }
 	],
 	"workers_dev": true,
 	"preview_urls": true,

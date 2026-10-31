@@ -29,7 +29,7 @@ Implement now: `docs/mlvc-calls.md`. Low-bitrate talking-head WebRTC in `src/lib
 
 - Read `docs/like-minds.md` first; plans `plan/lm_*.plan.json`; marketing `docs/marketing.md`.
 - Models: `src/lib/server/or.ts` — `embed`/`embed_many` (nvidia/nemotron-3-embed-1b:free, 2048-d, named vector `n`) and `quick` (liquid/lfm-2.5-2.6b:free), secret `OPENROUTER`. Free tier: 20 req/min for the whole app.
-- Writers never embed inline: they stamp `es` (vectors.ts `stale()`); `/api/cron/vectors` (x2-ws cron) sweeps 8 a minute; `fresh_vector()` embeds on demand.
+- Writers never embed inline: they stamp `es` (vectors.ts `stale()`); `/api/cron/vectors` (apexlinks-ws cron) sweeps 8 a minute; `fresh_vector()` embeds on demand.
 - Description cap `ABOUT_MAX` in `src/lib/limits.ts`; edited only through `DescriptionBox.svelte` (2160 ms debounce).
 - Deploys are manual (`wrangler deploy`, app and `-c ws/wrangler.jsonc`) and need Ed; run `scripts/add-vector-n.mjs --apply` before the first deploy of the embedding switch.
 
