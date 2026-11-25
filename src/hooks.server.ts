@@ -19,16 +19,6 @@ function devFetcher(): Fetcher {
 	};
 }
 
-// old hosts keep answering: pages move to red for good, while /api, the google
-// callback, media and the service worker stay served here so webhooks, the cron, in-flight
-// sign-ins and installed copies of the old app can still finish what they started
-const OLD_HOSTS = new Set([
-	'x2.apexlinks.org',
-	'y2.apexlinks.org',
-	'x3.apexlinks.org',
-	'red.apexlinks.org'
-]);
-const STAYS = /^\/(api|google|media)(\/|$)|^\/service-worker\.js$/;
 const MUTATING = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 const NO_ORIGIN = /^\/api\/(webhooks\/|cron\/)/;
 
@@ -49,7 +39,7 @@ export const handle: Handle = async ({ event, resolve }) => {
 	const markdown = request.headers.get('accept')?.includes('text/markdown');
 	if (request.method === 'GET' && markdown && url.pathname === '/') {
 		return new Response(
-			'# red\n\nmeet people by what they are into, or talk to a friendly ai. choose interests and a location to help find people.\n\nexplore [rooms](/rooms), [people](/find), and [the board](/board).\n',
+			'# apexlinks\n\nmeet people by what they are into, or talk to a friendly ai. choose interests and a location to help find people.\n\nexplore [rooms](/rooms), [people](/find), and [the board](/board).\n',
 			{
 				headers: { 'content-type': 'text/markdown; charset=utf-8', vary: 'Accept' }
 			}
@@ -57,20 +47,13 @@ export const handle: Handle = async ({ event, resolve }) => {
 	}
 	if (request.method === 'GET' && markdown && event.route?.id === null) {
 		return new Response(
-			'# page not found\n\nthis page does not exist. visit [red](/) or the [sitemap](/sitemap.xml).\n',
+			'# page not found\n\nthis page does not exist. visit [apexlinks](/) or the [sitemap](/sitemap.xml).\n',
 			{
 				status: 404,
 				headers: { 'content-type': 'text/markdown; charset=utf-8', vary: 'Accept' }
 			}
 		);
 	}
-	if (
-		OLD_HOSTS.has(url?.hostname ?? '') &&
-		(request.method === 'GET' || request.method === 'HEAD') &&
-		!STAYS.test(url.pathname)
-	)
-		throw redirect(301, `https://red9.me${url.pathname}${url.search}`);
-
 	if (
 		MUTATING.has(request?.method ?? 'GET') &&
 		url.pathname.startsWith('/api/') &&

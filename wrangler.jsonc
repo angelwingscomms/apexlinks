@@ -119,16 +119,17 @@
 		// 	"secret_name": "XAI"
 		// }
 	],
-	// WS_ORIGIN: the deployed apexlinks-ws worker's public origin. Committed here (not left blank and
+	// WS_ORIGIN: red's x2-ws worker (~/i/red/ws), shared so chats, rooms and calls are one
+	// system on red9.me and apexlinks.org. Committed here (not left blank and
 	// patched via dashboard) because `wrangler deploy` overwrites dashboard-set vars with
 	// whatever wrangler.jsonc says on every deploy — a blank value here silently re-breaks
 	// realtime delivery (client never opens a websocket, /api/wstoken 503s) on the next push.
-	// Local dev falls back to ws://localhost:8787 (see ws/wrangler.jsonc dev port) when unset.
+	// Local dev falls back to ws://localhost:8787 (see ../red/ws/wrangler.jsonc dev port) when unset.
 	"vars": {
-		"WS_ORIGIN": "wss://apexlinks-ws.apexlinks.workers.dev",
+		"WS_ORIGIN": "wss://x2-ws.apexlinks.workers.dev",
 		"MIN_URL": ""
 	},
-	"services": [{ "binding": "X2_WS", "service": "apexlinks-ws" }],
+	"services": [{ "binding": "X2_WS", "service": "x2-ws" }],
 	// per-user quotas on paid/heavy endpoints — keyed on uid in src/lib/server/rl.ts, never IP
 	// (everything below is authenticated, and IP buckets punish shared NAT). period is Cloudflare's
 	// enum: exactly 10 or 60 seconds, nothing else validates.
@@ -161,6 +162,7 @@
 		{ "binding": "MEDIA", "bucket_name": "x2-media", "remote": true },
 		{ "binding": "SNAPSHOTS", "bucket_name": "x2-snapshots", "remote": true }
 	],
+	"routes": [{ "pattern": "apexlinks.org", "custom_domain": true }],
 	"workers_dev": true,
 	"preview_urls": true,
 	"observability": { "enabled": true, "head_sampling_rate": 0.01 }

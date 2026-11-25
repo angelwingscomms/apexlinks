@@ -27,7 +27,7 @@
 <button type="button" class="btn min-h-11" onclick={() => { sent = false; open = true; }}>feedback</button>
 <Modal bind:open title="feedback">
 	{#if sent}
-		<p role="status" class="text-ink">thank you for helping make red better.</p>
+		<p role="status" class="text-ink">thank you for helping make apexlinks better.</p>
 		<button type="button" class="btn mt-4 min-h-11" onclick={() => (open = false)}>done</button>
 	{:else}
 		<form onsubmit={(e) => { e.preventDefault(); void send(); }} class="flex flex-col gap-3">

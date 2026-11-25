@@ -12,17 +12,17 @@
 </script>
 
 <svelte:head>
-	<title>red — talk to someone</title>
-	<meta name="description" content="talk to a friendly ai on red." />
+	<title>apexlinks — meet people by what they are into</title>
+	<meta name="description" content="talk to a friendly ai on apexlinks." />
 	<link rel="canonical" href="{data.o}/" />
 	<meta property="og:type" content="website" />
-	<meta property="og:site_name" content="red" />
+	<meta property="og:site_name" content="apexlinks" />
 	<meta name="twitter:card" content="summary" />
-	<meta property="og:title" content="red — talk to someone" />
-	<meta property="og:description" content="talk to a friendly ai on red." />
+	<meta property="og:title" content="apexlinks — meet people by what they are into" />
+	<meta property="og:description" content="talk to a friendly ai on apexlinks." />
 	<meta property="og:url" content="{data.o}/" />
 	<meta property="og:image" content="{data.o}/icons/icon-512-maskable.png" />
-	{@html `<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@type': 'WebApplication', provider: { '@type': 'Organization', name: 'red', url: 'https://red9.me/' }, name: 'red', url: 'https://red9.me/', description: 'talk to a friendly ai on red.', applicationCategory: 'SocialNetworkingApplication', operatingSystem: 'Any' }).replace(/</g, '<')}</script>`}
+	{@html `<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@type': 'WebApplication', provider: { '@type': 'Organization', name: 'apexlinks', url: 'https://apexlinks.org/' }, name: 'apexlinks', url: 'https://apexlinks.org/', description: 'talk to a friendly ai on apexlinks.', applicationCategory: 'SocialNetworkingApplication', operatingSystem: 'Any' }).replace(/</g, '<')}</script>`}
 </svelte:head>
 
 <div class="mx-auto w-full max-w-3xl">

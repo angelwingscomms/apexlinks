@@ -23,15 +23,15 @@ Global conventions live in `~/.agents/AGENTS.md`. This file holds only what is s
 
 ## Video calls (standing, 2026-10-11)
 
-Implement now: `docs/mlvc-calls.md`. Low-bitrate talking-head WebRTC in `src/lib/call.ts` (AV1>VP9>H264, 540p24, adaptive bitrate). Do **not** vendor microsoft/MLVC. No SFU, no Worker encoder. The random talk (`Talk.svelte`, `/talk`, the homepage lobby, `ws/src/lobby.ts`) was removed 2026-10-31; CallMesh now serves only DM and room calls.
+Implement now: `docs/mlvc-calls.md`. Low-bitrate talking-head WebRTC in `src/lib/call.ts` (AV1>VP9>H264, 540p24, adaptive bitrate). Do **not** vendor microsoft/MLVC. No SFU, no Worker encoder. The random talk (`Talk.svelte`, `/talk`, the homepage lobby) was removed 2026-10-31 (red9.me still has it); CallMesh now serves only DM and room calls.
 
 ## Like minds (2026-10-17)
 
 - Read `docs/like-minds.md` first; plans `plan/lm_*.plan.json`; marketing `docs/marketing.md`.
 - Models: `src/lib/server/or.ts` — `embed`/`embed_many` (nvidia/nemotron-3-embed-1b:free, 2048-d, named vector `n`) and `quick` (liquid/lfm-2.5-2.6b:free), secret `OPENROUTER`. Free tier: 20 req/min for the whole app.
-- Writers never embed inline: they stamp `es` (vectors.ts `stale()`); `/api/cron/vectors` (apexlinks-ws cron) sweeps 8 a minute; `fresh_vector()` embeds on demand.
+- Writers never embed inline: they stamp `es` (vectors.ts `stale()`); `/api/cron/vectors` (x2-ws (red) cron) sweeps 8 a minute; `fresh_vector()` embeds on demand.
 - Description cap `ABOUT_MAX` in `src/lib/limits.ts`; edited only through `DescriptionBox.svelte` (2160 ms debounce).
-- Deploys are manual (`wrangler deploy`, app and `-c ws/wrangler.jsonc`) and need Ed; run `scripts/add-vector-n.mjs --apply` before the first deploy of the embedding switch.
+- apexlinks.org is red (~/i/red, red9.me) minus random calls, on the same backend: same Qdrant, R2, secrets and red's `x2-ws` worker (ws code lives in ~/i/red/ws, not here; it still holds red's lobby). Deploy the app only: `pnpm build && env -u CLOUDFLARE_API_TOKEN pnpm dlx wrangler deploy` (worker `apexlinks-app`).
 
 ## local QA
 

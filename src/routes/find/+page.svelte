@@ -70,11 +70,11 @@
 </script>
 
 <svelte:head>
-	<link rel="canonical" href="https://red9.me/find" />
-	<title>red find — meet people who share your interests</title>
+	<link rel="canonical" href="https://apexlinks.org/find" />
+	<title>apexlinks find — meet people who share your interests</title>
 	<meta
 		name="description"
-		content="search red by what someone is actually into — interests, age, and location — instead of whoever is nearest. no signup needed to look."
+		content="search apexlinks by what someone is actually into — interests, age, and location — instead of whoever is nearest. no signup needed to look."
 	/>
 </svelte:head>
 

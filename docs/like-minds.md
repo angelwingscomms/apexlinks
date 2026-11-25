@@ -106,7 +106,7 @@ that identify them, or health specifics. The description stays visible and edita
   `x2live`. The old 4096-d vector `t` stays until Ed approves dropping it.
 - The free tier allows **20 requests a minute and 50 or 1,000 a day for the whole app**, so
   writers never embed inline. They stamp `es` (ms the text changed) and `src/lib/server/vectors.ts`
-  sweeps 8 stale points a minute in one request, called by the apexlinks-ws cron through
+  sweeps 8 stale points a minute in one request, called by the x2-ws (red) cron through
   `/api/cron/vectors`. `fresh_vector()` embeds on demand when it must be current (pressing start,
   "posts like me").
 - Talk pairing: compatible people only (mutual gender rule), then the waiting person whose vector

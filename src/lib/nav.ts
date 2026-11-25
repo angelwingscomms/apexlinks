@@ -4,7 +4,6 @@ import {
 	DoorOpen,
 	MessageCircle,
 	MessagesSquare,
-	Newspaper,
 	Package,
 	Search,
 	UserRound
@@ -36,9 +35,9 @@ export type NavItem = {
 export const NAV: NavItem[] = [
 	{
 		href: '/',
-		label: 'red',
+		label: 'apexlinks',
 		icon: Bot,
-		line: 'talk to red. it gets to know you and writes who you are, so it can find your people.',
+		line: 'talk to apexlinks. it gets to know you and writes who you are, so it can find your people.',
 		group: 'talk',
 		exact: true,
 		keys: ['ai', 'voice', 'companion', 'gemini', 'grok', 'chatbot', 'home']
@@ -102,14 +101,6 @@ export const NAV: NavItem[] = [
 		group: 'you',
 		auth: true,
 		keys: ['profile', 'account', 'settings', 'pin', 'interests']
-	},
-	{
-		href: '/blog',
-		label: 'blog',
-		icon: Newspaper,
-		line: 'what we are building and why.',
-		group: 'read',
-		keys: ['writing', 'posts', 'news']
 	}
 ];
 

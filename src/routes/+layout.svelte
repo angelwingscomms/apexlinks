@@ -82,8 +82,8 @@
 					>
 						<Menu size={17} />
 					</button>
-					<a href="/" aria-label="red home">
-						<img src="/logo.svg" alt="red" class="h-5 w-5" />
+					<a href="/" aria-label="apexlinks home">
+						<img src="/logo.svg" alt="apexlinks" class="h-5 w-5" />
 					</a>
 				</div>
 				<!-- links live in the bottom bar on phones; only the sign-out stays up here -->

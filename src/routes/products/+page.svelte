@@ -4,11 +4,11 @@
 </script>
 
 <svelte:head>
-	<link rel="canonical" href="https://red9.me/products" />
-	<title>red — products</title>
+	<link rel="canonical" href="https://apexlinks.org/products" />
+	<title>apexlinks — products</title>
 	<meta
 		name="description"
-		content="find something made or sold by someone on red. list what you make or sell."
+		content="find something made or sold by someone on apexlinks. list what you make or sell."
 	/>
 </svelte:head>
 

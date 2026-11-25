@@ -79,11 +79,11 @@ describe('bottom nav', () => {
 		});
 		const links = screen.getAllByRole('link').filter((l) => l.textContent?.toLowerCase().trim());
 		const navLinks = links.filter((l) =>
-			['red', 'services', 'chats', 'rooms', 'find', 'me'].includes(
+			['apexlinks', 'services', 'chats', 'rooms', 'find', 'me'].includes(
 				l.textContent?.toLowerCase().trim() ?? ''
 			)
 		);
-		expect(navLinks[0]).toHaveTextContent('red');
+		expect(navLinks[0]).toHaveTextContent('apexlinks');
 		expect(navLinks[0]).toHaveAttribute('href', '/');
 		expect(navLinks[1]).toHaveTextContent('services');
 		expect(navLinks[1]).toHaveAttribute('href', '/services');
@@ -93,7 +93,7 @@ describe('bottom nav', () => {
 		render(Layout, {
 			props: { data: { user: fakeUser }, children: (() => '') as unknown as Snippet }
 		});
-		const logo = screen.getByRole('link', { name: 'red home' });
+		const logo = screen.getByRole('link', { name: 'apexlinks home' });
 		expect(logo).toHaveAttribute('href', '/');
 	});
 });

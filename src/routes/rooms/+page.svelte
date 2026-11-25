@@ -109,11 +109,11 @@
 </script>
 
 <svelte:head>
-	<link rel="canonical" href="https://red9.me/rooms" />
-	<title>red rooms — see what's live before you join</title>
+	<link rel="canonical" href="https://apexlinks.org/rooms" />
+	<title>apexlinks rooms — see what's live before you join</title>
 	<meta
 		name="description"
-		content="browse red's live conversation rooms by topic. read or join one without an account — text, voice, and video rooms built around real interests."
+		content="browse apexlinks's live conversation rooms by topic. read or join one without an account — text, voice, and video rooms built around real interests."
 	/>
 </svelte:head>
 

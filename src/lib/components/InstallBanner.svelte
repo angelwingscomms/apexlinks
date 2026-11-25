@@ -42,7 +42,7 @@
 	<div
 		class="fixed inset-x-4 top-[calc(env(safe-area-inset-top)+12px)] z-20 flex items-center justify-between gap-4 rounded-lg border border-line bg-base/95 px-4 py-3 text-[13px] shadow-lg backdrop-blur-md sm:left-auto sm:right-6 sm:w-96"
 	>
-		<p class="text-ink-soft">Install red for a faster, full-screen experience.</p>
+		<p class="text-ink-soft">Install apexlinks for a faster, full-screen experience.</p>
 		<button
 			class="shrink-0 text-[11px] uppercase tracking-[0.18em] text-accent"
 			onclick={do_install}

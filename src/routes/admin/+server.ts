@@ -24,7 +24,7 @@ export const GET: RequestHandler = async ({ request, platform, getClientAddress 
 	const [a, b] = await Promise.all([hash(password), hash(supplied)]);
 	let diff = 0;
 	for (let i = 0; i < a.length; i++) diff |= a[i] ^ b[i];
-	if (diff !== 0) return new Response('sign in required', { status: 401, headers: { ...headers, 'www-authenticate': 'Basic realm="red admin", charset="UTF-8"' } });
+	if (diff !== 0) return new Response('sign in required', { status: 401, headers: { ...headers, 'www-authenticate': 'Basic realm="apexlinks admin", charset="UTF-8"' } });
 	let points;
 	try {
 		points = (await (await qc(env)).scroll(C, { filter: f(eq('s', 'fb')), limit: 100, with_payload: true, with_vector: false })).points;
@@ -32,5 +32,5 @@ export const GET: RequestHandler = async ({ request, platform, getClientAddress 
 		return new Response('could not load feedback', { status: 503, headers });
 	}
 	const items = points.map((point) => point.payload ?? {}).sort((a, b) => Number(b.d) - Number(a.d)).map((p) => `<article><time>${escape(new Date(Number(p.d)).toISOString())}</time><p>${escape(p.x)}</p><small>${escape(p.p || '/')}</small></article>`).join('');
-	return new Response(`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>red · feedback</title><style>body{font:16px/1.5 system-ui;background:#151515;color:#f4f4f4;max-width:720px;margin:3rem auto;padding:0 1rem}h1{font-size:1.5rem}article{border-top:1px solid #555;padding:1rem 0}p{white-space:pre-wrap;overflow-wrap:anywhere}time,small{color:#bbb}</style><h1>feedback</h1>${items || '<p>no feedback yet.</p>'}</html>`, { headers: { ...headers, 'content-type': 'text/html; charset=utf-8' } });
+	return new Response(`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>apexlinks · feedback</title><style>body{font:16px/1.5 system-ui;background:#151515;color:#f4f4f4;max-width:720px;margin:3rem auto;padding:0 1rem}h1{font-size:1.5rem}article{border-top:1px solid #555;padding:1rem 0}p{white-space:pre-wrap;overflow-wrap:anywhere}time,small{color:#bbb}</style><h1>feedback</h1>${items || '<p>no feedback yet.</p>'}</html>`, { headers: { ...headers, 'content-type': 'text/html; charset=utf-8' } });
 };

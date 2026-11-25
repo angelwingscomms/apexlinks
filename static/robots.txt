@@ -15,4 +15,4 @@ Disallow: /share
 Disallow: /scheduled
 Disallow: /ua
 
-Sitemap: https://red9.me/sitemap.xml
+Sitemap: https://apexlinks.org/sitemap.xml

@@ -51,7 +51,7 @@
 </script>
 
 <svelte:head>
-	<title>red — whatsapp groups</title>
+	<title>apexlinks — whatsapp groups</title>
 	<meta name="description" content="find whatsapp groups by what they're about, or add yours." />
 </svelte:head>
 

@@ -1,14 +1,14 @@
 <svelte:head>
-	<title>privacy on red</title>
+	<title>privacy on apexlinks</title>
 	<meta
 		name="description"
-		content="how red uses profile details, conversations, location and feedback."
+		content="how apexlinks uses profile details, conversations, location and feedback."
 	/>
-	<link rel="canonical" href="https://red9.me/privacy" />
+	<link rel="canonical" href="https://apexlinks.org/privacy" />
 </svelte:head>
 
 <section class="mx-auto max-w-3xl py-6">
-	<h1 class="h1">privacy on red</h1>
+	<h1 class="h1">privacy on apexlinks</h1>
 	<p class="mt-4 text-ink-soft">
 		Red uses the details you provide to run your account and help you find people. These can include
 		your profile, interests, location and messages. Country and state preferences used to find
@@ -16,7 +16,7 @@
 		profile from the app.
 	</p>
 	<p class="mt-4 text-ink-soft">
-		When you use the feedback form, red receives your message and the path of the page you were on.
+		When you use the feedback form, apexlinks receives your message and the path of the page you were on.
 		If you are signed in, the feedback is associated with your account. Avoid including passwords or
 		payment details in feedback. The app uses cookies to maintain your session and device account.
 	</p>

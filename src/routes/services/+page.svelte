@@ -4,11 +4,11 @@
 </script>
 
 <svelte:head>
-	<link rel="canonical" href="https://red9.me/services" />
-	<title>red — services</title>
+	<link rel="canonical" href="https://apexlinks.org/services" />
+	<title>apexlinks — services</title>
 	<meta
 		name="description"
-		content="find someone who can help. offer what you do and talk directly on red."
+		content="find someone who can help. offer what you do and talk directly on apexlinks."
 	/>
 </svelte:head>
 

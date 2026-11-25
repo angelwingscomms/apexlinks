@@ -6,7 +6,7 @@ import Page from '../+page.svelte';
 describe('/ (chatbot)', () => {
 	it('shows the chatbot and a sign-in action to a signed-out visitor', () => {
 		render(Page, { props: { data: { o: 'https://x', about: '', user: null } } });
-		expect(screen.getByRole('heading', { name: 'talk to red' })).toBeInTheDocument();
+		expect(screen.getByRole('heading', { name: 'talk to apexlinks' })).toBeInTheDocument();
 		expect(screen.getByRole('link', { name: 'sign in to talk' })).toHaveAttribute(
 			'href',
 			'/login?next=%2F'

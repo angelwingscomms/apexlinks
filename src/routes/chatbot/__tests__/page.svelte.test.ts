@@ -17,7 +17,7 @@ vi.mock('$lib/live', () => ({
 import Page from '../+page.svelte';
 
 describe('/chatbot', () => {
-	it('shows the description and updates it when red learns something', async () => {
+	it('shows the description and updates it when apexlinks learns something', async () => {
 		render(Page, { props: { data: { about: 'i like boats' } } });
 		expect(screen.getByLabelText('your description')).toHaveValue('i like boats');
 		await fireEvent.click(screen.getByRole('button', { name: /talk/ }));
@@ -25,6 +25,6 @@ describe('/chatbot', () => {
 		await vi.waitFor(() =>
 			expect(screen.getByLabelText('your description')).toHaveValue('i like boats and rain')
 		);
-		expect(screen.getByText('red just added to this')).toBeInTheDocument();
+		expect(screen.getByText('apexlinks just added to this')).toBeInTheDocument();
 	});
 });

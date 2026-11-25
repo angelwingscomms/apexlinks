@@ -69,12 +69,12 @@
 </script>
 
 <div class="mx-auto flex min-h-0 w-full max-w-3xl flex-1 flex-col gap-6 py-6">
-	<h1 class="h1">talk to red</h1>
+	<h1 class="h1">talk to apexlinks</h1>
 	<p class="max-w-prose text-base leading-relaxed text-ink-soft">
 		{#if phase === 'live'}
 			talk. it hears you while it speaks — cut in whenever.
 		{:else}
-			talk to red. it asks about you and writes who you are into your description, so it can find
+			talk to apexlinks. it asks about you and writes who you are into your description, so it can find
 			people like you. it asks before adding anything personal, and you can change every word.
 		{/if}
 	</p>
@@ -89,7 +89,7 @@
 			{#each rows as row, i (i)}
 				<div class="text-sm {row.r === 'u' ? 'text-ink' : 'text-ink-soft'}">
 					<span class="text-[10px] uppercase tracking-[0.2em] text-ink-soft">
-						{row.r === 'u' ? 'you' : 'red'}
+						{row.r === 'u' ? 'you' : 'apexlinks'}
 					</span>
 					<p class="mt-1 whitespace-pre-wrap">{row.t}</p>
 				</div>
@@ -102,7 +102,7 @@
 		<div class="border-t border-line pt-3">
 			<label class="eyebrow text-ink-soft" for="bot-about">your description</label>
 			{#key learned}
-				{#if learned}<p class="reveal text-sm text-ink">red just added to this</p>{/if}
+				{#if learned}<p class="reveal text-sm text-ink">apexlinks just added to this</p>{/if}
 			{/key}
 			<DescriptionBox id="bot-about" value={about} />
 		</div>

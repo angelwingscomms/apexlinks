@@ -72,7 +72,7 @@
 </script>
 
 <svelte:head>
-	<title>{data.name} dared you · red</title>
+	<title>{data.name} dared you · apexlinks</title>
 	<meta name="description" content={blurb} />
 	<meta property="og:title" content="{data.name} dared you" />
 	<meta property="og:description" content={blurb} />
@@ -81,7 +81,7 @@
 </svelte:head>
 
 <section class="mx-auto mt-[10vh] max-w-[380px] px-4">
-	<div class="eyebrow">red · truth or dare</div>
+	<div class="eyebrow">apexlinks · truth or dare</div>
 	<h1 class="font-display mt-4 text-[clamp(30px,7vw,44px)] leading-[0.96]">
 		{data.name} dared you.
 	</h1>

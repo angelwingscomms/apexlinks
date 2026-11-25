@@ -73,8 +73,8 @@
 </script>
 
 <svelte:head>
-	<link rel="canonical" href="https://red9.me/board" />
-	<title>red — the board</title>
+	<link rel="canonical" href="https://apexlinks.org/board" />
+	<title>apexlinks — the board</title>
 	<meta
 		name="description"
 		content="say what you feel, anonymously. search posts by feeling, or find the ones that sound like you."
@@ -138,7 +138,7 @@
 
 	{#if note === 'no_profile'}
 		<p class="mt-10 text-center text-[13px] text-mute">
-			<a class="text-accent" href="/">tell red who you are first</a>, then it can find posts like
+			<a class="text-accent" href="/">tell apexlinks who you are first</a>, then it can find posts like
 			you.
 		</p>
 	{:else if note === 'down'}

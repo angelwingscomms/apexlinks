@@ -37,7 +37,7 @@
 </script>
 
 <svelte:head>
-	<title>thread — red</title>
+	<title>thread — apexlinks</title>
 	<meta name="description" content={data.t.p.x.slice(0, 150)} />
 </svelte:head>
 
