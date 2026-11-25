@@ -145,7 +145,8 @@ export async function search_posts(
 	env: QEnv,
 	vec: number[],
 	not_by?: string,
-	limit = 20
+	limit = 20,
+	min = 0
 ): Promise<PostView[]> {
 	await ensure(env);
 	const hits = (await search(
@@ -153,8 +154,11 @@ export async function search_posts(
 		vec,
 		f_not([eq('s', 'po'), eq('pt', '')], not_by ? [eq('au', not_by)] : []),
 		limit
-	)) as unknown as { payload: Post }[];
-	const posts = hits.map((h) => h.payload).filter((p) => !p.dl);
+	)) as unknown as { payload: Post; score?: number }[];
+	const posts = hits
+		.filter((h) => (h.score ?? 1) >= min)
+		.map((h) => h.payload)
+		.filter((p) => !p.dl);
 	const names = await names_for(env, posts).catch(() => ({}));
 	return posts.map((p) => view(p, names));
 }

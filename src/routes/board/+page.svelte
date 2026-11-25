@@ -138,7 +138,7 @@
 
 	{#if note === 'no_profile'}
 		<p class="mt-10 text-center text-[13px] text-mute">
-			<a class="text-accent" href="/">tell apexlinks who you are first</a>, then it can find posts like
+			<a class="text-accent" href="/chatbot">tell apexlinks who you are first</a>, then it can find posts like
 			you.
 		</p>
 	{:else if note === 'down'}

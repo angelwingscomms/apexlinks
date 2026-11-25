@@ -27,7 +27,7 @@ On apexlinks, [find](/find) searches people by their interests, age and location
 
 People reach out to people they can picture. A blank profile gets ignored. Three specific lines beat a long bio: what you do with your weekends, what you could talk about for hours, and what you are looking for.
 
-If writing about yourself feels awkward, talk to the ai on the [apexlinks home page](/). It asks about you and writes your card for you, which you can then edit.
+If writing about yourself feels awkward, talk to the [apexlinks ai](/chatbot). It asks about you and writes your card for you, which you can then edit.
 
 ## 3. Go where the same people come back
 

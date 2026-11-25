@@ -243,7 +243,8 @@ export async function search_groups(
 	env: QEnv,
 	q: string,
 	loc?: { country?: string; state?: string; city?: string },
-	limit = 20
+	limit = 20,
+	given?: number[]
 ): Promise<GroupView[]> {
 	await ensure(env);
 	const has_loc = loc && (loc.country || loc.state || loc.city);
@@ -254,7 +255,7 @@ export async function search_groups(
 			.map((p) => view(p.payload as unknown as Group))
 			.sort((a, b) => b.created - a.created);
 	}
-	const vec = await embed(env, q, 'q');
+	const vec = given ?? (await embed(env, q, 'q'));
 	if (vec === ZV) {
 		const pts = await scroll(env, filter, limit);
 		return pts

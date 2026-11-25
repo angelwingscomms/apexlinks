@@ -5,6 +5,7 @@
 	import Modal from '$lib/components/Modal.svelte';
 	import { Search, MessageCircle, SlidersHorizontal } from '@lucide/svelte';
 	import { chat_url } from '$lib/links';
+	import { onMount } from 'svelte';
 
 	let q = $state('');
 	let gender = $state('');
@@ -54,6 +55,15 @@
 		presenceUnavailable = onlineOnly && body.filtered === false;
 		searching = false;
 	}
+
+	// the home page hands its search over as ?q=
+	onMount(() => {
+		const q0 = new URL(location.href).searchParams.get('q')?.trim();
+		if (q0) {
+			q = q0;
+			search();
+		}
+	});
 
 	function clearFilters() {
 		gender = '';

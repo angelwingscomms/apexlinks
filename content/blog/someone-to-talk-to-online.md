@@ -23,7 +23,7 @@ Go where people already are. Live [rooms](/rooms) on apexlinks are conversations
 
 ## If you want to be heard first
 
-Sometimes it is easier to start with no audience at all. The ai on the [apexlinks home page](/) listens, asks gentle questions, and helps you say what is on your mind. Over time it also learns what you are into, so it can point you to people you might get on with.
+Sometimes it is easier to start with no audience at all. The [apexlinks ai](/chatbot) listens, asks gentle questions, and helps you say what is on your mind. Over time it also learns what you are into, so it can point you to people you might get on with.
 
 It is a good first step. It is not a replacement for people.
 

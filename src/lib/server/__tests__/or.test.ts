@@ -22,7 +22,7 @@ describe('embed_many', () => {
 		const out = await embed_many(ENV, ['about me', 'a post'], 'p');
 		expect(fetchMock.mock.calls[0][0]).toBe('https://openrouter.ai/api/v1/embeddings');
 		expect(sent()).toEqual({
-			model: 'nvidia/nemotron-3-embed-1b:free',
+			model: 'nvidia/nemotron-3.5-embed-1b:free',
 			input: ['passage: about me', 'passage: a post']
 		});
 		expect(out[0][0]).toBe(1);

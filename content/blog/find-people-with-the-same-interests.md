@@ -25,7 +25,7 @@ On apexlinks, [find](/find) matches you with people by meaning, not just exact w
 
 Search only works if there is something to match. Write a few specific lines about what you are into. "I like music" matches everyone and no one. "I make lo-fi beats and collect old Casio keyboards" finds the ten people who will love talking to you.
 
-Not sure what to write? The ai on the [home page](/) asks you a few questions and writes your card for you.
+Not sure what to write? The [apexlinks ai](/chatbot) asks you a few questions and writes your card for you.
 
 ## Join rooms built around a topic
 

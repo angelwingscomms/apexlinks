@@ -101,7 +101,7 @@ that identify them, or health specifics. The description stays visible and edita
 
 ### 3. Matching
 
-- Embeddings: `nvidia/nemotron-3-embed-1b:free` (2048-d, "passage: " for documents, "query: "
+- Embeddings: `nvidia/nemotron-3.5-embed-1b:free` (2048-d, "passage: " for documents, "query: "
   for searches) on OpenRouter, secret `OPENROUTER`. Stored in named vector `n` of collection
   `x2live`. The old 4096-d vector `t` stays until Ed approves dropping it.
 - The free tier allows **20 requests a minute and 50 or 1,000 a day for the whole app**, so

@@ -180,7 +180,7 @@
 			</button>
 			{#if commonError === 'blank_profiles'}
 				<p class="mt-2 text-[12px] text-mute">
-					one of you hasn't said who they are yet — <a class="text-accent" href="/">write yours</a>.
+					one of you hasn't said who they are yet — <a class="text-accent" href="/chatbot">write yours</a>.
 				</p>
 			{:else if commonError === 'busy'}
 				<p class="mt-2 text-[12px] text-mute">try again in a minute.</p>

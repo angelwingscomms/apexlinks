@@ -3,25 +3,33 @@ import { describe, it, expect } from 'vitest';
 import { render, screen } from '@testing-library/svelte';
 import Page from '../+page.svelte';
 
-describe('/ (chatbot)', () => {
-	it('shows the chatbot and a sign-in action to a signed-out visitor', () => {
-		render(Page, { props: { data: { o: 'https://x', about: '', user: null } } });
-		expect(screen.getByRole('heading', { name: 'talk to apexlinks' })).toBeInTheDocument();
-		expect(screen.getByRole('link', { name: 'sign in to talk' })).toHaveAttribute(
+const empty = { people: [], rooms: [], posts: [], listings: [] };
+
+describe('/ (discover)', () => {
+	it('asks what you are into and points to the ai', () => {
+		render(Page, { props: { data: { o: 'https://x', q: '', found: empty, user: null } as never } });
+		expect(screen.getByRole('searchbox', { name: 'what are you into?' })).toBeInTheDocument();
+		expect(screen.getByRole('link', { name: /let the ai write my card/ })).toHaveAttribute(
 			'href',
-			'/login?next=%2F'
+			'/chatbot'
 		);
-		expect(screen.queryByLabelText('your description')).toBeNull();
-		expect(screen.queryByRole('button', { name: /start talking/ })).toBeNull();
 	});
 
-	it('shows the existing voice chatbot and profile editor to a signed-in user', () => {
-		render(Page, {
-			props: {
-				data: { o: 'https://x', about: 'i build websites', user: { id: 'me', username: 'ed' } }
-			}
-		});
-		expect(screen.getByRole('button', { name: 'talk' })).toBeInTheDocument();
-		expect(screen.getByLabelText('your description')).toHaveValue('i build websites');
+	it('shows the shelves a search found', () => {
+		const found = {
+			...empty,
+			people: [{ id: 'p1', n: 'ada', a: 'plays chess every night', s: 0.62 }],
+			rooms: [{ id: 'chess', name: 'chess club', description: 'blitz and openings', m: 3 }]
+		};
+		render(Page, { props: { data: { o: 'https://x', q: 'chess', found, user: null } as never } });
+		expect(screen.getByRole('link', { name: 'ada' })).toHaveAttribute('href', '/@ada');
+		expect(screen.getByText('62% match')).toBeInTheDocument();
+		expect(screen.getByRole('link', { name: /chess club/ })).toHaveAttribute('href', '/~chess');
+		expect(screen.getByText('1 person · 1 room for “chess”')).toBeInTheDocument();
+	});
+
+	it('invites the first person when nothing matches', () => {
+		render(Page, { props: { data: { o: 'https://x', q: 'falconry', found: empty, user: null } as never } });
+		expect(screen.getByRole('heading', { name: 'be the first for “falconry”.' })).toBeInTheDocument();
 	});
 });

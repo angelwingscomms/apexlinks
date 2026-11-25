@@ -7,9 +7,11 @@ tags: [apexlinks, meeting people, interests]
 
 Most apps sort people by who is nearest or who is online right now. apexlinks sorts them by what they are into.
 
-## Start by talking
+## Start by typing what you are into
 
-The home page is an ai you can talk to. It asks about you and writes what it learns into your card, a few lines about who you are. You can edit the card any time. The more it says, the better your matches get.
+The home page asks one question: what are you into? Type "chess", "lo-fi beats" or "new in Lagos" and apexlinks shows the people, live rooms, posts and listings closest in meaning, as you type.
+
+Want to be found too? [Talk to the apexlinks ai](/chatbot). It asks about you and writes what it learns into your card, a few lines about who you are. You can edit the card any time. The more it says, the better your matches get.
 
 ## Then find your people
 

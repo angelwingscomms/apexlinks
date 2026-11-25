@@ -1,7 +1,7 @@
 import { get_secret, DIM, ZV, type QEnv, type SecretVal } from './qdrant';
 
 const OPENROUTER = 'https://openrouter.ai/api/v1';
-const EMBED_MODEL = 'nvidia/nemotron-3-embed-1b:free';
+const EMBED_MODEL = 'nvidia/nemotron-3.5-embed-1b:free';
 const QUICK_MODEL = 'liquid/lfm-2.5-2.6b:free';
 
 export type AiEnv = QEnv & { OPENROUTER?: SecretVal };

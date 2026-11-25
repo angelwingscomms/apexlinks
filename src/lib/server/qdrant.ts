@@ -45,7 +45,7 @@ export function __reset_qdrant(): void {
 	ensuring = null;
 }
 
-// nvidia/nemotron-3-embed-1b, see or.ts
+// nvidia/nemotron-3.5-embed-1b, see or.ts
 export const DIM = 2048;
 export const ZV: number[] = new Array(DIM).fill(0);
 // alias -> the physical named-vector collection `x2v2` (see named_vector_migration and

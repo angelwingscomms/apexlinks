@@ -73,17 +73,17 @@ describe('bottom nav', () => {
 		expect(navLabels.length).toBe(0);
 	});
 
-	it('puts the chatbot home and services first', () => {
+	it('puts home and services first', () => {
 		render(Layout, {
 			props: { data: { user: fakeUser }, children: (() => '') as unknown as Snippet }
 		});
 		const links = screen.getAllByRole('link').filter((l) => l.textContent?.toLowerCase().trim());
 		const navLinks = links.filter((l) =>
-			['apexlinks', 'services', 'chats', 'rooms', 'find', 'me'].includes(
+			['home', 'services', 'chats', 'rooms', 'find', 'me'].includes(
 				l.textContent?.toLowerCase().trim() ?? ''
 			)
 		);
-		expect(navLinks[0]).toHaveTextContent('apexlinks');
+		expect(navLinks[0]).toHaveTextContent('home');
 		expect(navLinks[0]).toHaveAttribute('href', '/');
 		expect(navLinks[1]).toHaveTextContent('services');
 		expect(navLinks[1]).toHaveAttribute('href', '/services');

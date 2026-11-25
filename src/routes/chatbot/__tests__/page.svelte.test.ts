@@ -18,7 +18,7 @@ import Page from '../+page.svelte';
 
 describe('/chatbot', () => {
 	it('shows the description and updates it when apexlinks learns something', async () => {
-		render(Page, { props: { data: { about: 'i like boats' } } });
+		render(Page, { props: { data: { about: 'i like boats', user: { id: 'u1', username: 'u1' } } as never } });
 		expect(screen.getByLabelText('your description')).toHaveValue('i like boats');
 		await fireEvent.click(screen.getByRole('button', { name: /talk/ }));
 		hooks.onlearn('i like boats and rain');

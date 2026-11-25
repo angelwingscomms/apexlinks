@@ -92,24 +92,25 @@ export function listing_store(collection: string, noun: string) {
 	}
 
 	return {
-		async list(env: AiEnv, q = ''): Promise<ListingView[]> {
+		/** `vec` skips the embedding when the caller already has one for q */
+		async list(env: AiEnv, q = '', vec?: number[], limit = LIMIT): Promise<ListingView[]> {
 			if (q.length > 200) throw new ListingError(400, 'search must be 200 characters or less');
 			const c = await client(env);
 			let hits: { id: string | number; payload?: Record<string, unknown> | null; score?: number }[];
 			if (q) {
-				const vector = await embed(env, q, 'q');
+				const vector = vec ?? (await embed(env, q, 'q'));
 				if (!embedded(vector))
 					throw new ListingError(503, 'search is unavailable right now. try again shortly.');
 				hits = await c.search(collection, {
 					vector: { name: V, vector },
-					limit: LIMIT,
+					limit,
 					with_payload: true
 				});
 			} else {
 				hits = (
 					await c.scroll(collection, {
 						order_by: { key: 'd', direction: 'desc' },
-						limit: LIMIT,
+						limit,
 						with_payload: true,
 						with_vector: false
 					})
