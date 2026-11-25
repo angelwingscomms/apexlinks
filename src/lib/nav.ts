@@ -1,4 +1,5 @@
 import {
+	Newspaper,
 	Bot,
 	BriefcaseBusiness,
 	DoorOpen,
@@ -101,6 +102,14 @@ export const NAV: NavItem[] = [
 		group: 'you',
 		auth: true,
 		keys: ['profile', 'account', 'settings', 'pin', 'interests']
+	},
+	{
+		href: '/blog',
+		label: 'blog',
+		icon: Newspaper,
+		line: 'what we are building and why.',
+		group: 'read',
+		keys: ['writing', 'posts', 'news']
 	}
 ];
 

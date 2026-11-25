@@ -37,6 +37,45 @@
 	--animate-reveal: reveal 0.9s var(--ease-studio) both;
 }
 
+/* light theme: follows the system unless the header toggle picked one (data-theme on <html>) */
+:root {
+	color-scheme: dark;
+}
+:root[data-theme='light'] {
+	--color-base: #f5f2ec;
+	--color-base-2: #ece8e0;
+	--color-panel: rgba(22, 20, 15, 0.028);
+	--color-panel-solid: #fffdf9;
+	--color-ink: #16140f;
+	--color-ink-soft: #48443b;
+	--color-mute: #6b665c;
+	--color-faint: #a8a195;
+	--color-accent: #d4111f;
+	--color-accent-soft: rgba(212, 17, 31, 0.1);
+	--color-danger: #c0462a;
+	--color-line: rgba(22, 20, 15, 0.12);
+	--color-line-2: rgba(22, 20, 15, 0.22);
+	color-scheme: light;
+}
+@media (prefers-color-scheme: light) {
+	:root:not([data-theme='dark']) {
+		--color-base: #f5f2ec;
+		--color-base-2: #ece8e0;
+		--color-panel: rgba(22, 20, 15, 0.028);
+		--color-panel-solid: #fffdf9;
+		--color-ink: #16140f;
+		--color-ink-soft: #48443b;
+		--color-mute: #6b665c;
+		--color-faint: #a8a195;
+		--color-accent: #d4111f;
+		--color-accent-soft: rgba(212, 17, 31, 0.1);
+		--color-danger: #c0462a;
+		--color-line: rgba(22, 20, 15, 0.12);
+		--color-line-2: rgba(22, 20, 15, 0.22);
+		color-scheme: light;
+	}
+}
+
 @keyframes reveal {
 	from {
 		opacity: 0;

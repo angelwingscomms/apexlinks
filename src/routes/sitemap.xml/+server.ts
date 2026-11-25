@@ -1,3 +1,5 @@
+import { posts } from '$lib/blog';
+
 export function GET({ url }) {
 	const origin = url.origin;
 	const pages = [
@@ -9,6 +11,8 @@ export function GET({ url }) {
 		{ path: '/board', pri: '0.7', freq: 'daily' },
 		{ path: '/rooms', pri: '0.7', freq: 'daily' },
 		{ path: '/find', pri: '0.6', freq: 'weekly' },
+		{ path: '/blog', pri: '0.6', freq: 'weekly' },
+		...posts.map((p) => ({ path: `/blog/${p.slug}`, pri: '0.6', freq: 'monthly' }))
 	];
 	const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">

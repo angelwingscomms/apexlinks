@@ -231,7 +231,7 @@
 		white-space: nowrap;
 	}
 	.pi-trigger:hover {
-		background: rgba(236, 231, 221, 0.04);
+		background: color-mix(in srgb, var(--color-ink) 4%, transparent);
 	}
 
 	.pi-flag {
@@ -333,7 +333,7 @@
 	.pi-option.pi-selected {
 		font-weight: 500;
 		color: var(--color-ink);
-		background: rgba(236, 231, 221, 0.06);
+		background: color-mix(in srgb, var(--color-ink) 6%, transparent);
 	}
 
 	.pi-name {
