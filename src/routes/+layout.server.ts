@@ -26,6 +26,8 @@ export const load: LayoutServerLoad = async ({ locals, url, route }): Promise<Da
 			'/privacy'
 		].includes(url.pathname) ||
 		url.pathname.startsWith('/p/') ||
+		url.pathname.startsWith('/products/') ||
+		url.pathname.startsWith('/services/') ||
 		url.pathname.startsWith('/blog') ||
 		url.pathname.startsWith('/~') ||
 		url.pathname.startsWith('/@') ||

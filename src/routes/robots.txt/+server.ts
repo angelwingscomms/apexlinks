@@ -1,27 +1,17 @@
-// /robots.txt shadows the static one so the Sitemap line can carry the real origin.
-const DISALLOW = [
-	'/app/',
-	'/me',
-	'/chats',
-	'/chat/',
-	'/api/',
-	'/groups/',
-	'/@',
-	'/~',
-	'/lock',
-	'/logout',
-	'/media',
-	'/offline',
-	'/share',
-	'/scheduled',
-	'/ua'
-];
+import { ORIGIN } from '$lib/seo';
 
-export function GET({ url }) {
-	const body =
-		'# apexlinks: crawl the marketing and discover pages, leave the app behind the login wall out\n' +
-		'User-agent: *\n' +
-		DISALLOW.map((d) => `Disallow: ${d}\n`).join('') +
-		`\nSitemap: ${url.origin}/sitemap.xml\n`;
-	return new Response(body, { headers: { 'content-type': 'text/plain; charset=utf-8' } });
-}
+// app pages stay crawlable: they answer with noindex (hooks.server.ts), which is the only way a
+// search engine can drop a url it already holds. only endpoints with nothing to read are closed.
+const body = `User-agent: *
+Disallow: /api/
+Disallow: /media/
+Disallow: /share
+Disallow: /logout
+
+Sitemap: ${ORIGIN}/sitemap.xml
+`;
+
+export const GET = () =>
+	new Response(body, {
+		headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'public, max-age=3600' }
+	});

@@ -1,8 +1,8 @@
-<svelte:head>
-	<title>contact apexlinks — feedback and help</title>
-	<meta name="description" content="share feedback, report a problem, or ask for help with apexlinks." />
-	<link rel="canonical" href="https://apexlinks.org/contact" />
-</svelte:head>
+<script lang="ts">
+	import Seo from '$lib/components/Seo.svelte';
+</script>
+
+<Seo title="contact apexlinks: feedback and help" description="share feedback, report a problem, or ask for help with apexlinks." />
 
 <section class="mx-auto max-w-3xl py-6">
 	<h1 class="h1">contact apexlinks</h1>

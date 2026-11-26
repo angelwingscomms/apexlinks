@@ -15,6 +15,6 @@
 		<path d="M16 7 L27 18 L16 29 L5 18 Z" />
 		<circle cx="10.5" cy="12.5" r="7.778" />
 		<circle cx="21.5" cy="12.5" r="7.778" />
-		<circle cx="21.5" cy="12.5" r="7.778" fill="#e11d2e" clip-path="url(#x2-left)" />
+		<circle cx="21.5" cy="12.5" r="7.778" fill="#2b4a9e" clip-path="url(#x2-left)" />
 	</g>
 </svg>

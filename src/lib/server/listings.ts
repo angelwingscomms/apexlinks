@@ -136,6 +136,18 @@ export function listing_store(collection: string, noun: string) {
 				}));
 		},
 
+		/** one listing with its owner's handle, or null when it is gone or its owner is */
+		async get(env: QEnv, id: string): Promise<ListingView | null> {
+			if (!valid_id(id)) return null;
+			const [point] = await (
+				await client(env)
+			).retrieve(collection, { ids: [id], with_payload: true, with_vector: false });
+			const p = point?.payload as Listing | undefined;
+			if (!p) return null;
+			const h = (await handles(env, [p.u])).get(p.u);
+			return h ? { i: id, u: p.u, h, n: p.n, a: p.a, p: p.p, d: p.d, sc: null } : null;
+		},
+
 		async save(
 			env: AiEnv,
 			uid: string,

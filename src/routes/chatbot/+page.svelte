@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Seo from '$lib/components/Seo.svelte';
 	import { onMount } from 'svelte';
 	import { invalidateAll } from '$app/navigation';
 	import Chatbot from '$lib/components/Chatbot.svelte';
@@ -11,13 +12,7 @@
 	});
 </script>
 
-<svelte:head>
-	<title>talk to apexlinks — let the ai write your card</title>
-	<meta
-		name="description"
-		content="talk to the apexlinks ai. it asks about you and writes what you are into, so it can find your people."
-	/>
-</svelte:head>
+<Seo title="let the ai write your card · apexlinks" description="talk to the apexlinks ai for a minute. it asks what you do and what you are into, then writes your card so people searching find you." />
 
 <div class="mx-auto w-full max-w-3xl">
 	<Chatbot data={{ about: data.about }} signed_in={!!data.user} />

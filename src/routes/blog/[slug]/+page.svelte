@@ -1,18 +1,28 @@
 <script lang="ts">
+	import Seo from '$lib/components/Seo.svelte';
+	import { ORIGIN } from '$lib/seo';
 	let { data } = $props();
 	const post = data.post;
-	const url = `${data.origin}/blog/${post.slug}`;
+	const url = `${ORIGIN}/blog/${post.slug}`;
 
-	const ld = JSON.stringify([
+	const ld = [
 		{
 			'@context': 'https://schema.org',
 			'@type': 'BlogPosting',
 			headline: post.title,
 			description: post.description,
 			datePublished: post.published,
+			dateModified: post.published,
 			mainEntityOfPage: url,
-			author: { '@type': 'Organization', name: 'apexlinks', url: data.origin },
-			publisher: { '@type': 'Organization', name: 'apexlinks', url: data.origin }
+			image: `${ORIGIN}/og.png`,
+			keywords: post.keywords.join(', '),
+			author: { '@type': 'Organization', name: 'apexlinks', url: ORIGIN },
+			publisher: {
+				'@type': 'Organization',
+				name: 'apexlinks',
+				url: ORIGIN,
+				logo: { '@type': 'ImageObject', url: `${ORIGIN}/icons/icon-512.png` }
+			}
 		},
 		...(post.faq.length
 			? [
@@ -31,32 +41,15 @@
 			'@context': 'https://schema.org',
 			'@type': 'BreadcrumbList',
 			itemListElement: [
-				{ '@type': 'ListItem', position: 1, name: 'apexlinks', item: data.origin },
-				{ '@type': 'ListItem', position: 2, name: 'apexlinks blog', item: `${data.origin}/blog` },
+				{ '@type': 'ListItem', position: 1, name: 'apexlinks', item: `${ORIGIN}/` },
+				{ '@type': 'ListItem', position: 2, name: 'apexlinks blog', item: `${ORIGIN}/blog` },
 				{ '@type': 'ListItem', position: 3, name: post.title, item: url }
 			]
 		}
-	]);
+	];
 </script>
 
-<svelte:head>
-	<title>{post.title}</title>
-	<meta name="description" content={post.description} />
-	<link rel="canonical" href={url} />
-	<meta property="og:type" content="article" />
-	<meta property="og:site_name" content="apexlinks" />
-	<meta property="og:title" content={post.title} />
-	<meta property="og:description" content={post.description} />
-	<meta property="og:url" content={url} />
-	<meta property="og:image" content="{data.origin}/icons/icon-512-maskable.png" />
-	<meta name="twitter:card" content="summary" />
-	<meta name="twitter:title" content={post.title} />
-	<meta name="twitter:description" content={post.description} />
-	{#each post.keywords as keyword (keyword)}
-		<meta name="keywords" content={keyword} />
-	{/each}
-	{@html '<script type="application/ld+json">' + ld + '</script>'}
-</svelte:head>
+<Seo title={post.title} description={post.description} path="/blog/{post.slug}" type="article" {ld} />
 
 <article class="mx-auto w-full max-w-[720px] py-10">
 	<nav class="text-[12px] text-mute">

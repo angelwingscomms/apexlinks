@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Seo from '$lib/components/Seo.svelte';
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
@@ -56,13 +57,7 @@
 	}
 </script>
 
-<svelte:head>
-	<title>apexlinks — sign in or join</title>
-	<meta
-		name="description"
-		content="sign in to apexlinks to keep your rooms and conversations across devices. you can start chatting without an account — link one any time."
-	/>
-</svelte:head>
+<Seo title="sign in or join · apexlinks" description="sign in to apexlinks to list products and services and message people." noindex />
 
 <section class="reveal mx-auto mt-[8vh] max-w-[380px]">
 	<div class="eyebrow">apexlinks · {mode === 'login' ? 'sign in' : 'join'}</div>

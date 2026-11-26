@@ -9,6 +9,8 @@ import {
 } from '$lib/server/pin';
 import { error, redirect, type Handle } from '@sveltejs/kit';
 import { env } from '$env/dynamic/private';
+import { building } from '$app/environment';
+import { HOST, MOVED, ORIGIN, is_private } from '$lib/seo';
 
 function devFetcher(): Fetcher {
 	return {
@@ -36,10 +38,17 @@ function same_origin(request: Request, origin: string): boolean {
 
 export const handle: Handle = async ({ event, resolve }) => {
 	const { url, request } = event;
+	// one host and one url per page, so search engines never split a page's rank
+	const moved = MOVED[url.pathname.replace(/\/$/, '')];
+	if (url.hostname === `www.${HOST}` || moved)
+		return new Response(null, {
+			status: 301,
+			headers: { location: ORIGIN + (moved ?? url.pathname + url.search) }
+		});
 	const markdown = request.headers.get('accept')?.includes('text/markdown');
 	if (request.method === 'GET' && markdown && url.pathname === '/') {
 		return new Response(
-			'# apexlinks\n\nmeet people by what they are into, or talk to a friendly ai. choose interests and a location to help find people.\n\nexplore [rooms](/rooms), [people](/find), and [the board](/board).\n',
+			'# apexlinks\n\nfind products and services from real people, and message them directly. list what you make or offer for free.\n\nbrowse [products](/products), [services](/services), [people](/find), [rooms](/rooms) and [the board](/board).\n',
 			{
 				headers: { 'content-type': 'text/markdown; charset=utf-8', vary: 'Accept' }
 			}
@@ -169,6 +178,8 @@ export const handle: Handle = async ({ event, resolve }) => {
 
 	const res = await resolve(event);
 	if (url.pathname === '/') res.headers.append('vary', 'Accept');
+	if (!building && (is_private(url.pathname) || url.searchParams.has('q')))
+		res.headers.set('x-robots-tag', 'noindex');
 	// Tells the service worker whether this account is locked-capable. It stops caching pages
 	// and media the moment this turns on, and throws away whatever it already holds — an
 	// offline reload must never repaint a thread the pin was supposed to be hiding.

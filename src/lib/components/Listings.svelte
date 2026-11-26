@@ -36,7 +36,7 @@
 <section class="mx-auto max-w-3xl space-y-8 py-4">
 	<header class="flex flex-wrap items-start justify-between gap-5">
 		<div class="space-y-3">
-			<h1 class="h1">{noun}s</h1>
+			<h1 class="h1">{noun}s from real people</h1>
 			<p class="max-w-prose text-base leading-relaxed text-ink-soft">{intro}</p>
 		</div>
 		{#if data.user}
@@ -151,7 +151,9 @@
 			{#each data.l as item (item.i)}
 				<li class="card space-y-4 p-6">
 					<div class="flex flex-wrap items-baseline justify-between gap-3">
-						<h2 class="min-w-0 break-words text-xl font-medium">{item.n}</h2>
+						<h2 class="min-w-0 break-words text-xl font-medium">
+							<a class="hover:text-accent" href="{base}/{item.i}">{item.n}</a>
+						</h2>
 						{#if item.p}<span class="break-words text-base text-ink-soft tabular-nums"
 								>{item.p}</span
 							>{/if}

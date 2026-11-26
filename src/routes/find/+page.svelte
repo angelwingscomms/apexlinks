@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Seo from '$lib/components/Seo.svelte';
 	import LocationPicker from '$lib/LocationPicker.svelte';
 	import Checkbox from '$lib/components/Checkbox.svelte';
 	import Select from '$lib/components/Select.svelte';
@@ -79,14 +80,7 @@
 	}
 </script>
 
-<svelte:head>
-	<link rel="canonical" href="https://apexlinks.org/find" />
-	<title>apexlinks find — meet people who share your interests</title>
-	<meta
-		name="description"
-		content="search apexlinks by what someone is actually into — interests, age, and location — instead of whoever is nearest. no signup needed to look."
-	/>
-</svelte:head>
+<Seo title="find people by what they are into · apexlinks" description="search people by what they are actually into, their age and their city, instead of whoever is nearest. no signup needed to look." />
 
 <section>
 	<div class="eyebrow">find people</div>

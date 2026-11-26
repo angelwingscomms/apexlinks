@@ -4,10 +4,12 @@
 	import { Search, X, LoaderCircle, ArrowRight, Users, Sparkles } from '@lucide/svelte';
 	import { chat_url } from '$lib/links';
 	import type { Discover } from '$lib/server/discover';
+	import Seo from '$lib/components/Seo.svelte';
+	import { ORIGIN, SITE, TAGLINE, DESC } from '$lib/seo';
 
 	let { data } = $props();
 
-	const IDEAS = ['chess', 'music production', 'football', 'startups', 'anime', 'fitness', 'faith', 'new in town'];
+	const IDEAS = ['logo design', 'phone repair', 'tutoring', 'handmade', 'photography', 'web developer', 'catering', 'hair'];
 
 	let q = $state(data.q);
 	let found = $state<Discover>(data.found);
@@ -96,44 +98,48 @@
 	);
 
 	const pct = (s?: number) => (s === undefined ? '' : `${Math.round(s * 100)}%`);
-	const DESC =
-		'find people who share what you are into. type an interest and see the people, live rooms, posts and listings that match.';
 </script>
 
-<svelte:head>
-	<title>apexlinks — meet people by what they are into</title>
-	<meta name="description" content={DESC} />
-	<link rel="canonical" href="{data.o}/" />
-	<meta property="og:type" content="website" />
-	<meta property="og:site_name" content="apexlinks" />
-	<meta name="twitter:card" content="summary" />
-	<meta property="og:title" content="apexlinks — meet people by what they are into" />
-	<meta property="og:description" content={DESC} />
-	<meta property="og:url" content="{data.o}/" />
-	<meta property="og:image" content="{data.o}/icons/icon-512-maskable.png" />
-	{@html `<script type="application/ld+json">${JSON.stringify({
-		'@context': 'https://schema.org',
-		'@type': 'WebSite',
-		name: 'apexlinks',
-		url: `${data.o}/`,
-		description: DESC,
-		potentialAction: {
-			'@type': 'SearchAction',
-			target: `${data.o}/?q={search_term_string}`,
-			'query-input': 'required name=search_term_string'
+<Seo
+	title="{TAGLINE} · {SITE}"
+	description={DESC}
+	path="/"
+	ld={[
+		{
+			'@context': 'https://schema.org',
+			'@type': 'WebSite',
+			'@id': `${ORIGIN}/#site`,
+			name: SITE,
+			alternateName: 'apex links',
+			url: `${ORIGIN}/`,
+			description: DESC,
+			publisher: { '@id': `${ORIGIN}/#org` },
+			potentialAction: {
+				'@type': 'SearchAction',
+				target: { '@type': 'EntryPoint', urlTemplate: `${ORIGIN}/?q={search_term_string}` },
+				'query-input': 'required name=search_term_string'
+			}
+		},
+		{
+			'@context': 'https://schema.org',
+			'@type': 'Organization',
+			'@id': `${ORIGIN}/#org`,
+			name: SITE,
+			url: `${ORIGIN}/`,
+			logo: `${ORIGIN}/icons/icon-512.png`
 		}
-	}).replace(/</g, '\\u003c')}</script>`}
-</svelte:head>
+	]}
+/>
 
 <div class="mx-auto w-full max-w-[900px] pb-16">
 	<section class="pt-8 sm:pt-14">
 		<div class="eyebrow">apexlinks</div>
 		<h1 class="display mt-3 text-[clamp(34px,7vw,64px)]">
-			meet people by what<br class="hidden sm:block" /> they are <span class="text-accent">into.</span>
+			find what people<br class="hidden sm:block" /> make and <span class="text-accent">offer.</span>
 		</h1>
 
 		<form class="mt-7" role="search" onsubmit={(e) => (e.preventDefault(), clearTimeout(timer), run(norm(q)))}>
-			<label class="sr-only" for="into">what are you into?</label>
+			<label class="sr-only" for="into">what do you need?</label>
 			<div class="relative">
 				<Search
 					size={20}
@@ -146,7 +152,7 @@
 					enterkeyhint="search"
 					autocomplete="off"
 					maxlength="120"
-					placeholder="what are you into?"
+					placeholder="what do you need?"
 					bind:value={q}
 					oninput={typed}
 				/>
@@ -185,7 +191,7 @@
 			{:else if searching}
 				{total ? `${summary} for “${shown_q}”` : `nothing for “${shown_q}” yet`}
 			{:else}
-				type anything: a hobby, a craft, a city, a belief.
+				products, services and the people behind them. type anything.
 			{/if}
 		</p>
 	</section>
@@ -202,6 +208,32 @@
 					<a class="btn btn-amber" href="/chatbot">add it to my card</a>
 					<a class="btn" href="/rooms">start a room</a>
 				</div>
+			</section>
+		{/if}
+
+		{#if found.listings.length}
+			<section>
+				<header class="shelf">
+					<h2>{searching ? 'products and services' : 'just listed'}</h2>
+					<a href="/products">products <ArrowRight size={13} /></a>
+				</header>
+				<ul class="grid gap-2.5 sm:grid-cols-2">
+					{#each found.listings as l, i (l.i)}
+						<li class="reveal" style="--i:{i}">
+							<a
+								class="card person flex h-full flex-col"
+								href="/{l.k}s/{l.i}"
+							>
+								<div class="flex items-baseline justify-between gap-3">
+									<span class="font-display text-[16px] font-medium">{l.n}</span>
+									{#if l.p}<span class="shrink-0 text-[13px] text-ink">{l.p}</span>{/if}
+								</div>
+								<p class="clamp mt-1 text-[13px] leading-[1.55] text-ink-soft">{l.a}</p>
+								<span class="mt-auto pt-3 text-[12px] text-mute">{l.k} · @{l.h}</span>
+							</a>
+						</li>
+					{/each}
+				</ul>
 			</section>
 		{/if}
 
@@ -280,43 +312,20 @@
 			</section>
 		{/if}
 
-		{#if found.listings.length}
-			<section>
-				<header class="shelf">
-					<h2>{searching ? 'made and offered' : 'just listed'}</h2>
-					<a href="/products">products <ArrowRight size={13} /></a>
-				</header>
-				<ul class="grid gap-2.5 sm:grid-cols-2">
-					{#each found.listings as l, i (l.i)}
-						<li class="reveal" style="--i:{i}">
-							<a
-								class="card person flex h-full flex-col"
-								href={l.k === 'product' ? '/products' : '/services'}
-							>
-								<div class="flex items-baseline justify-between gap-3">
-									<span class="font-display text-[16px] font-medium">{l.n}</span>
-									{#if l.p}<span class="shrink-0 text-[13px] text-ink">{l.p}</span>{/if}
-								</div>
-								<p class="clamp mt-1 text-[13px] leading-[1.55] text-ink-soft">{l.a}</p>
-								<span class="mt-auto pt-3 text-[12px] text-mute">{l.k} · @{l.h}</span>
-							</a>
-						</li>
-					{/each}
-				</ul>
-			</section>
-		{/if}
 
 		<section class="cta card flex flex-col gap-5 p-6 sm:flex-row sm:items-center sm:p-8">
 			<div class="flex-1">
-				<h2 class="font-display text-[22px] tracking-[-0.01em]">want people to find you?</h2>
+				<h2 class="font-display text-[22px] tracking-[-0.01em]">make or offer something?</h2>
 				<p class="mt-1.5 max-w-[48ch] text-[14px] leading-[1.6] text-ink-soft">
-					talk to the ai for a minute. it asks what you are into and writes your card, so you show
-					up when someone searches for it.
+					list it free. people find it by describing what they need, then message you
+					directly. no fees, no middleman.
 				</p>
 			</div>
-			<a class="btn btn-amber shrink-0 self-start sm:self-auto" href="/chatbot">
-				<Sparkles size={14} /> let the ai write my card
-			</a>
+			<div class="flex shrink-0 flex-wrap gap-2">
+				<a class="btn btn-amber" href="/products">list a product</a>
+				<a class="btn" href="/services">offer a service</a>
+				<a class="btn" href="/chatbot"><Sparkles size={14} /> ai writes my card</a>
+			</div>
 		</section>
 	</div>
 </div>

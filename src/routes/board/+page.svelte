@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Seo from '$lib/components/Seo.svelte';
 	import { invalidateAll } from '$app/navigation';
 	import { ago } from '$lib/time';
 	import type { PostView } from '$lib/server/posts';
@@ -72,14 +73,7 @@
 	}
 </script>
 
-<svelte:head>
-	<link rel="canonical" href="https://apexlinks.org/board" />
-	<title>apexlinks — the board</title>
-	<meta
-		name="description"
-		content="say what you feel, anonymously. search posts by feeling, or find the ones that sound like you."
-	/>
-</svelte:head>
+<Seo title="the board: anonymous posts by feeling · apexlinks" description="say what you feel, anonymously. search posts by feeling, or find the ones that sound like you." />
 
 <div class="mx-auto w-full max-w-[640px]">
 	<p class="eyebrow mb-1">the board</p>

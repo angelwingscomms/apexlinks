@@ -1,11 +1,8 @@
-<svelte:head>
-	<title>privacy on apexlinks</title>
-	<meta
-		name="description"
-		content="how apexlinks uses profile details, conversations, location and feedback."
-	/>
-	<link rel="canonical" href="https://apexlinks.org/privacy" />
-</svelte:head>
+<script lang="ts">
+	import Seo from '$lib/components/Seo.svelte';
+</script>
+
+<Seo title="privacy · apexlinks" description="how apexlinks uses profile details, listings, conversations, location and feedback." />
 
 <section class="mx-auto max-w-3xl py-6">
 	<h1 class="h1">privacy on apexlinks</h1>

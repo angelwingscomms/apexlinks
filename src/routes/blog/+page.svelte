@@ -1,31 +1,24 @@
 <script lang="ts">
+	import Seo from '$lib/components/Seo.svelte';
+	import { ORIGIN } from '$lib/seo';
 	let { data } = $props();
-	const ld = JSON.stringify([
+	const ld = [
 		{
 			'@context': 'https://schema.org',
 			'@type': 'Blog',
 			name: 'apexlinks blog',
-			url: `${data.origin}/blog`,
-			description: 'Notes from apexlinks: meeting people by what they are into, rooms, the board, and what we build next.'
+			url: `${ORIGIN}/blog`,
+			blogPost: data.posts.map((p) => ({
+				'@type': 'BlogPosting',
+				headline: p.title,
+				url: `${ORIGIN}/blog/${p.slug}`,
+				datePublished: p.published
+			}))
 		}
-	]);
+	];
 </script>
 
-<svelte:head>
-	<title>apexlinks blog</title>
-	<meta name="description" content="Notes from apexlinks: meeting people by what they are into, rooms, the board, and what we build next." />
-	<link rel="canonical" href="{data.origin}/blog" />
-	<meta property="og:type" content="website" />
-	<meta property="og:site_name" content="apexlinks" />
-	<meta property="og:title" content="apexlinks blog" />
-	<meta property="og:description" content="Notes from apexlinks: meeting people by what they are into, rooms, the board, and what we build next." />
-	<meta property="og:url" content="{data.origin}/blog" />
-	<meta property="og:image" content="{data.origin}/icons/icon-512-maskable.png" />
-	<meta name="twitter:card" content="summary" />
-	<meta name="twitter:title" content="apexlinks blog" />
-	<meta name="twitter:description" content="Notes from apexlinks: meeting people by what they are into, rooms, the board, and what we build next." />
-	{@html '<script type="application/ld+json">' + ld + '</script>'}
-</svelte:head>
+<Seo title="blog: find people, products and services online · apexlinks" description="guides from apexlinks on finding products, services and people online, and on listing what you make or offer." {ld} />
 
 <div class="mx-auto w-full max-w-[760px] py-10">
 	<div class="eyebrow">apexlinks · blog</div>

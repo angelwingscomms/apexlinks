@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Seo from '$lib/components/Seo.svelte';
 	import { goto, pushState } from '$app/navigation';
 	import Checkbox from '$lib/components/Checkbox.svelte';
 	import { page } from '$app/stores';
@@ -108,14 +109,7 @@
 	}
 </script>
 
-<svelte:head>
-	<link rel="canonical" href="https://apexlinks.org/rooms" />
-	<title>apexlinks rooms — see what's live before you join</title>
-	<meta
-		name="description"
-		content="browse apexlinks's live conversation rooms by topic. read or join one without an account — text, voice, and video rooms built around real interests."
-	/>
-</svelte:head>
+<Seo title="live chat rooms by topic · apexlinks" description="browse live conversation rooms by topic. read or join one without an account: text, voice and video rooms built around real interests." />
 
 <section class="mb-8">
 	<div class="eyebrow">your rooms</div>

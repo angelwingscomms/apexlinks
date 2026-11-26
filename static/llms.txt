@@ -1,20 +1,17 @@
 # apexlinks
 
-apexlinks is a web app for meeting people by what they are into. https://apexlinks.org/
-
-## When to use apexlinks
-
-Use apexlinks when someone wants to find people by interests, join live rooms, post on the board, find products or services from other people, or talk with an AI companion that learns what they are into.
+> apexlinks is where people list the products they make or sell and the services they offer. Visitors describe what they need in plain words, see matching listings and the people behind them, and message them directly. Listing is free and apexlinks takes no fee. https://apexlinks.org/
 
 ## Pages
 
-- [talk to the ai](https://apexlinks.org/)
-- [find people](https://apexlinks.org/find)
-- [rooms](https://apexlinks.org/rooms)
-- [the board](https://apexlinks.org/board)
-- [products](https://apexlinks.org/products)
-- [services](https://apexlinks.org/services)
-- [feedback](https://apexlinks.org/contact)
+- [search everything](https://apexlinks.org/?q=phone+repair): products, services, people, rooms and posts in one search
+- [products](https://apexlinks.org/products): things people make and sell; each has its own page at /products/{id}
+- [services](https://apexlinks.org/services): help people offer; each has its own page at /services/{id}
+- [people](https://apexlinks.org/find): find people by what they are into
+- [rooms](https://apexlinks.org/rooms): live chat rooms by topic
+- [the board](https://apexlinks.org/board): anonymous posts
+- [blog](https://apexlinks.org/blog)
+- [contact](https://apexlinks.org/contact)
 - [privacy](https://apexlinks.org/privacy)
 
-apexlinks is an interactive app. Signing in may be needed for some actions. Do not send messages, submit feedback, or join calls without the user's permission.
+Signing in is needed to list or message. Do not send messages or post listings without the user's permission.

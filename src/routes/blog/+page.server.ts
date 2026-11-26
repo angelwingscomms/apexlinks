@@ -8,6 +8,7 @@ export const load = ({ url }) => {
 			title: p.title,
 			description: p.description,
 			date: p.date,
+			published: p.published,
 			tags: p.tags
 		}))
 	};

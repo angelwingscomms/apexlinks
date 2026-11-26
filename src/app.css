@@ -13,9 +13,9 @@
 	--color-mute: #6f6a60;
 	--color-faint: #43403a;
 
-	/* one restrained accent — red */
-	--color-accent: #e11d2e;
-	--color-accent-soft: rgba(225, 29, 46, 0.14);
+	/* one restrained accent — navy */
+	--color-accent: #4f76d6;
+	--color-accent-soft: rgba(79, 118, 214, 0.16);
 	--color-accent-ink: #fff8f7;
 
 	/* one alarm colour, for hang up and failures */
@@ -50,8 +50,8 @@
 	--color-ink-soft: #48443b;
 	--color-mute: #6b665c;
 	--color-faint: #a8a195;
-	--color-accent: #d4111f;
-	--color-accent-soft: rgba(212, 17, 31, 0.1);
+	--color-accent: #2b4a9e;
+	--color-accent-soft: rgba(43, 74, 158, 0.1);
 	--color-danger: #c0462a;
 	--color-line: rgba(22, 20, 15, 0.12);
 	--color-line-2: rgba(22, 20, 15, 0.22);
@@ -67,8 +67,8 @@
 		--color-ink-soft: #48443b;
 		--color-mute: #6b665c;
 		--color-faint: #a8a195;
-		--color-accent: #d4111f;
-		--color-accent-soft: rgba(212, 17, 31, 0.1);
+		--color-accent: #2b4a9e;
+		--color-accent-soft: rgba(43, 74, 158, 0.1);
 		--color-danger: #c0462a;
 		--color-line: rgba(22, 20, 15, 0.12);
 		--color-line-2: rgba(22, 20, 15, 0.22);

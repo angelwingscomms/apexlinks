@@ -23,11 +23,18 @@
 		if (data.pin_on) return arm_lock();
 	});
 
+	// the telegram sdk is only fetched inside telegram, so it never blocks the first paint for
+	// everyone else (search engines included)
 	onMount(() => {
-		const tg = (window as unknown as { Telegram?: { WebApp?: { ready(): void; expand(): void } } })
-			.Telegram?.WebApp;
-		tg?.ready();
-		tg?.expand();
+		const w = window as unknown as {
+			TelegramWebviewProxy?: unknown;
+			Telegram?: { WebApp?: { ready(): void; expand(): void } };
+		};
+		if (!w.TelegramWebviewProxy && !location.hash.includes('tgWebApp')) return;
+		const s = document.createElement('script');
+		s.src = 'https://telegram.org/js/telegram-web-app.js';
+		s.onload = () => (w.Telegram?.WebApp?.ready(), w.Telegram?.WebApp?.expand());
+		document.head.append(s);
 	});
 
 	onMount(async () => {

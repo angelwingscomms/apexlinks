@@ -39,7 +39,7 @@ export const NAV: NavItem[] = [
 		href: '/',
 		label: 'home',
 		icon: House,
-		line: 'type what you are into and see the people, rooms, posts and listings that match.',
+		line: 'type what you need and see the products, services, people and rooms that match.',
 		group: 'talk',
 		exact: true,
 		keys: ['search', 'discover', 'start', 'interests']
@@ -124,7 +124,7 @@ export const NAV: NavItem[] = [
 
 // the handful that fit across the top on desktop and along the bottom on a phone; everything
 // else lives one tap away in the sidebar
-export const BAR = ['/', '/services', '/rooms', '/chats', '/find', '/me'];
+export const BAR = ['/', '/products', '/services', '/rooms', '/chats', '/me'];
 
 export const bar_items = (): NavItem[] =>
 	BAR.map((h) => NAV.find((i) => i.href === h)).filter((i): i is NavItem => !!i);

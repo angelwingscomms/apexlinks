@@ -6,10 +6,11 @@ import Page from '../+page.svelte';
 const empty = { people: [], rooms: [], posts: [], listings: [] };
 
 describe('/ (discover)', () => {
-	it('asks what you are into and points to the ai', () => {
+	it('asks what you need and points to listing', () => {
 		render(Page, { props: { data: { o: 'https://x', q: '', found: empty, user: null } as never } });
-		expect(screen.getByRole('searchbox', { name: 'what are you into?' })).toBeInTheDocument();
-		expect(screen.getByRole('link', { name: /let the ai write my card/ })).toHaveAttribute(
+		expect(screen.getByRole('searchbox', { name: 'what do you need?' })).toBeInTheDocument();
+		expect(screen.getByRole('link', { name: 'list a product' })).toHaveAttribute('href', '/products');
+		expect(screen.getByRole('link', { name: /ai writes my card/ })).toHaveAttribute(
 			'href',
 			'/chatbot'
 		);

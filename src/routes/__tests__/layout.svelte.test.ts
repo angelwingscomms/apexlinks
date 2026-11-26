@@ -53,14 +53,14 @@ describe('bottom nav', () => {
 		render(Layout, { props: { data: { user: fakeUser }, children: () => '' } });
 		const links = screen.getAllByRole('link');
 		const labels = links.map((l) => l.textContent?.toLowerCase().trim());
-		expect(labels).toEqual(expect.arrayContaining(['chats', 'rooms', 'find', 'me']));
+		expect(labels).toEqual(expect.arrayContaining(['chats', 'rooms', 'products', 'me']));
 	});
 
 	it('renders nav without a sign-out button when signed out', () => {
 		render(Layout, { props: { data: { user: null }, children: () => '' } });
 		const links = screen.getAllByRole('link');
 		const labels = links.map((l) => l.textContent?.toLowerCase().trim());
-		expect(labels).toEqual(expect.arrayContaining(['chats', 'rooms', 'find', 'me']));
+		expect(labels).toEqual(expect.arrayContaining(['chats', 'rooms', 'products', 'me']));
 		expect(screen.queryByText(/sign out/)).toBeNull();
 	});
 
