@@ -21,7 +21,7 @@ const safe = <T>(p: Promise<T[]>): Promise<T[]> => p.catch(() => []);
 // the front page is a shop window: only show what reads as a real person or listing
 const real_text = (t?: string) => !!t && t.trim().length >= 12 && !/[<>]/.test(t);
 
-// nemotron 8B cosine: 0.26 best splits right from wrong matches on bench/embed's 65 searches
+// nemotron 8B cosine: 0.26 best splits right from wrong matches on 65 test searches (bench in 5ca74b7)
 const MIN = 0.26;
 
 /** one embedding, two shelves: everything on apexlinks that is close to what someone typed */

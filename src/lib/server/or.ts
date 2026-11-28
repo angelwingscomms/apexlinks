@@ -5,7 +5,7 @@ const EMBED_MODEL = 'nvidia/nemotron-3.5-embed-8b:free';
 const QUICK_MODEL = 'liquid/lfm-2.5-2.6b:free';
 
 // The 8B model returns 4096 numbers. Its first 2048, rescaled to length 1, rank as well as all
-// 4096 (bench/embed) and fit the collections' size, so nothing has to be rebuilt.
+// 4096 (bench in 5ca74b7) and fit the collections' size, so nothing has to be rebuilt.
 function fit(v: unknown): number[] | null {
 	if (!Array.isArray(v) || v.length < DIM) return null;
 	const c = (v as number[]).slice(0, DIM);
