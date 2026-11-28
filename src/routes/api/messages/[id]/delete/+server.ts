@@ -6,10 +6,10 @@ import {
 	delete_msg_for_me,
 	get_message_raw,
 	may_read,
-	may_delete_for_all
+	may_delete_for_all,
+	is_held
 } from '$lib/server/chat';
 import { audience, relay_to } from '$lib/server/msg_relay';
-import { get_tod } from '$lib/server/tod';
 
 /**
  * Two different acts share this route because they answer the same question — "make this go
@@ -32,12 +32,7 @@ export const POST: RequestHandler = async ({ params, request, locals, platform }
 	}
 
 	if (!(await may_delete_for_all(env, uid, m))) throw error(403, 'not author');
-	if (m.gd) {
-		const peer = m.f === uid ? m.t : m.f;
-		const body = await (await get_tod(env, locals.x2_ws, uid, peer)).json();
-		if (body.g && body.g.i === m.gd.i && ['i', 'p', 'o'].includes(body.g.s))
-			throw error(409, 'game still running');
-	}
+	if (await is_held(env, m)) throw error(409, 'game still running');
 	await delete_msg(env, platform?.env?.MEDIA, uid, params.id);
 	locals.bg(
 		audience(env, m, uid).then((t) =>

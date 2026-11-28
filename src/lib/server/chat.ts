@@ -248,6 +248,14 @@ export async function may_delete_for_all(env: QEnv, uid: string, m: Message): Pr
 }
 
 /**
+ * Whoever stamps `lk` on a message holds it until they store a record with that id. A failed
+ * read throws, so a hold is never skipped by accident.
+ */
+export async function is_held(env: QEnv, m: Message): Promise<boolean> {
+	return !!m.lk && !(await retrieve_one(env, m.lk, false, true));
+}
+
+/**
  * Delete for everyone. The record stays as a tombstone and the content goes: the text is
  * blanked, the attachment keys are removed, and the object itself is deleted out of R2. A
  * tombstone rather than a hole because a thread that silently loses a message is worse than

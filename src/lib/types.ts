@@ -51,6 +51,7 @@ export interface Message {
 	x: string; // text (may be empty when im or fl is set)
 	d: number; // ts
 	e?: number; // edited ts
+	lk?: string; // a record's id: until it exists, this message cannot be unsent
 	gd?: {
 		i: string; // game id
 		n: number; // turn, 19 for the forfeit, 0 for the result
