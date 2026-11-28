@@ -336,6 +336,18 @@ describe('CallMesh 1:1 ring flow', () => {
 	});
 });
 
+describe('CallMesh early candidates', () => {
+	it('keeps addresses that arrive while ringing and applies them on answer', async () => {
+		const { mesh, pcs } = harness('alice', { onincoming: () => {} });
+		await mesh.handle('bob', { type: 'offer', sdp: { type: 'offer', sdp: 'REMOTE' } });
+		await mesh.handle('bob', { type: 'ice', candidate: { candidate: 'early' } });
+
+		await mesh.open(false);
+		await mesh.accept('bob');
+		expect(pcs[0].ice).toEqual([{ candidate: 'early' }]);
+	});
+});
+
 describe('CallMesh simultaneous join', () => {
 	it('does not send a second offer when join and here cross in flight for the same peer', async () => {
 		const { mesh, sent, pcs } = harness('alice');
@@ -384,6 +396,7 @@ describe('CallMesh ICE forwarding', () => {
 		const { mesh, pcs } = harness('alice');
 		await mesh.open(false);
 		await mesh.handle('bob', { type: 'join' });
+		await mesh.handle('bob', { type: 'answer', sdp: { type: 'answer', sdp: 'A' } });
 
 		await mesh.handle('bob', { type: 'ice', candidate: { candidate: 'remote' } });
 

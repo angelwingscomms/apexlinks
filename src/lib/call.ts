@@ -86,6 +86,8 @@ export class CallMesh {
 	private o: MeshOpts;
 	private pcs = new Map<string, RTCPeerConnection>();
 	private pending = new Map<string, RTCSessionDescriptionInit>();
+	// addresses that arrive while still ringing, before there is a connection to give them to
+	private early = new Map<string, RTCIceCandidateInit[]>();
 	private local: MediaStream | null = null;
 	private turnServers: RTCIceServer[] = [];
 	private turnFetched = false;
@@ -192,17 +194,25 @@ export class CallMesh {
 					.get(from)
 					?.setRemoteDescription(s.sdp)
 					.catch(() => {});
+				await this.flush(from);
 				return;
 			case 'ice':
-				await this.pcs
-					.get(from)
-					?.addIceCandidate(s.candidate)
-					.catch(() => {});
+				this.early.set(from, [...(this.early.get(from) ?? []), s.candidate]);
+				await this.flush(from);
 				return;
 			case 'bye':
 				this.drop(from);
 				return;
 		}
+	}
+
+	/** hand queued addresses to the connection once it can take them */
+	private async flush(uid: string): Promise<void> {
+		const pc = this.pcs.get(uid);
+		if (!pc?.remoteDescription) return;
+		const queued = this.early.get(uid) ?? [];
+		this.early.delete(uid);
+		for (const c of queued) await pc.addIceCandidate(c).catch(() => {});
 	}
 
 	setMic(on: boolean): void {
@@ -271,6 +281,7 @@ export class CallMesh {
 			this.pcs.delete(uid);
 		}
 		this.pending.clear();
+		this.early.clear();
 		for (const t of this.local?.getTracks() ?? []) t.stop();
 		this.local = null;
 	}
@@ -279,6 +290,7 @@ export class CallMesh {
 		this.pcs.get(uid)?.close();
 		this.pcs.delete(uid);
 		this.pending.delete(uid);
+		this.early.delete(uid);
 		this.sends.delete(uid);
 		this.o.onremote(uid, null);
 		void this.applyAll();
@@ -337,6 +349,7 @@ export class CallMesh {
 			const pc = await this.pc(uid);
 			if (!pc) return;
 			await pc.setRemoteDescription(sdp);
+			await this.flush(uid);
 			this.preferVideo(pc);
 			const a = await pc.createAnswer();
 			await pc.setLocalDescription(a);
