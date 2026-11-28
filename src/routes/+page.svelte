@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { onDestroy } from 'svelte';
 	import { replaceState } from '$app/navigation';
-	import { Search, X, LoaderCircle, ArrowRight, Users, Sparkles } from '@lucide/svelte';
+	import { Search, X, LoaderCircle, ArrowRight } from '@lucide/svelte';
 	import { chat_url } from '$lib/links';
 	import type { Discover } from '$lib/server/discover';
 	import Seo from '$lib/components/Seo.svelte';
@@ -80,18 +80,14 @@
 		ctl?.abort();
 	});
 
-	let total = $derived(
-		found.people.length + found.rooms.length + found.posts.length + found.listings.length
-	);
+	let total = $derived(found.people.length + found.listings.length);
 	let searching = $derived(!!shown_q && !found.busy);
 
 	const plural = (n: number, one: string, many = one + 's') => `${n} ${n === 1 ? one : many}`;
 	let summary = $derived(
 		[
-			found.people.length && plural(found.people.length, 'person', 'people'),
-			found.rooms.length && plural(found.rooms.length, 'room'),
-			found.posts.length && plural(found.posts.length, 'post'),
-			found.listings.length && plural(found.listings.length, 'listing')
+			found.listings.length && plural(found.listings.length, 'listing'),
+			found.people.length && plural(found.people.length, 'person', 'people')
 		]
 			.filter(Boolean)
 			.join(' · ')
@@ -189,7 +185,7 @@
 			{:else if found.busy}
 				search is busy for a moment — here is what is new instead.
 			{:else if searching}
-				{total ? `${summary} for “${shown_q}”` : `nothing for “${shown_q}” yet`}
+				{total ? `${summary} for “${shown_q}”` : `no one offers “${shown_q}” here yet`}
 			{:else}
 				products, services and the people behind them. type anything.
 			{/if}
@@ -197,20 +193,6 @@
 	</section>
 
 	<div class="results mt-6 grid gap-10" class:dim={loading}>
-		{#if searching && !total}
-			<section class="card p-6 sm:p-8">
-				<h2 class="font-display text-[22px] tracking-[-0.01em]">be the first for “{shown_q}”.</h2>
-				<p class="mt-2 max-w-[52ch] text-[14px] leading-[1.6] text-ink-soft">
-					no one has said they are into this yet. put it on your card so the next person who
-					searches finds you, or start a room for it.
-				</p>
-				<div class="mt-5 flex flex-wrap gap-2">
-					<a class="btn btn-amber" href="/chatbot">add it to my card</a>
-					<a class="btn" href="/rooms">start a room</a>
-				</div>
-			</section>
-		{/if}
-
 		{#if found.listings.length}
 			<section>
 				<header class="shelf">
@@ -265,54 +247,6 @@
 			</section>
 		{/if}
 
-		{#if found.rooms.length}
-			<section>
-				<header class="shelf">
-					<h2>{searching ? 'rooms' : 'live rooms'}</h2>
-					<a href="/rooms">all rooms <ArrowRight size={13} /></a>
-				</header>
-				<ul class="grid gap-2.5 sm:grid-cols-2">
-					{#each found.rooms as r, i (r.id)}
-						<li class="reveal" style="--i:{i}">
-							<a class="card person flex h-full flex-col" href="/~{r.id}">
-								<span class="font-display text-[16px] font-medium">{r.name}</span>
-								{#if r.description}<p class="clamp mt-1 text-[13px] leading-[1.55] text-ink-soft">
-										{r.description}
-									</p>{/if}
-								<span class="mt-auto flex items-center gap-1.5 pt-3 text-[12px] text-mute">
-									<Users size={13} />
-									{plural(r.m, 'member')}
-								</span>
-							</a>
-						</li>
-					{/each}
-				</ul>
-			</section>
-		{/if}
-
-		{#if found.posts.length}
-			<section>
-				<header class="shelf">
-					<h2>{searching ? 'on the board' : 'new on the board'}</h2>
-					<a href="/board">the board <ArrowRight size={13} /></a>
-				</header>
-				<ul class="grid gap-2.5">
-					{#each found.posts as p, i (p.id)}
-						<li class="reveal" style="--i:{i}">
-							<a href="/p/{p.id}" class="card block hover:border-line-2">
-								<p class="clamp break-words text-[14.5px] leading-relaxed text-ink">{p.x}</p>
-								<p class="mt-1.5 flex items-center gap-2 text-[11.5px] text-mute">
-									{#if p.u && !p.an}<span class="text-ink">@{p.u}</span>{/if}
-									<span class={p.rc ? 'text-accent' : ''}>{plural(p.rc, 'reply', 'replies')}</span>
-								</p>
-							</a>
-						</li>
-					{/each}
-				</ul>
-			</section>
-		{/if}
-
-
 		<section class="cta card flex flex-col gap-5 p-6 sm:flex-row sm:items-center sm:p-8">
 			<div class="flex-1">
 				<h2 class="font-display text-[22px] tracking-[-0.01em]">make or offer something?</h2>
@@ -324,7 +258,6 @@
 			<div class="flex shrink-0 flex-wrap gap-2">
 				<a class="btn btn-amber" href="/products">list a product</a>
 				<a class="btn" href="/services">offer a service</a>
-				<a class="btn" href="/chatbot"><Sparkles size={14} /> ai writes my card</a>
 			</div>
 		</section>
 	</div>

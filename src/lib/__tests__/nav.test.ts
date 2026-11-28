@@ -34,13 +34,13 @@ describe('search', () => {
 	});
 
 	it('puts a label prefix above a keyword or body hit', () => {
-		expect(search('bo')[0].href).toBe('/board');
+		expect(search('bl')[0].href).toBe('/blog');
 		expect(search('cha')[0].href).toBe('/chats');
 	});
 
 	it('finds a page by what it does, not only by its name', () => {
 		expect(search('stickers').map((i) => i.href)).toContain('/chats');
-		expect(search('gemini').map((i) => i.href)).toContain('/');
+		expect(search('gemini').map((i) => i.href)).toContain('/chatbot');
 		expect(search('profile').map((i) => i.href)).toContain('/me');
 	});
 

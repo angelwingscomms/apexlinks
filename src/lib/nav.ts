@@ -1,13 +1,10 @@
 import {
 	Bot,
 	BriefcaseBusiness,
-	DoorOpen,
 	House,
 	MessageCircle,
-	MessagesSquare,
 	Newspaper,
 	Package,
-	Search,
 	UserRound
 } from '@lucide/svelte';
 import type { Component } from 'svelte';
@@ -39,7 +36,7 @@ export const NAV: NavItem[] = [
 		href: '/',
 		label: 'home',
 		icon: House,
-		line: 'type what you need and see the products, services, people and rooms that match.',
+		line: 'type what you need and see the products and services that match.',
 		group: 'talk',
 		exact: true,
 		keys: ['search', 'discover', 'start', 'interests']
@@ -51,31 +48,6 @@ export const NAV: NavItem[] = [
 		line: 'talk to the ai. it gets to know you and writes who you are, so it can find your people.',
 		group: 'you',
 		keys: ['voice', 'companion', 'gemini', 'grok', 'chatbot', 'card']
-	},
-	{
-		href: '/rooms',
-		label: 'rooms',
-		icon: DoorOpen,
-		line: 'conversations built around one thing. read any of them without an account.',
-		group: 'talk',
-		keys: ['group', 'topic', 'community']
-	},
-	{
-		href: '/find',
-		label: 'find',
-		icon: Search,
-		line: 'search people by what they are into — interests, age, place.',
-		group: 'talk',
-		keys: ['people', 'search', 'discover', 'interests'],
-		exact: true
-	},
-	{
-		href: '/board',
-		label: 'board',
-		icon: MessagesSquare,
-		line: 'say it to everyone, your name on it. replies nest as deep as the talk goes.',
-		group: 'talk',
-		keys: ['post', 'feed', 'public', 'replies']
 	},
 	{
 		href: '/chats',
@@ -124,7 +96,7 @@ export const NAV: NavItem[] = [
 
 // the handful that fit across the top on desktop and along the bottom on a phone; everything
 // else lives one tap away in the sidebar
-export const BAR = ['/', '/products', '/services', '/rooms', '/chats', '/me'];
+export const BAR = ['/', '/products', '/services', '/chats', '/me'];
 
 export const bar_items = (): NavItem[] =>
 	BAR.map((h) => NAV.find((i) => i.href === h)).filter((i): i is NavItem => !!i);
