@@ -15,7 +15,18 @@ function fit(v: unknown): number[] | null {
 	return n ? c.map((x) => x / n) : null;
 }
 
-export type AiEnv = QEnv & { OPENROUTER?: SecretVal };
+type Limiter = { limit(o: { key: string }): Promise<{ success: boolean }> };
+export type AiEnv = QEnv & {
+	OPENROUTER?: SecretVal;
+	RL_OR_P?: Limiter;
+	RL_OR_Q?: Limiter;
+	RL_OR_QUICK?: Limiter;
+};
+
+// OpenRouter's free tier allows 20 requests a minute for the whole key, and red9.me shares the
+// key. Each use spends its own slice (wrangler.jsonc ratelimits, same namespace ids in both
+// apps), so a burst of searches cannot starve the sweeper, and the reverse. No binding, no cap.
+const slice = async (l?: Limiter) => !l || (await l.limit({ key: 'or' })).success;
 
 /** p = a document someone may find (profile, post, room), q = what a person typed to search */
 export type EmbedKind = 'p' | 'q';
@@ -26,9 +37,9 @@ const prefix = (kind: EmbedKind, text: string) =>
 
 /**
  * One vector per text, in order. A text that could not be embedded comes back as ZV, so
- * callers keep their existing "all zeros means no vector" checks. Free-tier limits are 20
- * requests a minute for the whole app, which is why documents are batched by the sweeper in
- * vectors.ts and only search queries embed inline.
+ * callers keep their existing "all zeros means no vector" checks, also when this kind's slice
+ * of the free tier is spent. Documents are batched by the sweeper in vectors.ts and only
+ * search queries embed inline.
  */
 export async function embed_many(
 	env: AiEnv,
@@ -38,7 +49,8 @@ export async function embed_many(
 	const key = await get_secret(env.OPENROUTER);
 	const out = texts.map(() => ZV);
 	const todo = texts.map((t, i) => [t, i] as const).filter(([t]) => t.trim());
-	if (!key || !todo.length) return out;
+	if (!key || !todo.length || !(await slice(kind === 'q' ? env.RL_OR_Q : env.RL_OR_P)))
+		return out;
 	try {
 		const r = await fetch(`${OPENROUTER}/embeddings`, {
 			method: 'POST',
@@ -77,7 +89,7 @@ export async function quick(
 	max_tokens = 1200
 ): Promise<string> {
 	const key = await get_secret(env.OPENROUTER);
-	if (!key) return '';
+	if (!key || !(await slice(env.RL_OR_QUICK))) return '';
 	try {
 		const r = await fetch(`${OPENROUTER}/chat/completions`, {
 			method: 'POST',

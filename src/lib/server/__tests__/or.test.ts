@@ -85,3 +85,21 @@ describe('quick', () => {
 		expect(await quick(ENV, 'sys', 'user')).toBe('');
 	});
 });
+
+describe('free-tier slices', () => {
+	const lim = (success: boolean) => ({ limit: vi.fn().mockResolvedValue({ success }) });
+
+	it('a spent search slice leaves documents embedding', async () => {
+		const env = { ...ENV, RL_OR_Q: lim(false), RL_OR_P: lim(true) };
+		fetchMock.mockImplementation(() => ok({ data: [{ embedding: vec(1) }] }));
+		expect(await embed(env, 'jazz', 'q')).toBe(ZV);
+		expect(fetchMock).not.toHaveBeenCalled();
+		expect((await embed(env, 'about me', 'p'))[0]).toBeCloseTo(unit);
+		expect(env.RL_OR_P.limit).toHaveBeenCalledWith({ key: 'or' });
+	});
+
+	it('a spent quick slice skips the model', async () => {
+		expect(await quick({ ...ENV, RL_OR_QUICK: lim(false) }, 'sys', 'user')).toBe('');
+		expect(fetchMock).not.toHaveBeenCalled();
+	});
+});
