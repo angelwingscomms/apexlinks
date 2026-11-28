@@ -68,7 +68,7 @@
 			{nerve_line(data.nerve)}
 		</p>{/if}
 
-	<div class="card mb-6 flex flex-col gap-3 empty:hidden">
+	<div class="card mb-6 flex flex-col gap-3 [&:not(:has(*))]:hidden">
 		{#if u.co}
 			<div class="flex items-baseline gap-3">
 				<span class="eyebrow w-[100px] shrink-0">country</span>
@@ -190,7 +190,9 @@
 			<a class="btn" href="/me">edit profile</a>
 		{:else}
 			<button class="btn btn-amber" onclick={() => goto('/chat/' + data.id)}>message</button>
-			<MuteButton target={data.id} kind="u" bind:muted label="notifications from this person" />
+			{#if $page.data.user}
+				<MuteButton target={data.id} kind="u" bind:muted label="notifications from this person" />
+			{/if}
 		{/if}
 		{#if data.wu && !mine}
 			<a
