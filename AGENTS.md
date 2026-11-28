@@ -33,6 +33,7 @@ Implement now: `docs/mlvc-calls.md`. Low-bitrate talking-head WebRTC in `src/lib
 - The sweeper filter names the types that have text: messages share `x2live` and carry no `em`, and once crowded profiles out.
 - Account writes go through `set_user_fields`/`patch_user` (only the named keys). Never upsert or overwrite an existing user record.
 - Unsending: a message with `lk` is held until a record with that id exists (`is_held`). Games stamp and release it in `~/i/red/ws/src/tod_store.ts`; messaging never reads game state. Deploy x2-ws before an app that relies on a new hold.
+- Pushing `~/i/red` master deploys both `x2-ws` and red's app (Cloudflare Workers Builds). Pushing this repo deploys nothing; deploy apexlinks by hand.
 - Description cap `ABOUT_MAX` in `src/lib/limits.ts`; edited only through `DescriptionBox.svelte` (2160 ms debounce).
 - apexlinks.org is red (~/i/red, red9.me) minus random calls, on the same backend: same Qdrant, R2, secrets and red's `x2-ws` worker (ws code lives in ~/i/red/ws, not here; it still holds red's lobby). Deploy the app only: `pnpm build && env -u CLOUDFLARE_API_TOKEN pnpm dlx wrangler deploy` (worker `apexlinks-app`).
 
