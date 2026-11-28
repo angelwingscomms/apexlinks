@@ -100,25 +100,31 @@
 					<Feedback />
 					<div class="hidden items-center gap-5 sm:flex">
 						{#each nav as item (item.href)}
-							<a
-								href={item.href}
-								class="group relative inline-flex min-h-11 items-center pb-0.5 text-[10px] uppercase tracking-[0.2em] transition-colors duration-300 {is_active(
-									item,
-									here
-								)
-									? 'text-ink'
-									: 'text-ink-soft hover:text-ink'}"
-							>
-								{item.short ?? item.label}
-								<span
-									class="absolute -bottom-px left-0 h-px w-full origin-left scale-x-0 bg-accent transition-transform duration-300 ease-studio group-hover:scale-x-100 {is_active(
+							{#if item.cta}
+								<a href={item.href} class="btn btn-amber min-h-9 px-3.5 text-[12px]"
+									><item.icon size={14} /> {item.label}</a
+								>
+							{:else}
+								<a
+									href={item.href}
+									class="group relative inline-flex min-h-11 items-center pb-0.5 text-[10px] uppercase tracking-[0.2em] transition-colors duration-300 {is_active(
 										item,
 										here
 									)
-										? 'scale-x-100'
-										: ''}"
-								></span>
-							</a>
+										? 'text-ink'
+										: 'text-ink-soft hover:text-ink'}"
+								>
+									{item.short ?? item.label}
+									<span
+										class="absolute -bottom-px left-0 h-px w-full origin-left scale-x-0 bg-accent transition-transform duration-300 ease-studio group-hover:scale-x-100 {is_active(
+											item,
+											here
+										)
+											? 'scale-x-100'
+											: ''}"
+									></span>
+								</a>
+							{/if}
 						{/each}
 					</div>
 					{#if data.user}
@@ -167,7 +173,14 @@
 						? 'text-accent'
 						: 'text-ink-soft'}"
 				>
-					<item.icon size={17} />
+					{#if item.cta}
+						<span
+							class="-my-0.5 flex h-[22px] w-9 items-center justify-center rounded-full bg-accent text-white"
+							><item.icon size={16} /></span
+						>
+					{:else}
+						<item.icon size={17} />
+					{/if}
 					{item.short ?? item.label}
 				</a>
 			{/each}

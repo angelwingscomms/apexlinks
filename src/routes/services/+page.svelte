@@ -2,11 +2,11 @@
 	import Listings from '$lib/components/Listings.svelte';
 	import Seo from '$lib/components/Seo.svelte';
 	import { ORIGIN } from '$lib/seo';
-	let { data, form } = $props();
+	let { data } = $props();
 </script>
 
 <Seo
-	title="services from real people near you · apexlinks"
+	title="services from real people near you or remote · apexlinks"
 	description="find someone who can help: design, repairs, tutoring, photography, coding, beauty and more. search by what you need, message them directly, or offer your own service for free."
 	ld={[
 		{
@@ -29,8 +29,6 @@
 
 <Listings
 	{data}
-	{form}
-	base="/services"
-	noun="service"
+	k="s"
 	intro="people who can help. describe the job, then message them. offer yours free."
 />

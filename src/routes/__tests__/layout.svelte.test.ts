@@ -53,14 +53,14 @@ describe('bottom nav', () => {
 		render(Layout, { props: { data: { user: fakeUser }, children: () => '' } });
 		const links = screen.getAllByRole('link');
 		const labels = links.map((l) => l.textContent?.toLowerCase().trim());
-		expect(labels).toEqual(expect.arrayContaining(['chats', 'rooms', 'products', 'me']));
+		expect(labels).toEqual(expect.arrayContaining(['home', 'list', 'chats', 'me']));
 	});
 
 	it('renders nav without a sign-out button when signed out', () => {
 		render(Layout, { props: { data: { user: null }, children: () => '' } });
 		const links = screen.getAllByRole('link');
 		const labels = links.map((l) => l.textContent?.toLowerCase().trim());
-		expect(labels).toEqual(expect.arrayContaining(['chats', 'rooms', 'products', 'me']));
+		expect(labels).toEqual(expect.arrayContaining(['home', 'list', 'chats', 'me']));
 		expect(screen.queryByText(/sign out/)).toBeNull();
 	});
 
@@ -73,20 +73,18 @@ describe('bottom nav', () => {
 		expect(navLabels.length).toBe(0);
 	});
 
-	it('puts home and services first', () => {
+	it('puts home first and the list button second', () => {
 		render(Layout, {
 			props: { data: { user: fakeUser }, children: (() => '') as unknown as Snippet }
 		});
 		const links = screen.getAllByRole('link').filter((l) => l.textContent?.toLowerCase().trim());
 		const navLinks = links.filter((l) =>
-			['home', 'services', 'chats', 'rooms', 'find', 'me'].includes(
-				l.textContent?.toLowerCase().trim() ?? ''
-			)
+			['home', 'list', 'chats', 'me'].includes(l.textContent?.toLowerCase().trim() ?? '')
 		);
 		expect(navLinks[0]).toHaveTextContent('home');
 		expect(navLinks[0]).toHaveAttribute('href', '/');
-		expect(navLinks[1]).toHaveTextContent('services');
-		expect(navLinks[1]).toHaveAttribute('href', '/services');
+		expect(navLinks[1]).toHaveTextContent('list');
+		expect(navLinks[1]).toHaveAttribute('href', '/new');
 	});
 
 	it('logo links to the homepage', () => {

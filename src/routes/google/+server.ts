@@ -19,10 +19,10 @@ const google_client = async (origin: string) =>
 
 export const GET: RequestHandler = async ({ url, cookies, locals }) => {
 	// forgot the pin: run the full google login again and drop the pin if it comes back as
-	// the same account. A signed-in user normally bounces straight to /find, so both legs of
+	// the same account. A signed-in user normally bounces straight home, so both legs of
 	// the reset have to be let through before that.
 	const reset = url.searchParams.get('reset') === 'pin' || cookies.get('pin_reset') === '1';
-	if (locals.user && !locals.user.is_device && !reset) throw redirect(302, '/find');
+	if (locals.user && !locals.user.is_device && !reset) throw redirect(302, '/');
 
 	const code = url.searchParams.get('code');
 	const state = url.searchParams.get('state');
@@ -104,7 +104,7 @@ export const GET: RequestHandler = async ({ url, cookies, locals }) => {
 		cookies.delete('oauth_verifier', { path: '/' });
 		cookies.delete('oauth_next', { path: '/' });
 		if (cookies.get('pin_reset')) cookies.delete('pin_reset', { path: '/' });
-		throw redirect(302, safe_next(next, url.origin) ?? '/find');
+		throw redirect(302, safe_next(next, url.origin) ?? '/');
 	}
 
 	// start leg: optional ?c= from client, else keep existing ref cookie

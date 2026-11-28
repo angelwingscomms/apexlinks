@@ -5,6 +5,7 @@ import {
 	MessageCircle,
 	Newspaper,
 	Package,
+	Plus,
 	UserRound
 } from '@lucide/svelte';
 import type { Component } from 'svelte';
@@ -26,6 +27,8 @@ export type NavItem = {
 	auth?: true;
 	// words someone might search that are not in the label or the line
 	keys?: string[];
+	// the one action the site exists for; drawn as a button rather than a tab
+	cta?: true;
 	// match the current path exactly instead of by prefix (a prefix match would light up
 	// '/' on every page)
 	exact?: true;
@@ -40,6 +43,15 @@ export const NAV: NavItem[] = [
 		group: 'talk',
 		exact: true,
 		keys: ['search', 'discover', 'start', 'interests']
+	},
+	{
+		href: '/new',
+		label: 'list',
+		icon: Plus,
+		line: 'list a product or service free. people near you, or anywhere, find it.',
+		group: 'you',
+		cta: true,
+		keys: ['sell', 'offer', 'add', 'post', 'listing', 'new']
 	},
 	{
 		href: '/chatbot',
@@ -96,7 +108,7 @@ export const NAV: NavItem[] = [
 
 // the handful that fit across the top on desktop and along the bottom on a phone; everything
 // else lives one tap away in the sidebar
-export const BAR = ['/', '/products', '/services', '/chats', '/me'];
+export const BAR = ['/', '/new', '/chats', '/me'];
 
 export const bar_items = (): NavItem[] =>
 	BAR.map((h) => NAV.find((i) => i.href === h)).filter((i): i is NavItem => !!i);

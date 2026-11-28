@@ -1,26 +1,29 @@
-import { fail, type RequestEvent } from '@sveltejs/kit';
+import { fail, redirect, type RequestEvent } from '@sveltejs/kit';
 import { C, DIM, V, new_id, qc, type QEnv } from './qdrant';
 import { embed, type AiEnv } from './or';
 import { guard } from './rl';
+import { here_of } from './here';
+import { coarse, type Spot } from '$lib/near';
+import { noun, type Kind } from '$lib/links';
 
-// One store per Qdrant collection. A listing is one point: its vector is the embedding of its
-// title, description and price, and its payload is the owner and the text shown back.
+// Every product and service is one point in one collection: buyers think in needs, not in
+// which shelf a thing sits on, so one search, one form and one ranking serve both.
 export type Listing = {
 	u: string; // owner uid
+	k: Kind; // p product, s service
 	n: string; // title
 	a: string; // description
-	p: string; // price or terms, optional
+	pa?: number; // price
+	cu?: string; // ISO currency of pa
+	g?: Spot; // where it is, rounded to about a kilometre
+	pl?: string; // place name shown beside the distance
+	r?: true; // works remotely, or ships
 	d: number; // created, ms
 };
 
-export type ListingView = {
+export type ListingView = Listing & {
 	i: string; // listing id
-	u: string; // owner uid
 	h: string; // owner's current handle
-	n: string;
-	a: string;
-	p: string;
-	d: number;
 	sc: number | null; // cosine similarity to the search; null in the newest-first list
 };
 
@@ -33,224 +36,224 @@ export class ListingError extends Error {
 	}
 }
 
+const L = 'x2_listing';
 const LIMIT = 24;
 const valid_id = (id: string) => /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(id);
-const embed_text = (n: string, a: string, p: string) =>
-	`${n}. ${a}${p ? ` price or terms: ${p}` : ''}`;
 const embedded = (v: number[]) => v.some((x) => x !== 0);
+const str = (v: unknown) => (typeof v === 'string' ? v.trim() : '');
 
-// collections are created on first use; a failed attempt is retried by the next request
-const ready = new Map<string, Promise<void>>();
+// created on first use; a failed attempt is retried by the next request
+let ready: Promise<void> | undefined;
 
-function provision(env: QEnv, collection: string): Promise<void> {
-	let p = ready.get(collection);
-	if (!p) {
-		p = (async () => {
-			const c = await qc(env);
-			if (!(await c.collectionExists(collection)).exists) {
-				await c
-					.createCollection(collection, { vectors: { [V]: { size: DIM, distance: 'Cosine' } } })
-					.catch(() => {});
-			}
+function provision(env: QEnv): Promise<void> {
+	ready ??= (async () => {
+		const c = await qc(env);
+		if (!(await c.collectionExists(L)).exists) {
 			await c
-				.createPayloadIndex(collection, { field_name: 'd', field_schema: 'integer' })
+				.createCollection(L, { vectors: { [V]: { size: DIM, distance: 'Cosine' } } })
 				.catch(() => {});
-		})();
-		ready.set(collection, p);
-		p.catch(() => ready.delete(collection));
-	}
+		}
+		await Promise.all([
+			c.createPayloadIndex(L, { field_name: 'd', field_schema: 'integer' }).catch(() => {}),
+			c.createPayloadIndex(L, { field_name: 'k', field_schema: 'keyword' }).catch(() => {})
+		]);
+	})();
+	ready.catch(() => (ready = undefined));
+	return ready;
+}
+
+async function client(env: QEnv) {
+	await provision(env);
+	return qc(env);
+}
+
+async function handles(env: QEnv, uids: string[]): Promise<Map<string, string>> {
+	if (!uids.length) return new Map();
+	const users = await (
+		await qc(env)
+	).retrieve(C, { ids: uids, with_payload: true, with_vector: false });
+	return new Map(
+		users
+			.filter((p) => p.payload?.s === 'u' && typeof p.payload.u === 'string')
+			.map((p) => [String(p.id), String(p.payload!.u)])
+	);
+}
+
+async function owned(env: QEnv, uid: string, id: string): Promise<Listing> {
+	if (!valid_id(id)) throw new ListingError(404, 'listing not found');
+	const [point] = await (
+		await client(env)
+	).retrieve(L, { ids: [id], with_payload: true, with_vector: false });
+	const p = point?.payload as Listing | undefined;
+	if (!p) throw new ListingError(404, 'listing not found');
+	if (p.u !== uid) throw new ListingError(403, 'only the owner can change this listing');
 	return p;
 }
 
-export function listing_store(collection: string, noun: string) {
-	async function client(env: QEnv) {
-		await provision(env, collection);
-		return qc(env);
-	}
+type Hit = { id: string | number; payload?: Record<string, unknown> | null; score?: number };
 
-	async function handles(env: QEnv, uids: string[]): Promise<Map<string, string>> {
-		if (!uids.length) return new Map();
-		const users = await (
-			await qc(env)
-		).retrieve(C, { ids: uids, with_payload: true, with_vector: false });
-		return new Map(
-			users
-				.filter((p) => p.payload?.s === 'u' && typeof p.payload.u === 'string')
-				.map((p) => [String(p.id), String(p.payload!.u)])
-		);
-	}
+async function views(env: QEnv, hits: Hit[]): Promise<ListingView[]> {
+	const rows = hits.map((h) => ({ i: String(h.id), p: h.payload as Listing, sc: h.score ?? null }));
+	const owners = await handles(env, [...new Set(rows.map((r) => r.p.u))]);
+	return rows
+		.filter((r) => owners.has(r.p.u))
+		.map((r) => ({ ...r.p, i: r.i, h: owners.get(r.p.u)!, sc: r.sc }));
+}
 
-	async function owned(env: QEnv, uid: string, id: string): Promise<Listing> {
-		if (!valid_id(id)) throw new ListingError(404, `${noun} not found`);
-		const [point] = await (
-			await client(env)
-		).retrieve(collection, { ids: [id], with_payload: true, with_vector: false });
-		const p = point?.payload as Listing | undefined;
-		if (!p) throw new ListingError(404, `${noun} not found`);
-		if (p.u !== uid) throw new ListingError(403, `only the owner can change this ${noun}`);
-		return p;
-	}
-
+/** the checked payload a form describes, or a ListingError naming the first problem */
+export function parse(uid: string, f: Record<string, unknown>): Omit<Listing, 'd'> {
+	const k = f.k === 'p' || f.k === 's' ? f.k : null;
+	const n = str(f.n);
+	const a = str(f.a);
+	const raw = str(f.pa).replace(/[,\s]/g, '');
+	const pa = raw ? Number(raw) : undefined;
+	const cu = str(f.cu).toUpperCase();
+	const lat = Number(str(f.lat) || NaN);
+	const lon = Number(str(f.lon) || NaN);
+	const g =
+		Math.abs(lat) <= 90 && Math.abs(lon) <= 180
+			? { lat: coarse(lat), lon: coarse(lon) }
+			: undefined;
+	const pl = str(f.pl).slice(0, 80);
+	const r = f.r === 'on' || f.r === 'true' ? (true as const) : undefined;
+	if (!k) throw new ListingError(400, 'choose product or service');
+	if (!n || n.length > 80) throw new ListingError(400, 'add a title of 1–80 characters');
+	if (!a || a.length > 2000) throw new ListingError(400, 'add a description of 1–2000 characters');
+	if (pa !== undefined && !(pa >= 0 && pa <= 1e12))
+		throw new ListingError(400, 'price must be a number');
+	if (pa !== undefined && !/^[A-Z]{3}$/.test(cu)) throw new ListingError(400, 'choose a currency');
+	if (!g && !r) throw new ListingError(400, 'add where it is, or switch on remote');
 	return {
-		/** `vec` skips the embedding when the caller already has one for q */
-		async list(env: AiEnv, q = '', vec?: number[], limit = LIMIT): Promise<ListingView[]> {
-			if (q.length > 200) throw new ListingError(400, 'search must be 200 characters or less');
-			const c = await client(env);
-			let hits: { id: string | number; payload?: Record<string, unknown> | null; score?: number }[];
-			if (q) {
-				const vector = vec ?? (await embed(env, q, 'q'));
-				if (!embedded(vector))
-					throw new ListingError(503, 'search is unavailable right now. try again shortly.');
-				hits = await c.search(collection, {
-					vector: { name: V, vector },
-					limit,
-					with_payload: true
-				});
-			} else {
-				hits = (
-					await c.scroll(collection, {
+		u: uid,
+		k,
+		n,
+		a,
+		...(pa !== undefined && { pa, cu }),
+		...(g && { g, ...(pl && { pl }) }),
+		...(r && { r })
+	};
+}
+
+export const listings = {
+	/** newest first, or closest in meaning to q; `vec` skips the embedding when the caller has one */
+	async list(
+		env: AiEnv,
+		{ q = '', vec, k, limit = LIMIT }: { q?: string; vec?: number[]; k?: Kind; limit?: number } = {}
+	) {
+		if (q.length > 200) throw new ListingError(400, 'search must be 200 characters or less');
+		const c = await client(env);
+		const filter = k ? { must: [{ key: 'k', match: { value: k } }] } : undefined;
+		if (!q)
+			return views(
+				env,
+				(
+					await c.scroll(L, {
+						filter,
 						order_by: { key: 'd', direction: 'desc' },
 						limit,
 						with_payload: true,
 						with_vector: false
 					})
-				).points;
-			}
-			const rows = hits.map((h) => ({
-				id: String(h.id),
-				p: h.payload as Listing,
-				sc: h.score ?? null
-			}));
-			const owners = await handles(env, [...new Set(rows.map((r) => r.p.u))]);
-			return rows
-				.filter((r) => owners.has(r.p.u))
-				.map((r) => ({
-					i: r.id,
-					u: r.p.u,
-					h: owners.get(r.p.u)!,
-					n: r.p.n,
-					a: r.p.a,
-					p: r.p.p,
-					d: r.p.d,
-					sc: r.sc
-				}));
-		},
+				).points
+			);
+		const vector = vec ?? (await embed(env, q, 'q'));
+		if (!embedded(vector))
+			throw new ListingError(503, 'search is unavailable right now. try again shortly.');
+		return views(
+			env,
+			await c.search(L, { vector: { name: V, vector }, filter, limit, with_payload: true })
+		);
+	},
 
-		/** one listing with its owner's handle, or null when it is gone or its owner is */
-		async get(env: QEnv, id: string): Promise<ListingView | null> {
-			if (!valid_id(id)) return null;
-			const [point] = await (
-				await client(env)
-			).retrieve(collection, { ids: [id], with_payload: true, with_vector: false });
-			const p = point?.payload as Listing | undefined;
-			if (!p) return null;
-			const h = (await handles(env, [p.u])).get(p.u);
-			return h ? { i: id, u: p.u, h, n: p.n, a: p.a, p: p.p, d: p.d, sc: null } : null;
-		},
+	/** one listing with its owner's handle, or null when it is gone or its owner is */
+	async get(env: QEnv, id: string): Promise<ListingView | null> {
+		if (!valid_id(id)) return null;
+		const point = (
+			await (await client(env)).retrieve(L, { ids: [id], with_payload: true, with_vector: false })
+		)[0];
+		return point ? ((await views(env, [point]))[0] ?? null) : null;
+	},
 
-		async save(
-			env: AiEnv,
-			uid: string,
-			fields: { i?: unknown; n?: unknown; a?: unknown; p?: unknown }
-		): Promise<void> {
-			const n = typeof fields.n === 'string' ? fields.n.trim() : '';
-			const a = typeof fields.a === 'string' ? fields.a.trim() : '';
-			const p = typeof fields.p === 'string' ? fields.p.trim() : '';
-			const id = typeof fields.i === 'string' ? fields.i : '';
-			if (!n || n.length > 80) throw new ListingError(400, 'add a title of 1–80 characters');
-			if (!a || a.length > 2000)
-				throw new ListingError(400, 'add a description of 1–2000 characters');
-			if (p.length > 80) throw new ListingError(400, 'price must be 80 characters or less');
-			const current = id ? await owned(env, uid, id) : null;
-			const vector = await embed(env, embed_text(n, a, p), 'p');
-			if (!embedded(vector))
-				throw new ListingError(503, `could not save your ${noun} right now. try again.`);
-			await (
-				await client(env)
-			).upsert(collection, {
-				wait: true,
-				points: [
-					{
-						id: id || new_id(),
-						vector: { [V]: vector },
-						payload: { u: uid, n, a, p, d: current?.d ?? Date.now() }
-					}
-				]
-			});
-		},
+	/** creates or updates; returns the listing's id */
+	async save(env: AiEnv, uid: string, f: Record<string, unknown>): Promise<string> {
+		const l = parse(uid, f);
+		const id = str(f.i);
+		const current = id ? await owned(env, uid, id) : null;
+		const vector = await embed(env, `${l.n}. ${l.a}`, 'p');
+		if (!embedded(vector))
+			throw new ListingError(503, 'could not save your listing right now. try again.');
+		const point = id || new_id();
+		await (
+			await client(env)
+		).upsert(L, {
+			wait: true,
+			points: [
+				{ id: point, vector: { [V]: vector }, payload: { ...l, d: current?.d ?? Date.now() } }
+			]
+		});
+		return point;
+	},
 
-		async remove(env: AiEnv, uid: string, id: string): Promise<void> {
-			await owned(env, uid, id);
-			await (await client(env)).delete(collection, { wait: true, points: [id] });
-		}
-	};
-}
+	async remove(env: AiEnv, uid: string, id: string): Promise<void> {
+		await owned(env, uid, id);
+		await (await client(env)).delete(L, { wait: true, points: [id] });
+	}
+};
 
-type Store = ReturnType<typeof listing_store>;
+const message = (cause: unknown, fallback: string) =>
+	cause instanceof ListingError ? cause.message : fallback;
+const code = (cause: unknown) => (cause instanceof ListingError ? cause.c : 503);
 
-/** the load and form actions shared by every listing page; the page only names its store */
-export function listing_routes(store: Store, noun: string, env: AiEnv) {
-	const load = async ({
-		url,
-		setHeaders
-	}: {
-		url: URL;
-		setHeaders: (headers: Record<string, string>) => void;
-	}) => {
+/** the browse page behind /products and /services: one kind, newest or closest in meaning */
+export function listing_routes(k: Kind, env: AiEnv) {
+	return async ({ url, cookies, platform, setHeaders }: RequestEvent) => {
 		setHeaders({ 'cache-control': 'private, no-store' });
 		const q = (url.searchParams.get('q') ?? '').trim();
+		const here = here_of(cookies, platform);
 		try {
-			return { l: await store.list(env, q), q, e: '' };
+			return { l: await listings.list(env, { q, k }), q, e: '', here };
 		} catch (cause) {
 			return {
 				l: [],
 				q,
-				e:
-					cause instanceof ListingError
-						? cause.message
-						: `${noun}s are unavailable. try again shortly.`
+				e: message(cause, `${noun(k)}s are unavailable. try again shortly.`),
+				here
 			};
 		}
 	};
+}
 
-	const actions = {
+/** the save and remove actions; a saved listing opens on its own page, ready to share */
+export function listing_actions(env: AiEnv) {
+	return {
 		save: async ({ locals, platform, request }: RequestEvent) => {
-			if (!locals.user) return fail(401, { e: `sign in to offer a ${noun}` });
+			if (!locals.user || locals.user.is_device)
+				return fail(401, { e: 'sign in to list something' });
 			await guard(platform, 'RL_POST', locals.user.id);
-			const fields = await request.formData();
+			const f = Object.fromEntries(await request.formData());
+			let id: string;
 			try {
-				await store.save(env, locals.user.id, {
-					i: fields.get('i'),
-					n: fields.get('n'),
-					a: fields.get('a'),
-					p: fields.get('p')
-				});
-				return { ok: true };
+				id = await listings.save(env, locals.user.id, f);
 			} catch (cause) {
-				return fail(cause instanceof ListingError ? cause.c : 503, {
-					e:
-						cause instanceof ListingError
-							? cause.message
-							: `could not save your ${noun}. try again.`
-				});
+				return fail(code(cause), { e: message(cause, 'could not save your listing. try again.') });
 			}
+			throw redirect(303, `/${noun(f.k as Kind)}s/${id}`);
 		},
 		remove: async ({ locals, platform, request }: RequestEvent) => {
-			if (!locals.user) return fail(401, { e: `sign in to manage your ${noun}s` });
+			if (!locals.user) return fail(401, { e: 'sign in to manage your listings' });
 			await guard(platform, 'RL_POST', locals.user.id);
 			try {
-				await store.remove(env, locals.user.id, String((await request.formData()).get('i') ?? ''));
-				return { ok: true };
+				await listings.remove(
+					env,
+					locals.user.id,
+					String((await request.formData()).get('i') ?? '')
+				);
 			} catch (cause) {
-				return fail(cause instanceof ListingError ? cause.c : 503, {
-					e:
-						cause instanceof ListingError
-							? cause.message
-							: `could not remove your ${noun}. try again.`
+				return fail(code(cause), {
+					e: message(cause, 'could not remove your listing. try again.')
 				});
 			}
+			throw redirect(303, '/');
 		}
 	};
-
-	return { load, actions };
 }

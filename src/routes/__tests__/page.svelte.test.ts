@@ -7,10 +7,11 @@ const empty = { people: [], listings: [] };
 
 describe('/ (discover)', () => {
 	it('asks what you need and points to listing', () => {
-		render(Page, { props: { data: { o: 'https://x', q: '', found: empty, user: null } as never } });
+		render(Page, {
+			props: { data: { o: 'https://x', q: '', found: empty, here: null, user: null } as never }
+		});
 		expect(screen.getByRole('searchbox', { name: 'what do you need?' })).toBeInTheDocument();
-		expect(screen.getByRole('link', { name: 'list a product' })).toHaveAttribute('href', '/products');
-		expect(screen.getByRole('link', { name: 'offer a service' })).toHaveAttribute('href', '/services');
+		expect(screen.getByRole('link', { name: /list it free/ })).toHaveAttribute('href', '/new');
 	});
 
 	it('shows the shelves a search found', () => {
@@ -18,14 +19,22 @@ describe('/ (discover)', () => {
 			...empty,
 			people: [{ id: 'p1', n: 'ada', a: 'plays chess every night', s: 0.62 }]
 		};
-		render(Page, { props: { data: { o: 'https://x', q: 'chess', found, user: null } as never } });
+		render(Page, {
+			props: { data: { o: 'https://x', q: 'chess', found, here: null, user: null } as never }
+		});
 		expect(screen.getByRole('link', { name: 'ada' })).toHaveAttribute('href', '/@ada');
 		expect(screen.getByText('62% match')).toBeInTheDocument();
 		expect(screen.getByText('1 person for “chess”')).toBeInTheDocument();
 	});
 
 	it('says plainly when no one offers it yet', () => {
-		render(Page, { props: { data: { o: 'https://x', q: 'falconry', found: empty, user: null } as never } });
-		expect(screen.getByText('no one offers “falconry” here yet')).toBeInTheDocument();
+		render(Page, {
+			props: {
+				data: { o: 'https://x', q: 'falconry', found: empty, here: null, user: null } as never
+			}
+		});
+		expect(
+			screen.getByText('no one offers “falconry” here yet. be the first below.')
+		).toBeInTheDocument();
 	});
 });

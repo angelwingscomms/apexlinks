@@ -35,8 +35,9 @@ export const load: LayoutServerLoad = async ({ locals, url, route }): Promise<Da
 		// the 308 shims for the old room urls, which a stranger may still be holding
 		url.pathname.startsWith('/rooms/') ||
 		url.pathname.startsWith('/groups/');
-	if (!locals.user && !open) throw redirect(302, '/login');
-	if (locals.user && url.pathname === '/login') throw redirect(302, '/find');
+	if (!locals.user && !open)
+		throw redirect(302, `/login?next=${encodeURIComponent(url.pathname + url.search)}`);
+	if (locals.user && url.pathname === '/login') throw redirect(302, '/');
 	// A locked browser gets the shell of a signed-out visitor: no nav, no username, no avatar.
 	// The lock screen is the only page it can reach, and it must give away nothing about the
 	// account behind it beyond the one thing it has to ask for.

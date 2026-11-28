@@ -15,16 +15,16 @@ describe('root layout redirect', () => {
 		const result = await load(event('/'));
 		expect(result).toEqual({ user: null });
 	});
-	it('still redirects a logged-in user away from /login to /find (unchanged)', async () => {
+	it('sends a logged-in user away from /login to home', async () => {
 		await expect(load(event('/login', { id: 'u1' }))).rejects.toMatchObject({
 			status: 302,
-			location: '/find'
+			location: '/'
 		});
 	});
-	it('still redirects a logged-out user to /login for a protected route (unchanged)', async () => {
+	it('sends a logged-out user to /login, remembering where they were going', async () => {
 		await expect(load(event('/chats'))).rejects.toMatchObject({
 			status: 302,
-			location: '/login'
+			location: '/login?next=%2Fchats'
 		});
 	});
 	it('lets a logged-out visitor browse rooms, read one, and look at a profile', async () => {

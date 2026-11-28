@@ -2,7 +2,7 @@
 	import Listings from '$lib/components/Listings.svelte';
 	import Seo from '$lib/components/Seo.svelte';
 	import { ORIGIN } from '$lib/seo';
-	let { data, form } = $props();
+	let { data } = $props();
 </script>
 
 <Seo
@@ -29,8 +29,6 @@
 
 <Listings
 	{data}
-	{form}
-	base="/products"
-	noun="product"
+	k="p"
 	intro="things people make and sell. describe what you need, then message the maker. list yours free."
 />

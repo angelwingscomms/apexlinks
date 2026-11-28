@@ -1,21 +1,24 @@
 <script lang="ts">
 	import { onDestroy } from 'svelte';
 	import { replaceState } from '$app/navigation';
-	import { Search, X, LoaderCircle, ArrowRight } from '@lucide/svelte';
+	import { Search, X, LoaderCircle, Plus } from '@lucide/svelte';
 	import { chat_url } from '$lib/links';
+	import { arrange, type Here, type View } from '$lib/near';
+	import ListingCard from '$lib/components/ListingCard.svelte';
+	import NearBar from '$lib/components/NearBar.svelte';
 	import type { Discover } from '$lib/server/discover';
 	import Seo from '$lib/components/Seo.svelte';
 	import { ORIGIN, SITE, TAGLINE, DESC } from '$lib/seo';
 
 	let { data } = $props();
 
-	const IDEAS = ['logo design', 'phone repair', 'tutoring', 'handmade', 'photography', 'web developer', 'catering', 'hair'];
-
 	let q = $state(data.q);
 	let found = $state<Discover>(data.found);
 	// the words the shelves below are answering, which lag q while a search is in flight
 	let shown_q = $state(data.q);
 	let loading = $state(false);
+	let here = $state<Here | null>(data.here);
+	let view = $state<View>('best');
 	let failed = $state(false);
 
 	const cache = new Map<string, Discover>([[data.q.trim().toLowerCase(), data.found]]);
@@ -63,12 +66,6 @@
 		timer = setTimeout(() => run(key), key ? 450 : 0);
 	}
 
-	function pick(idea: string) {
-		q = idea;
-		clearTimeout(timer);
-		run(idea);
-	}
-
 	function clear() {
 		q = '';
 		clearTimeout(timer);
@@ -82,6 +79,8 @@
 
 	let total = $derived(found.people.length + found.listings.length);
 	let searching = $derived(!!shown_q && !found.busy);
+	let shown = $derived(arrange(found.listings, here, view).slice(0, 12));
+	let close = $derived(shown.some((l) => l.km !== undefined && l.km < 50));
 
 	const plural = (n: number, one: string, many = one + 's') => `${n} ${n === 1 ? one : many}`;
 	let summary = $derived(
@@ -131,10 +130,14 @@
 	<section class="pt-8 sm:pt-14">
 		<div class="eyebrow">apexlinks</div>
 		<h1 class="display mt-3 text-[clamp(34px,7vw,64px)]">
-			find what people<br class="hidden sm:block" /> make and <span class="text-accent">offer.</span>
+			find it near you,<br /> or <span class="text-accent">anywhere.</span>
 		</h1>
 
-		<form class="mt-7" role="search" onsubmit={(e) => (e.preventDefault(), clearTimeout(timer), run(norm(q)))}>
+		<form
+			class="mt-7"
+			role="search"
+			onsubmit={(e) => (e.preventDefault(), clearTimeout(timer), run(norm(q)))}
+		>
 			<label class="sr-only" for="into">what do you need?</label>
 			<div class="relative">
 				<Search
@@ -167,15 +170,7 @@
 			</div>
 		</form>
 
-		<div class="ideas -mx-4 mt-3 flex gap-1.5 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:px-0" aria-label="ideas">
-			{#each IDEAS as idea (idea)}
-				<button
-					type="button"
-					class="idea {norm(q) === idea ? 'on' : ''}"
-					onclick={() => pick(idea)}>{idea}</button
-				>
-			{/each}
-		</div>
+		<div class="mt-3"><NearBar bind:here bind:view /></div>
 
 		<p class="mt-4 min-h-5 text-[12.5px] text-mute" aria-live="polite">
 			{#if failed}
@@ -185,54 +180,51 @@
 			{:else if found.busy}
 				search is busy for a moment — here is what is new instead.
 			{:else if searching}
-				{total ? `${summary} for “${shown_q}”` : `no one offers “${shown_q}” here yet`}
+				{total
+					? `${summary} for “${shown_q}”`
+					: `no one offers “${shown_q}” here yet. be the first below.`}
 			{:else}
-				products, services and the people behind them. type anything.
+				products and services from real people. type anything.
 			{/if}
 		</p>
 	</section>
 
 	<div class="results mt-6 grid gap-10" class:dim={loading}>
-		{#if found.listings.length}
+		{#if shown.length}
 			<section>
 				<header class="shelf">
-					<h2>{searching ? 'products and services' : 'just listed'}</h2>
-					<a href="/products">products <ArrowRight size={13} /></a>
+					<h2>{searching ? 'products and services' : close ? 'near you' : 'just listed'}</h2>
 				</header>
 				<ul class="grid gap-2.5 sm:grid-cols-2">
-					{#each found.listings as l, i (l.i)}
-						<li class="reveal" style="--i:{i}">
-							<a
-								class="card person flex h-full flex-col"
-								href="/{l.k}s/{l.i}"
-							>
-								<div class="flex items-baseline justify-between gap-3">
-									<span class="font-display text-[16px] font-medium">{l.n}</span>
-									{#if l.p}<span class="shrink-0 text-[13px] text-ink">{l.p}</span>{/if}
-								</div>
-								<p class="clamp mt-1 text-[13px] leading-[1.55] text-ink-soft">{l.a}</p>
-								<span class="mt-auto pt-3 text-[12px] text-mute">{l.k} · @{l.h}</span>
-							</a>
-						</li>
+					{#each shown as l, i (l.i)}
+						<li class="reveal" style="--i:{i}"><ListingCard {l} /></li>
 					{/each}
 				</ul>
 			</section>
+		{:else if found.listings.length}
+			<p class="text-[13px] text-mute">
+				nothing {view === 'remote' ? 'that works anywhere' : 'near you'} yet.
+				<button class="text-accent underline" onclick={() => (view = 'best')}
+					>show best match</button
+				>
+			</p>
 		{/if}
 
 		{#if found.people.length}
 			<section>
 				<header class="shelf">
 					<h2>people</h2>
-					<a href="/find?q={encodeURIComponent(shown_q)}">see all <ArrowRight size={13} /></a>
 				</header>
 				<ul class="grid gap-2.5 sm:grid-cols-2">
 					{#each found.people as p, i (p.id)}
 						<li class="card person reveal relative flex flex-col" style="--i:{i}">
 							<div class="flex items-baseline justify-between gap-3">
-								<a class="font-display text-[16px] font-medium after:absolute after:inset-0" href="/@{p.n}"
-									>{p.n}</a
+								<a
+									class="font-display text-[16px] font-medium after:absolute after:inset-0"
+									href="/@{p.n}">{p.n}</a
 								>
-								{#if p.s !== undefined}<span class="text-[12px] text-accent">{pct(p.s)} match</span>{/if}
+								{#if p.s !== undefined}<span class="text-[12px] text-accent">{pct(p.s)} match</span
+									>{/if}
 							</div>
 							{#if p.at || p.g}
 								<div class="mt-0.5 text-[12px] text-mute">
@@ -249,16 +241,13 @@
 
 		<section class="cta card flex flex-col gap-5 p-6 sm:flex-row sm:items-center sm:p-8">
 			<div class="flex-1">
-				<h2 class="font-display text-[22px] tracking-[-0.01em]">make or offer something?</h2>
+				<h2 class="font-display text-[22px] tracking-[-0.01em]">sell or offer something?</h2>
 				<p class="mt-1.5 max-w-[48ch] text-[14px] leading-[1.6] text-ink-soft">
-					list it free. people find it by describing what they need, then message you
-					directly. no fees, no middleman.
+					get found by people near you, and anywhere if you work remotely. takes a minute. you get
+					your own page to share. no fees.
 				</p>
 			</div>
-			<div class="flex shrink-0 flex-wrap gap-2">
-				<a class="btn btn-amber" href="/products">list a product</a>
-				<a class="btn" href="/services">offer a service</a>
-			</div>
+			<a class="btn btn-amber shrink-0" href="/new"><Plus size={15} /> list it free</a>
 		</section>
 	</div>
 </div>
@@ -283,31 +272,6 @@
 	}
 	.into::-webkit-search-cancel-button {
 		display: none;
-	}
-	.ideas {
-		scrollbar-width: none;
-	}
-	.idea {
-		flex: none;
-		min-height: 36px;
-		padding: 0 14px;
-		border-radius: 999px;
-		border: 1px solid var(--color-line);
-		font-size: 13px;
-		color: var(--color-ink-soft);
-		transition:
-			border-color 0.2s,
-			color 0.2s,
-			background 0.2s;
-	}
-	.idea:hover {
-		border-color: var(--color-line-2);
-		color: var(--color-ink);
-	}
-	.idea.on {
-		border-color: var(--color-accent);
-		background: var(--color-accent-soft);
-		color: var(--color-ink);
 	}
 	.shelf {
 		display: flex;

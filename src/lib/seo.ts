@@ -28,13 +28,4 @@ export const MOVED: Record<string, string> = {
 export const ld = (o: unknown) =>
 	`<script type="application/ld+json">${JSON.stringify(o).replace(/</g, '\\u003c')}</script>`;
 
-const CUR: Record<string, string> = { '₦': 'NGN', $: 'USD', '£': 'GBP', '€': 'EUR', '₵': 'GHS' };
 
-/** a schema.org price from free text like "₦5,000" or "20 usd"; null when it is not one */
-export function price_offer(p: string): { price: string; priceCurrency: string } | null {
-	const sym = p.match(/[₦$£€₵]/)?.[0];
-	const code = p.match(/\b(ngn|usd|gbp|eur|ghs|kes|zar)\b/i)?.[0].toUpperCase();
-	const num = p.replace(/,/g, '').match(/\d+(\.\d+)?/)?.[0];
-	const cur = code ?? (sym && CUR[sym]);
-	return cur && num ? { price: num, priceCurrency: cur } : null;
-}

@@ -1,5 +1,6 @@
 import { env } from '$env/dynamic/private';
 import { listing_page } from '$lib/server/listing_page';
-import { services } from '$lib/server/services';
+import { listing_actions } from '$lib/server/listings';
 
-export const load = listing_page(services, env);
+export const load = listing_page('s', env);
+export const actions = { remove: listing_actions(env).remove };

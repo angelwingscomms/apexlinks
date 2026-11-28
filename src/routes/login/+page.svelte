@@ -49,7 +49,7 @@
 		});
 		if (res.ok) {
 			if (mode === 'register') localStorage.removeItem(REF_KEY);
-			goto(next ?? '/find');
+			goto(next ?? '/');
 		} else
 			msg =
 				(await res.json().catch(() => ({}))).message ??
