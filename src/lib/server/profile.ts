@@ -1,6 +1,6 @@
 import type { User } from '../types';
-import { ensure, overwrite_payload, type QEnv } from './qdrant';
-import { get_user } from './user';
+import { ensure, type QEnv } from './qdrant';
+import { get_user, set_user_fields } from './user';
 import { stale, user_text } from './vectors';
 import { ABOUT_MAX } from '../limits';
 import { normalize_username, validate_username, username_free } from './username';
@@ -25,38 +25,31 @@ export async function save_profile(
 	const cur = await get_user(env, uid, true);
 	if (!cur) throw new Error('no_user');
 
-	let username = cur.u;
+	const patch: Partial<User> & { es?: number } = {};
 	if (data.username !== undefined && data.username.trim() && data.username.trim() !== cur.u) {
 		const want = validate_username(normalize_username(data.username));
 		if (!want) throw new Error('bad_username');
 		if (!(await username_free(env, want, uid))) throw new Error('username_taken');
-		username = want;
+		patch.u = want;
 	}
 
-	const merged: User = {
-		...cur,
-		u: username,
-		a: data.about === undefined ? cur.a : data.about.slice(0, ABOUT_MAX),
-		i: data.interests ?? cur.i,
-		ag: data.age ?? cur.ag,
-		r: data.gender ?? cur.r,
-		co: data.country ?? cur.co,
-		st: data.state ?? cur.st,
-		ci: data.city ?? cur.ci,
-		w:
-			data.whatsapp !== undefined
-				? data.whatsapp
-					? await cleanWhatsApp(data.whatsapp, data.country ?? cur.co)
-					: undefined
-				: cur.w
-	};
+	if (data.about !== undefined) patch.a = data.about.slice(0, ABOUT_MAX);
+	if (data.interests != null) patch.i = data.interests;
+	if (data.age != null) patch.ag = data.age;
+	if (data.gender != null) patch.r = data.gender;
+	if (data.country != null) patch.co = data.country;
+	if (data.state != null) patch.st = data.state;
+	if (data.city != null) patch.ci = data.city;
+	if (data.whatsapp !== undefined)
+		patch.w = data.whatsapp
+			? await cleanWhatsApp(data.whatsapp, data.country ?? cur.co)
+			: undefined;
 
 	// the sweeper in vectors.ts re-embeds within a minute; the old vector serves until then
-	const changed = user_text(merged.a, merged.i) !== user_text(cur.a, cur.i);
-	await overwrite_payload(env, uid, {
-		...merged,
-		...(changed ? stale() : {})
-	} as unknown as Record<string, unknown>);
+	const next = { ...cur, ...patch };
+	if (user_text(next.a, next.i) !== user_text(cur.a, cur.i)) Object.assign(patch, stale());
+	// only what this form sent: a sign-in or pin write that lands meanwhile survives
+	await set_user_fields(env, uid, patch);
 }
 
 async function cleanWhatsApp(num: string, country?: string): Promise<string | undefined> {

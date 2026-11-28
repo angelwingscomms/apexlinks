@@ -1,14 +1,22 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
-const { ensureMock, upsertMock, retrieveOneMock, retrieveManyMock, scrollMock } = vi.hoisted(
-	() => ({
-		ensureMock: vi.fn(),
-		upsertMock: vi.fn(),
-		retrieveOneMock: vi.fn(),
-		retrieveManyMock: vi.fn(),
-		scrollMock: vi.fn()
-	})
-);
+const {
+	ensureMock,
+	upsertMock,
+	setMock,
+	clearMock,
+	retrieveOneMock,
+	retrieveManyMock,
+	scrollMock
+} = vi.hoisted(() => ({
+	ensureMock: vi.fn(),
+	upsertMock: vi.fn(),
+	setMock: vi.fn(),
+	clearMock: vi.fn(),
+	retrieveOneMock: vi.fn(),
+	retrieveManyMock: vi.fn(),
+	scrollMock: vi.fn()
+}));
 
 vi.mock('../qdrant', async () => {
 	const actual = await vi.importActual<typeof import('../qdrant')>('../qdrant');
@@ -16,6 +24,8 @@ vi.mock('../qdrant', async () => {
 		...actual,
 		ensure: ensureMock,
 		upsert: upsertMock,
+		set_payload: setMock,
+		clear_payload: clearMock,
 		retrieve_one: retrieveOneMock,
 		retrieve_many: retrieveManyMock,
 		scroll: scrollMock
@@ -69,16 +79,21 @@ describe('save_user', () => {
 		expect(payload.n).toBeUndefined();
 	});
 
-	it('preserves creation date, password hash and the existing username', async () => {
+	it('leaves creation date, password hash and username of an existing account alone', async () => {
 		retrieveOneMock.mockResolvedValue({
 			id: 'x',
 			payload: { s: 'u', g: 'g', u: 'chosen_name', d: 12345, o: 'local', h: 'existing-hash' }
 		});
-		await save_user(ENV, 'g');
-		const payload = upsertMock.mock.calls[0][1][0].payload;
-		expect(payload.d).toBe(12345);
-		expect(payload.h).toBe('existing-hash');
-		expect(payload.u).toBe('chosen_name');
+		await save_user(ENV, 'g', 'new.png');
+		expect(upsertMock).not.toHaveBeenCalled();
+		expect(setMock.mock.calls[0][2]).toEqual({ g: 'g', p: 'new.png' });
+	});
+
+	it('refuses to write when the account cannot be read', async () => {
+		retrieveOneMock.mockRejectedValue(new Error('qdrant down'));
+		await expect(save_user(ENV, 'g')).rejects.toThrow('qdrant down');
+		expect(retrieveOneMock.mock.calls[0].slice(2)).toEqual([true, true]);
+		expect(upsertMock).not.toHaveBeenCalled();
 	});
 });
 
@@ -213,24 +228,12 @@ describe('patch_user', () => {
 		expect(merged).toMatchObject({ u: 'ada', ac: 'CODE1' });
 	});
 
-	it('preserves the existing search embedding rather than resetting it', async () => {
-		retrieveOneMock.mockResolvedValue({
-			id: 'x',
-			vector: { [V]: [1, 2, 3] },
-			payload: { s: 'u', u: 'ada', d: 1 }
-		});
-		await patch_user(ENV, 'x', { ac: 'CODE1' });
-		expect(upsertMock.mock.calls[0][1][0].vector).toEqual({ [V]: [1, 2, 3] });
-	});
-
-	it('writes no vector when the point had none', async () => {
-		retrieveOneMock.mockResolvedValue({
-			id: 'x',
-			vector: undefined,
-			payload: { s: 'u', u: 'ada', d: 1 }
-		});
-		await patch_user(ENV, 'x', { ac: 'CODE1' });
-		expect(upsertMock.mock.calls[0][1][0].vector).toEqual({});
+	it('writes only the patched keys and removes the ones set to undefined', async () => {
+		retrieveOneMock.mockResolvedValue({ id: 'x', payload: { s: 'u', u: 'ada', d: 1, lq: ['f'] } });
+		await patch_user(ENV, 'x', { ac: 'CODE1', lq: undefined });
+		expect(setMock).toHaveBeenCalledWith(ENV, 'x', { ac: 'CODE1' });
+		expect(clearMock).toHaveBeenCalledWith(ENV, 'x', ['lq']);
+		expect(upsertMock).not.toHaveBeenCalled();
 	});
 
 	it('returns null for a user that does not exist', async () => {

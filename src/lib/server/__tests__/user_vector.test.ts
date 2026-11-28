@@ -1,12 +1,15 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
-const { ensureMock, upsertMock, retrieveOneMock, scrollMock, embedMock } = vi.hoisted(() => ({
-	ensureMock: vi.fn(),
-	upsertMock: vi.fn(),
-	retrieveOneMock: vi.fn(),
-	scrollMock: vi.fn(),
-	embedMock: vi.fn()
-}));
+const { ensureMock, upsertMock, setMock, retrieveOneMock, scrollMock, embedMock } = vi.hoisted(
+	() => ({
+		ensureMock: vi.fn(),
+		upsertMock: vi.fn(),
+		setMock: vi.fn(),
+		retrieveOneMock: vi.fn(),
+		scrollMock: vi.fn(),
+		embedMock: vi.fn()
+	})
+);
 
 vi.mock('../qdrant', async () => {
 	const actual = await vi.importActual<typeof import('../qdrant')>('../qdrant');
@@ -16,7 +19,8 @@ vi.mock('../qdrant', async () => {
 		upsert: upsertMock,
 		retrieve_one: retrieveOneMock,
 		scroll: scrollMock,
-		overwrite_payload: vi.fn()
+		set_payload: setMock,
+		clear_payload: vi.fn()
 	};
 });
 vi.mock('../or', () => ({ embed: embedMock }));
@@ -47,14 +51,15 @@ describe('a user point never carries a zero vector', () => {
 		expect(embedMock).not.toHaveBeenCalled();
 	});
 
-	it('save_user PRESERVES an existing profile embedding — logging in must not wipe it', async () => {
+	it('save_user never rewrites an existing point, so logging in cannot wipe its embedding', async () => {
 		retrieveOneMock.mockResolvedValue({
 			id: 'x',
 			vector: { [V]: REAL_VEC },
 			payload: { ...BASE_USER, a: 'i like boats' }
 		});
 		await save_user(ENV, 'sub-1', undefined, 'ada@example.com');
-		expect(written().vector).toEqual({ [V]: REAL_VEC });
+		expect(upsertMock).not.toHaveBeenCalled();
+		expect(setMock).toHaveBeenCalled();
 		expect(embedMock).not.toHaveBeenCalled();
 	});
 
@@ -63,20 +68,15 @@ describe('a user point never carries a zero vector', () => {
 		expect(written().vector).toEqual({});
 	});
 
-	it('patch_user writes no vector when the point had none', async () => {
-		retrieveOneMock.mockResolvedValue({ id: 'x', vector: undefined, payload: { ...BASE_USER } });
-		await patch_user(ENV, 'x', { tz: 'UTC' });
-		expect(written().vector).toEqual({});
-	});
-
-	it('patch_user keeps the point vector it found', async () => {
+	it('patch_user changes payload only, leaving the vector where it is', async () => {
 		retrieveOneMock.mockResolvedValue({
 			id: 'x',
 			vector: { [V]: REAL_VEC },
 			payload: { ...BASE_USER }
 		});
 		await patch_user(ENV, 'x', { tz: 'UTC' });
-		expect(written().vector).toEqual({ [V]: REAL_VEC });
+		expect(upsertMock).not.toHaveBeenCalled();
+		expect(setMock).toHaveBeenCalledWith(ENV, 'x', { tz: 'UTC' });
 	});
 });
 

@@ -10,9 +10,9 @@ const { ensureMock, upsertMock, scrollMock, getUserMock, embedMock } = vi.hoiste
 
 vi.mock('../qdrant', async () => {
 	const actual = await vi.importActual<typeof import('../qdrant')>('../qdrant');
-	return { ...actual, ensure: ensureMock, overwrite_payload: upsertMock, scroll: scrollMock };
+	return { ...actual, ensure: ensureMock, scroll: scrollMock };
 });
-vi.mock('../user', () => ({ get_user: getUserMock }));
+vi.mock('../user', () => ({ get_user: getUserMock, set_user_fields: upsertMock }));
 vi.mock('../or', () => ({ embed: embedMock }));
 
 import { save_profile } from '../profile';
@@ -58,16 +58,18 @@ describe('clearing a profile location', () => {
 		expect(payload().ci).toBe('');
 	});
 
-	it('keeps the stored location when the fields are omitted', async () => {
+	it('leaves the stored location alone when the fields are omitted', async () => {
 		await save_profile(ENV, 'uid', { about: 'hello' });
-		expect(payload().co).toBe('NG');
-		expect(payload().st).toBe('FC');
-		expect(payload().ci).toBe('Abuja');
+		expect(Object.keys(payload()).sort()).toEqual(['a', 'es']);
 	});
 
 	it('clears the state on its own, leaving the country alone', async () => {
 		await save_profile(ENV, 'uid', { state: '' });
-		expect(payload().co).toBe('NG');
-		expect(payload().st).toBe('');
+		expect(payload()).toEqual({ st: '' });
+	});
+
+	it('removes a WhatsApp number that was emptied', async () => {
+		await save_profile(ENV, 'uid', { whatsapp: '' });
+		expect(payload()).toEqual({ w: undefined });
 	});
 });

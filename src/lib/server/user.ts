@@ -3,6 +3,8 @@ export type { User }; // re-export so device.ts can type its returns
 import {
 	ensure,
 	upsert,
+	set_payload,
+	clear_payload,
 	retrieve_one,
 	retrieve_many,
 	uuid_from,
@@ -41,23 +43,29 @@ export async function save_user(
 ): Promise<string> {
 	await ensure(env);
 	const id = await uuid_from(sub);
-	const pt = await retrieve_one(env, id, true);
+	// strict: a failed read must not pass for a new account and write over the old one
+	const pt = await retrieve_one(env, id, true, true);
 	const prev = pt?.payload as unknown as User | undefined;
 	const existing = prev?.s === 'u' ? prev : undefined;
-	const u: User = {
-		...existing,
-		s: 'u',
+	const username = await claim_username(env, id, email ?? sub, existing, provider);
+	// only what this sign-in knows: an existing record keeps every field it did not name
+	const own: Partial<User> = {
 		g: sub,
-		p: picture ?? existing?.p,
-		m: email ?? existing?.m,
-		u: await claim_username(env, id, email ?? sub, existing, provider),
-		d: existing?.d ?? Date.now(),
-		o: existing?.o ?? provider,
-		h: existing?.h
+		...(picture !== undefined && { p: picture }),
+		...(email !== undefined && { m: email }),
+		...(username !== existing?.u && { u: username }),
+		...(!existing?.d && { d: Date.now() }),
+		...(!existing?.o && { o: provider })
 	};
-	await upsert(env, [
-		{ id, vector: pt?.vector ?? {}, payload: u as unknown as Record<string, unknown> }
-	]);
+	if (existing) await set_user_fields(env, id, own);
+	else
+		await upsert(env, [
+			{
+				id,
+				vector: pt?.vector ?? {},
+				payload: { s: 'u', ...own } as unknown as Record<string, unknown>
+			}
+		]);
 	return id;
 }
 
@@ -99,46 +107,58 @@ export async function find_user_by_google_sub(
 	return p ? { ...(p.payload as unknown as User), id: String(p.id) } : null;
 }
 
-/** merges `patch` onto a user's record, preserving their existing search embedding */
+/**
+ * Writes only the keys named in `patch`; an undefined value removes its key. Every change to an
+ * existing account goes through here, so writers of different fields never undo each other.
+ */
+export async function set_user_fields(env: QEnv, uid: string, patch: Partial<User>): Promise<void> {
+	const set = Object.fromEntries(Object.entries(patch).filter(([, v]) => v !== undefined));
+	if (Object.keys(set).length) await set_payload(env, uid, set);
+	await clear_payload(
+		env,
+		uid,
+		Object.keys(patch).filter((k) => patch[k as keyof User] === undefined)
+	);
+}
+
+/** set_user_fields for an account that may not exist; the merged record, or null */
 export async function patch_user(
 	env: QEnv,
 	uid: string,
 	patch: Partial<User>
 ): Promise<User | null> {
 	await ensure(env);
-	const pt = await retrieve_one(env, uid, true);
-	const cur = pt?.payload as unknown as User | undefined;
-	if (!cur || cur.s !== 'u') return null;
-	const merged: User = { ...cur, ...patch };
-	await upsert(env, [
-		{
-			id: uid,
-			vector: pt!.vector ?? {},
-			payload: merged as unknown as Record<string, unknown>
-		}
-	]);
-	return merged;
+	const cur = await get_user(env, uid);
+	if (!cur) return null;
+	await set_user_fields(env, uid, patch);
+	return { ...cur, ...patch };
 }
 
 export async function create_pw_user(env: QEnv, email: string, password: string): Promise<string> {
 	await ensure(env);
 	const id = await uuid_from(email);
-	const pt = await retrieve_one(env, id, true);
+	// strict: a failed read must not pass for a new account and write over the old one
+	const pt = await retrieve_one(env, id, true, true);
 	const prev = pt?.payload as unknown as User | undefined;
 	const existing = prev?.s === 'u' ? prev : undefined;
-	const u: User = {
-		...existing,
-		s: 'u',
+	const username = await claim_username(env, id, email, existing);
+	const own: Partial<User> = {
 		g: email,
 		m: email,
-		u: await claim_username(env, id, email, existing),
-		d: existing?.d ?? Date.now(),
 		o: 'local',
-		h: await hash_pw(password)
+		h: await hash_pw(password),
+		...(username !== existing?.u && { u: username }),
+		...(!existing?.d && { d: Date.now() })
 	};
-	await upsert(env, [
-		{ id, vector: pt?.vector ?? {}, payload: u as unknown as Record<string, unknown> }
-	]);
+	if (existing) await set_user_fields(env, id, own);
+	else
+		await upsert(env, [
+			{
+				id,
+				vector: pt?.vector ?? {},
+				payload: { s: 'u', ...own } as unknown as Record<string, unknown>
+			}
+		]);
 	return id;
 }
 
