@@ -1,6 +1,7 @@
 import { fail, redirect, type RequestEvent } from '@sveltejs/kit';
 import { C, DIM, V, new_id, qc, type QEnv } from './qdrant';
-import { embed, type AiEnv } from './or';
+import { embed, embed_many, type AiEnv } from './or';
+import { EM } from './model';
 import { guard } from './rl';
 import { here_of } from './here';
 import { coarse, type Spot } from '$lib/near';
@@ -221,6 +222,25 @@ export const listings = {
 		return rows.filter((p) => p.wa).sort((a, b) => b.d - a.d)[0]?.wa ?? '';
 	},
 
+	/** re-embeds up to k listings made by an older model; returns how many are still left */
+	async reembed(env: AiEnv, k = 16): Promise<number> {
+		const c = await client(env);
+		const old = { must_not: [{ key: 'em', match: { value: EM } }] };
+		const { points } = await c.scroll(L, { filter: old, limit: k, with_payload: ['n', 'a'] });
+		if (!points.length) return 0;
+		const vecs = await embed_many(
+			env,
+			points.map((p) => `${(p.payload as Listing).n}. ${(p.payload as Listing).a}`),
+			'p'
+		);
+		for (let i = 0; i < points.length; i++) {
+			if (!embedded(vecs[i])) continue;
+			await c.updateVectors(L, { points: [{ id: points[i].id, vector: { [V]: vecs[i] } }] });
+			await c.setPayload(L, { points: [points[i].id], payload: { em: EM } });
+		}
+		return (await c.count(L, { filter: old, exact: true })).count;
+	},
+
 	/** creates or updates; returns the listing's id */
 	async save(
 		env: AiEnv,
@@ -240,7 +260,11 @@ export const listings = {
 		).upsert(L, {
 			wait: true,
 			points: [
-				{ id: point, vector: { [V]: vector }, payload: { ...l, d: current?.d ?? Date.now() } }
+				{
+					id: point,
+					vector: { [V]: vector },
+					payload: { ...l, d: current?.d ?? Date.now(), em: EM }
+				}
 			]
 		});
 		const gone = (current?.ph ?? []).filter((p) => !l.ph?.includes(p));

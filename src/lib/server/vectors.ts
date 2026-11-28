@@ -1,7 +1,7 @@
 import {
 	V,
 	drop_vector,
-	f,
+	type Filter,
 	range,
 	retrieve_one,
 	scroll,
@@ -9,6 +9,7 @@ import {
 	update_vectors
 } from './qdrant';
 import { embed_many, type AiEnv } from './or';
+import { EM } from './model';
 
 // Every vector in the collection is made here, from the point's own text. Writers never embed:
 // they stamp `es` with stale() and the sweeper embeds a batch a minute. The model's free tier
@@ -52,15 +53,19 @@ const vec_of = (raw: unknown): number[] | null => {
 };
 
 // Clears the flag only when nobody changed the text while it was being embedded: a newer save
-// re-stamps es, and that save must still be embedded on the next pass.
+// re-stamps es, and that save must still be embedded on the next pass. Stamps the model either way.
 async function settle(env: AiEnv, id: string, es: number): Promise<void> {
 	const now = await retrieve_one(env, id);
-	if (Number(now?.payload?.es) === es) await set_payload(env, id, { es: 0 });
+	const same = (Number(now?.payload?.es) || 0) === (es || 0);
+	await set_payload(env, id, same ? { es: 0, em: EM } : { em: EM });
 }
+
+// stale text, or a vector from an older model: both need embedding again
+const STALE = { should: [range('es', 1), { must_not: [{ key: 'em', match: { value: EM } }] }] };
 
 /** embeds up to k stale points in one request; returns how many got a vector */
 export async function sweep(env: AiEnv, k = 8): Promise<number> {
-	const pts = await scroll(env, f(range('es', 1)), k);
+	const pts = await scroll(env, STALE as unknown as Filter, k);
 	if (!pts.length) return 0;
 	const texts = pts.map((p) => doc_text(p.payload ?? {}));
 	const vecs = await embed_many(env, texts, 'p');
@@ -91,7 +96,7 @@ export async function fresh_vector(env: AiEnv, id: string): Promise<number[] | n
 	if (!p) return null;
 	const have = vec_of(p.vector);
 	const es = Number(p.payload?.es) || 0;
-	if (!es) return have;
+	if (!es && p.payload?.em === EM) return have;
 	const text = doc_text(p.payload ?? {});
 	if (!text) return null;
 	const [v] = await embed_many(env, [text], 'p');

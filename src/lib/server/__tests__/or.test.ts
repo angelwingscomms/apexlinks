@@ -4,6 +4,8 @@ import { DIM, ZV } from '../qdrant';
 
 const ENV = { QDRANT_URL: 'u', QDRANT_KEY: 'k', OPENROUTER: 'key' };
 const vec = (x: number) => new Array(DIM).fill(x);
+// what embed_many hands back: the same direction, rescaled to length 1
+const unit = 1 / Math.sqrt(DIM);
 const ok = (body: unknown) => Promise.resolve(new Response(JSON.stringify(body), { status: 200 }));
 const fetchMock = vi.fn();
 
@@ -18,15 +20,19 @@ const sent = () => JSON.parse(fetchMock.mock.calls[0][1].body);
 
 describe('embed_many', () => {
 	it('sends nemotron the prefixed texts and returns vectors in order', async () => {
-		fetchMock.mockReturnValue(ok({ data: [{ embedding: vec(1) }, { embedding: vec(2) }] }));
+		// the 8B model sends 4096 numbers: keep the first DIM, rescaled to length 1
+		const big = [3, 4, ...new Array(DIM - 2).fill(0), ...new Array(DIM).fill(9)];
+		fetchMock.mockReturnValue(ok({ data: [{ embedding: big }, { embedding: vec(2) }] }));
 		const out = await embed_many(ENV, ['about me', 'a post'], 'p');
 		expect(fetchMock.mock.calls[0][0]).toBe('https://openrouter.ai/api/v1/embeddings');
 		expect(sent()).toEqual({
-			model: 'nvidia/nemotron-3.5-embed-1b:free',
+			model: 'nvidia/nemotron-3.5-embed-8b:free',
 			input: ['passage: about me', 'passage: a post']
 		});
-		expect(out[0][0]).toBe(1);
-		expect(out[1][0]).toBe(2);
+		expect(out[0].length).toBe(DIM);
+		expect(out[0][0]).toBeCloseTo(0.6);
+		expect(out[0][1]).toBeCloseTo(0.8);
+		expect(out[1][0]).toBeCloseTo(unit);
 	});
 
 	it('prefixes a search as a query', async () => {
@@ -40,7 +46,7 @@ describe('embed_many', () => {
 		const out = await embed_many(ENV, ['  ', 'real']);
 		expect(sent().input).toEqual(['passage: real']);
 		expect(out[0]).toBe(ZV);
-		expect(out[1][0]).toBe(3);
+		expect(out[1][0]).toBeCloseTo(unit);
 	});
 
 	it('returns zero vectors when rate limited, never throws', async () => {

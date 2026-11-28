@@ -25,7 +25,7 @@ const DAY = 86_400_000;
 const LIVE = 30 * DAY; // a want older than this is stale and nobody is told
 const NEAR = 50; // km
 const MAX_TOLD = 5; // sellers one want may hear from
-const MIN = 0.22; // same bar as search: a want is a search that would now find this listing
+const MIN = 0.26; // same bar as search: a want is a search that would now find this listing
 
 let ready: Promise<void> | undefined;
 function provision(env: QEnv): Promise<void> {

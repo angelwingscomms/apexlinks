@@ -64,8 +64,16 @@ describe('sweep', () => {
 		expect(embedManyMock).toHaveBeenCalledWith(ENV, ['one', 'two'], 'p');
 		expect(updateVectorsMock).toHaveBeenCalledTimes(2);
 		// b was edited again mid-embed (es 6 -> 9), so its flag stays for the next pass
-		expect(setPayloadMock).toHaveBeenCalledTimes(1);
-		expect(setPayloadMock).toHaveBeenCalledWith(ENV, 'a', { es: 0 });
+		expect(setPayloadMock).toHaveBeenCalledWith(ENV, 'a', { es: 0, em: 'n8' });
+		expect(setPayloadMock).toHaveBeenCalledWith(ENV, 'b', { em: 'n8' });
+	});
+
+	it('re-embeds a point made by an older model, though its text did not change', async () => {
+		scrollMock.mockResolvedValue([{ id: 'a', payload: { s: 'po', x: 'one' } }]);
+		embedManyMock.mockResolvedValue([V1]);
+		retrieveOneMock.mockResolvedValue({ id: 'a', payload: {} });
+		expect(await sweep(ENV)).toBe(1);
+		expect(setPayloadMock).toHaveBeenCalledWith(ENV, 'a', { es: 0, em: 'n8' });
 	});
 
 	it('leaves a point stale when the model is down', async () => {
@@ -82,7 +90,7 @@ describe('sweep', () => {
 		retrieveOneMock.mockResolvedValue({ id: 'u1', payload: { es: 5 } });
 		await sweep(ENV);
 		expect(dropMock).toHaveBeenCalledWith(ENV, 'u1');
-		expect(setPayloadMock).toHaveBeenCalledWith(ENV, 'u1', { es: 0 });
+		expect(setPayloadMock).toHaveBeenCalledWith(ENV, 'u1', { es: 0, em: 'n8' });
 	});
 
 	it('does nothing when nothing is stale', async () => {
@@ -94,7 +102,11 @@ describe('sweep', () => {
 
 describe('fresh_vector', () => {
 	it('returns the stored vector when nothing changed', async () => {
-		retrieveOneMock.mockResolvedValue({ id: 'u1', vector: { n: V1 }, payload: { s: 'u', a: 'x' } });
+		retrieveOneMock.mockResolvedValue({
+			id: 'u1',
+			vector: { n: V1 },
+			payload: { s: 'u', a: 'x', em: 'n8' }
+		});
 		expect(await fresh_vector(ENV, 'u1')).toEqual(V1);
 		expect(embedManyMock).not.toHaveBeenCalled();
 	});

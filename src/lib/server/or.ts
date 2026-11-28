@@ -1,8 +1,19 @@
 import { get_secret, DIM, ZV, type QEnv, type SecretVal } from './qdrant';
 
 const OPENROUTER = 'https://openrouter.ai/api/v1';
-const EMBED_MODEL = 'nvidia/nemotron-3.5-embed-1b:free';
+const EMBED_MODEL = 'nvidia/nemotron-3.5-embed-8b:free';
 const QUICK_MODEL = 'liquid/lfm-2.5-2.6b:free';
+
+// The 8B model returns 4096 numbers. Its first 2048, rescaled to length 1, rank as well as all
+// 4096 (bench/embed) and fit the collections' size, so nothing has to be rebuilt.
+function fit(v: unknown): number[] | null {
+	if (!Array.isArray(v) || v.length < DIM) return null;
+	const c = (v as number[]).slice(0, DIM);
+	let n = 0;
+	for (const x of c) n += x * x;
+	n = Math.sqrt(n);
+	return n ? c.map((x) => x / n) : null;
+}
 
 export type AiEnv = QEnv & { OPENROUTER?: SecretVal };
 
@@ -41,9 +52,9 @@ export async function embed_many(
 		}
 		const j = (await r.json()) as { data?: { embedding?: unknown; index?: number }[] };
 		(j.data ?? []).forEach((d, n) => {
-			const v = d.embedding;
+			const v = fit(d.embedding);
 			const slot = todo[d.index ?? n]?.[1];
-			if (slot !== undefined && Array.isArray(v) && v.length === DIM) out[slot] = v as number[];
+			if (slot !== undefined && v) out[slot] = v;
 		});
 	} catch (e) {
 		console.error('[EMBED] failed', e);
