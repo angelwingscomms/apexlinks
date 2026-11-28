@@ -68,6 +68,7 @@ describe('ensure', () => {
 		mockClient.getCollection.mockResolvedValue({
 			payload_schema: {
 				s: {},
+				em: {},
 				t: {},
 				r: {},
 				c: {},

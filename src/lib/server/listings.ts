@@ -62,7 +62,8 @@ function provision(env: QEnv): Promise<void> {
 		await Promise.all([
 			c.createPayloadIndex(L, { field_name: 'd', field_schema: 'integer' }).catch(() => {}),
 			c.createPayloadIndex(L, { field_name: 'k', field_schema: 'keyword' }).catch(() => {}),
-			c.createPayloadIndex(L, { field_name: 'u', field_schema: 'keyword' }).catch(() => {})
+			c.createPayloadIndex(L, { field_name: 'u', field_schema: 'keyword' }).catch(() => {}),
+			c.createPayloadIndex(L, { field_name: 'em', field_schema: 'keyword' }).catch(() => {})
 		]);
 	})();
 	ready.catch(() => (ready = undefined));
