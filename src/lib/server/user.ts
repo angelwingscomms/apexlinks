@@ -18,20 +18,19 @@ import { validate_username, available_username } from './username';
 import { friendly_handle } from './handle';
 import { hash_pw, verify_pw } from './pw';
 
-// Identity is the username, derived once from the email local-part. Google's display
-// name is deliberately never requested or stored — the user edits their username instead.
+// Identity is a made-up handle: usernames are public, so one built from an email would
+// publish most of that address. The user can change it; Google's name is never stored.
 async function claim_username(
 	env: QEnv,
 	id: string,
-	from: string,
 	existing?: User,
-	provider?: 'google' | 'local' | 'device'
+	device?: string
 ): Promise<string> {
 	if (existing?.u && validate_username(existing.u)) return existing.u;
-	// a device account's "email" is a raw uuid, and normalising that gives the other
-	// person `3dfcae71_f891_4e65_a` to look at on every random match
-	const base = provider === 'device' ? await friendly_handle(from) : from;
-	return available_username(env, base, id);
+	// a device keeps the same handle; anyone else gets a random one, which nobody can
+	// work back to their email
+	const handle = await friendly_handle(device ?? crypto.randomUUID());
+	return available_username(env, handle, id);
 }
 
 export async function save_user(
@@ -47,7 +46,7 @@ export async function save_user(
 	const pt = await retrieve_one(env, id, true, true);
 	const prev = pt?.payload as unknown as User | undefined;
 	const existing = prev?.s === 'u' ? prev : undefined;
-	const username = await claim_username(env, id, email ?? sub, existing, provider);
+	const username = await claim_username(env, id, existing, provider === 'device' ? sub : undefined);
 	// only what this sign-in knows: an existing record keeps every field it did not name
 	const own: Partial<User> = {
 		g: sub,
@@ -141,7 +140,7 @@ export async function create_pw_user(env: QEnv, email: string, password: string)
 	const pt = await retrieve_one(env, id, true, true);
 	const prev = pt?.payload as unknown as User | undefined;
 	const existing = prev?.s === 'u' ? prev : undefined;
-	const username = await claim_username(env, id, email, existing);
+	const username = await claim_username(env, id, existing);
 	const own: Partial<User> = {
 		g: email,
 		m: email,

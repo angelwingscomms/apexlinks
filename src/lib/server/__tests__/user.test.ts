@@ -72,11 +72,14 @@ describe('save_user', () => {
 		});
 	});
 
-	it('derives the username from the email local-part and never stores the google name', async () => {
+	it('makes up a handle that shows nothing of the email or the google name', async () => {
 		await save_user(ENV, 'google-sub-2', undefined, 'Ada.Lovelace@gmail.com');
-		const payload = upsertMock.mock.calls[0][1][0].payload;
-		expect(payload.u).toBe('ada_lovelace');
-		expect(payload.n).toBeUndefined();
+		await create_pw_user(ENV, 'ada.lovelace@x.com', 'hunter22');
+		for (const [, points] of upsertMock.mock.calls) {
+			expect(points[0].payload.u).toMatch(/^[a-z]+_[a-z]+_\d{1,2}$/);
+			expect(points[0].payload.u).not.toMatch(/ada|lovelace/);
+			expect(points[0].payload.n).toBeUndefined();
+		}
 	});
 
 	it('leaves creation date, password hash and username of an existing account alone', async () => {
