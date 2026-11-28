@@ -1,6 +1,7 @@
 import { env } from '$env/dynamic/private';
 import { discover, type Discover } from './discover';
 import { guard } from './rl';
+import { catch_up } from './vectors';
 
 // The whole app shares 20 embeddings a minute. The same words, typed in the search box or
 // opened as a shared /?q= link, are answered from the edge cache for five minutes instead of
@@ -22,6 +23,8 @@ export async function searched(
 	if (hit) return hit.json();
 
 	await guard(platform, 'RL_SEARCH', who);
+	// catches up whatever a save could not embed, even where no cron reaches this app
+	platform?.ctx?.waitUntil(catch_up(env));
 	const body = await discover(env, norm(q));
 	if (cache && !body.busy) {
 		const res = new Response(JSON.stringify(body), {

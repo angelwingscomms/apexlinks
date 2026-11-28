@@ -19,6 +19,16 @@ afterEach(() => vi.unstubAllGlobals());
 const sent = () => JSON.parse(fetchMock.mock.calls[0][1].body);
 
 describe('embed_many', () => {
+	it('prefixes each text of a mixed batch by its own kind', async () => {
+		const f = vi.fn().mockResolvedValue(Response.json({ data: [] }));
+		vi.stubGlobal('fetch', f);
+		await embed_many(ENV, ['a listing', ' ', 'a search'], ['p', 'p', 'q']);
+		expect(JSON.parse(f.mock.calls[0][1].body).input).toEqual([
+			'passage: a listing',
+			'query: a search'
+		]);
+	});
+
 	it('sends nemotron the prefixed texts and returns vectors in order', async () => {
 		// the 8B model sends 4096 numbers: keep the first DIM, rescaled to length 1
 		const big = [3, 4, ...new Array(DIM - 2).fill(0), ...new Array(DIM).fill(9)];

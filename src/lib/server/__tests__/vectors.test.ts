@@ -1,39 +1,39 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
-const { scrollMock, retrieveOneMock, setPayloadMock, updateVectorsMock, dropMock, embedManyMock } =
-	vi.hoisted(() => ({
-		scrollMock: vi.fn(),
-		retrieveOneMock: vi.fn(),
-		setPayloadMock: vi.fn(),
-		updateVectorsMock: vi.fn(),
-		dropMock: vi.fn(),
-		embedManyMock: vi.fn()
-	}));
+const client = vi.hoisted(() => ({
+	scroll: vi.fn(),
+	retrieve: vi.fn(),
+	updateVectors: vi.fn(),
+	deleteVectors: vi.fn(),
+	setPayload: vi.fn()
+}));
+const embed_many = vi.hoisted(() => vi.fn());
 
-vi.mock('../qdrant', async () => {
-	const actual = await vi.importActual<typeof import('../qdrant')>('../qdrant');
-	return {
-		...actual,
-		scroll: scrollMock,
-		retrieve_one: retrieveOneMock,
-		set_payload: setPayloadMock,
-		update_vectors: updateVectorsMock,
-		drop_vector: dropMock
-	};
-});
-vi.mock('../or', () => ({ embed_many: embedManyMock }));
+vi.mock('../qdrant', async (original) => ({
+	...(await original<typeof import('../qdrant')>()),
+	qc: async () => client
+}));
+vi.mock('../or', () => ({ embed_many }));
 
-import { doc_text, fresh_vector, sweep } from '../vectors';
+import { doc_text, sweep } from '../vectors';
 import { ZV } from '../qdrant';
 
 const ENV = { QDRANT_URL: 'u', QDRANT_KEY: 'k' };
 const V1 = [0.1, 0.2];
+type Pt = { id: string; payload: Record<string, unknown> };
+
+/** what each collection holds as stale, and what it holds by the time the vectors are stored */
+function shelves(stale: Record<string, Pt[]>, later: Record<string, Pt[]> = stale) {
+	client.scroll.mockImplementation(async (c: string) => ({ points: stale[c] ?? [] }));
+	client.retrieve.mockImplementation(async (c: string) => later[c] ?? []);
+}
 
 beforeEach(() => {
-	vi.clearAllMocks();
-	setPayloadMock.mockResolvedValue(undefined);
-	updateVectorsMock.mockResolvedValue(undefined);
-	dropMock.mockResolvedValue(undefined);
+	vi.resetAllMocks();
+	client.updateVectors.mockResolvedValue({});
+	client.deleteVectors.mockResolvedValue({});
+	client.setPayload.mockResolvedValue({});
+	embed_many.mockImplementation(async (_e, texts: string[]) => texts.map((t) => (t ? V1 : ZV)));
 });
 
 describe('doc_text', () => {
@@ -51,85 +51,104 @@ describe('doc_text', () => {
 });
 
 describe('sweep', () => {
-	it('embeds a batch of stale points and clears each flag it still owns', async () => {
-		scrollMock.mockResolvedValue([
-			{ id: 'a', payload: { s: 'po', x: 'one', es: 5 } },
-			{ id: 'b', payload: { s: 'po', x: 'two', es: 6 } }
-		]);
-		embedManyMock.mockResolvedValue([V1, V1]);
-		retrieveOneMock.mockImplementation((_e, id) =>
-			Promise.resolve({ id, payload: { es: id === 'a' ? 5 : 9 } })
+	it('embeds every shelf in one request, a search the way searches are', async () => {
+		shelves({
+			x2live: [{ id: 'u', payload: { s: 'po', x: 'one', es: 5 } }],
+			x2_listing: [{ id: 'l', payload: { n: 'websites', a: 'fast', es: 6 } }],
+			x2_want: [{ id: 'w', payload: { q: 'plumber', es: 7 } }]
+		});
+		expect(await sweep(ENV)).toBe(3);
+		expect(embed_many).toHaveBeenCalledTimes(1);
+		expect(embed_many).toHaveBeenCalledWith(
+			ENV,
+			['one', 'websites. fast', 'plumber'],
+			['p', 'p', 'q']
 		);
-		expect(await sweep(ENV)).toBe(2);
-		expect(embedManyMock).toHaveBeenCalledWith(ENV, ['one', 'two'], 'p');
-		expect(updateVectorsMock).toHaveBeenCalledTimes(2);
-		// b was edited again mid-embed (es 6 -> 9), so its flag stays for the next pass
-		expect(setPayloadMock).toHaveBeenCalledWith(ENV, 'a', { es: 0, em: 'n8' });
-		expect(setPayloadMock).toHaveBeenCalledWith(ENV, 'b', { em: 'n8' });
+		expect(client.setPayload).toHaveBeenCalledWith('x2_listing', {
+			wait: true,
+			points: ['l'],
+			payload: { es: 0, em: 'n8' }
+		});
 	});
 
-	it('re-embeds a point made by an older model, though its text did not change', async () => {
-		scrollMock.mockResolvedValue([{ id: 'a', payload: { s: 'po', x: 'one' } }]);
-		embedManyMock.mockResolvedValue([V1]);
-		retrieveOneMock.mockResolvedValue({ id: 'a', payload: {} });
-		expect(await sweep(ENV)).toBe(1);
-		expect(setPayloadMock).toHaveBeenCalledWith(ENV, 'a', { es: 0, em: 'n8' });
+	it('gives each shelf its own slots and names the types that have text', async () => {
+		shelves({});
+		await sweep(ENV);
+		expect(client.scroll.mock.calls.map(([c, o]) => [c, o.limit])).toEqual([
+			['x2live', 8],
+			['x2_listing', 8],
+			['x2_want', 8]
+		]);
+		expect(client.scroll.mock.calls[0][1].filter.must).toEqual([
+			{ key: 's', match: { any: ['u', 'g', 'w', 'po'] } }
+		]);
+		expect(embed_many).not.toHaveBeenCalled();
+	});
+
+	it('keeps the flag of a point that was edited while it was embedding', async () => {
+		shelves(
+			{
+				x2live: [
+					{ id: 'a', payload: { s: 'po', x: 'one', es: 5 } },
+					{ id: 'b', payload: { s: 'po', x: 'two', es: 6 } },
+					{ id: 'gone', payload: { s: 'po', x: 'three', es: 6 } }
+				]
+			},
+			{
+				x2live: [
+					{ id: 'a', payload: { es: 5 } },
+					{ id: 'b', payload: { es: 9 } }
+				]
+			}
+		);
+		await sweep(ENV);
+		expect(client.setPayload.mock.calls.map(([, o]) => o)).toEqual([
+			{ wait: true, points: ['a'], payload: { es: 0, em: 'n8' } },
+			{ wait: true, points: ['b'], payload: { em: 'n8' } }
+		]);
 	});
 
 	it('leaves a point stale when the model is down', async () => {
-		scrollMock.mockResolvedValue([{ id: 'a', payload: { s: 'po', x: 'one', es: 5 } }]);
-		embedManyMock.mockResolvedValue([ZV]);
+		shelves({ x2_listing: [{ id: 'l', payload: { n: 'a', a: 'b', es: 5 } }] });
+		embed_many.mockResolvedValue([ZV]);
 		expect(await sweep(ENV)).toBe(0);
-		expect(updateVectorsMock).not.toHaveBeenCalled();
-		expect(setPayloadMock).not.toHaveBeenCalled();
+		expect(client.updateVectors).not.toHaveBeenCalled();
+		expect(client.setPayload).not.toHaveBeenCalled();
 	});
 
 	it('drops the vector of a profile that was cleared', async () => {
-		scrollMock.mockResolvedValue([{ id: 'u1', payload: { s: 'u', a: '', es: 5 } }]);
-		embedManyMock.mockResolvedValue([ZV]);
-		retrieveOneMock.mockResolvedValue({ id: 'u1', payload: { es: 5 } });
-		await sweep(ENV);
-		expect(dropMock).toHaveBeenCalledWith(ENV, 'u1');
-		expect(setPayloadMock).toHaveBeenCalledWith(ENV, 'u1', { es: 0, em: 'n8' });
-	});
-
-	it('does nothing when nothing is stale', async () => {
-		scrollMock.mockResolvedValue([]);
+		shelves({ x2live: [{ id: 'u1', payload: { s: 'u', a: '', es: 5 } }] });
 		expect(await sweep(ENV)).toBe(0);
-		expect(embedManyMock).not.toHaveBeenCalled();
-	});
-});
-
-describe('fresh_vector', () => {
-	it('returns the stored vector when nothing changed', async () => {
-		retrieveOneMock.mockResolvedValue({
-			id: 'u1',
-			vector: { n: V1 },
-			payload: { s: 'u', a: 'x', em: 'n8' }
+		expect(client.deleteVectors).toHaveBeenCalledWith('x2live', {
+			wait: true,
+			points: ['u1'],
+			vector: ['n']
 		});
-		expect(await fresh_vector(ENV, 'u1')).toEqual(V1);
-		expect(embedManyMock).not.toHaveBeenCalled();
+		expect(client.setPayload).toHaveBeenCalledWith('x2live', {
+			wait: true,
+			points: ['u1'],
+			payload: { es: 0, em: 'n8' }
+		});
 	});
 
-	it('embeds now when the text changed since the last sweep', async () => {
-		const V2 = [0.3, 0.4];
-		retrieveOneMock.mockResolvedValue({
-			id: 'u1',
-			vector: { n: V1 },
-			payload: { s: 'u', a: 'new me', es: 7 }
+	it('one shelf failing does not hold back the others', async () => {
+		shelves({
+			x2live: [{ id: 'u', payload: { s: 'po', x: 'one', es: 5 } }],
+			x2_listing: [{ id: 'l', payload: { n: 'a', a: 'b', es: 6 } }]
 		});
-		embedManyMock.mockResolvedValue([V2]);
-		expect(await fresh_vector(ENV, 'u1')).toEqual(V2);
-		expect(updateVectorsMock).toHaveBeenCalledWith(ENV, 'u1', V2);
-	});
-
-	it('falls back to the old vector when the model is down', async () => {
-		retrieveOneMock.mockResolvedValue({
-			id: 'u1',
-			vector: { n: V1 },
-			payload: { s: 'u', a: 'new me', es: 7 }
+		client.scroll.mockImplementation(async (c: string) => {
+			if (c === 'x2_want') throw new Error('no such collection');
+			return {
+				points: [{ id: c, payload: { s: 'po', x: 'one', n: 'a', a: 'b', es: 1 } }]
+			};
 		});
-		embedManyMock.mockResolvedValue([ZV]);
-		expect(await fresh_vector(ENV, 'u1')).toEqual(V1);
+		client.retrieve.mockImplementation(async (c: string) => [{ id: c, payload: { es: 1 } }]);
+		client.updateVectors.mockImplementation(async (c: string) => {
+			if (c === 'x2live') throw new Error('qdrant down');
+		});
+		vi.spyOn(console, 'error').mockImplementation(() => {});
+		expect(await sweep(ENV)).toBe(1);
+		expect(client.setPayload).toHaveBeenCalledTimes(1);
+		expect(client.setPayload.mock.calls[0][0]).toBe('x2_listing');
 	});
 });

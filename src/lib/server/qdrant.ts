@@ -52,6 +52,9 @@ export const ZV: number[] = new Array(DIM).fill(0);
 // scripts/migrate-named-vectors.mjs). The old unnamed-vector collection `x2` still exists,
 // untouched, until a verified deploy against this alias — do not drop it before then.
 export const C = 'x2live';
+// listings, and the searches people asked to be told about
+export const L = 'x2_listing';
+export const W = 'x2_want';
 // the collection's named dense vector — a point may omit it (`vector: {}`) at zero storage or
 // index cost. `t` held the old 4096-d model and is no longer read; `n` holds nemotron (2048-d),
 // added in place by scripts/add-vector-n.mjs.
@@ -246,27 +249,6 @@ export async function upsert(env: QEnv, points: Pt[]): Promise<void> {
 			payload: Record<string, unknown>;
 		}[]
 	});
-}
-
-export async function update_vectors(env: QEnv, id: string, vector: number[]): Promise<void> {
-	await (
-		await qc(env)
-	).updateVectors(C, {
-		points: [{ id, vector: { [V]: vector } }]
-	});
-}
-
-/** replaces the whole payload, so absent keys are removed, and leaves the vector alone */
-export async function overwrite_payload(
-	env: QEnv,
-	id: string,
-	payload: Record<string, unknown>
-): Promise<void> {
-	await (await qc(env)).overwritePayload(C, { payload, points: [id] });
-}
-
-export async function drop_vector(env: QEnv, id: string): Promise<void> {
-	await (await qc(env)).deleteVectors(C, { points: [id], vector: [V] });
 }
 
 export async function set_payload(

@@ -36,15 +36,16 @@ const prefix = (kind: EmbedKind, text: string) =>
 	`${kind === 'q' ? 'query' : 'passage'}: ${text.trim().slice(0, 8000)}`;
 
 /**
- * One vector per text, in order. A text that could not be embedded comes back as ZV, so
- * callers keep their existing "all zeros means no vector" checks, also when this kind's slice
- * of the free tier is spent. Documents are batched by the sweeper in vectors.ts and only
- * search queries embed inline.
+ * One vector per text, in order. A text that could not be embedded comes back as ZV, so callers
+ * keep their existing "all zeros means no vector" checks, also when the slice of the free tier
+ * is spent. Stored text is batched by the sweeper in vectors.ts; only search queries embed
+ * inline. A list of kinds gives each text its own; such a mixed batch is background indexing
+ * and spends the document slice.
  */
 export async function embed_many(
 	env: AiEnv,
 	texts: string[],
-	kind: EmbedKind = 'p'
+	kind: EmbedKind | EmbedKind[] = 'p'
 ): Promise<number[][]> {
 	const key = await get_secret(env.OPENROUTER);
 	const out = texts.map(() => ZV);
@@ -55,7 +56,10 @@ export async function embed_many(
 		const r = await fetch(`${OPENROUTER}/embeddings`, {
 			method: 'POST',
 			headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
-			body: JSON.stringify({ model: EMBED_MODEL, input: todo.map(([t]) => prefix(kind, t)) }),
+			body: JSON.stringify({
+				model: EMBED_MODEL,
+				input: todo.map(([t, i]) => prefix(Array.isArray(kind) ? kind[i] : kind, t))
+			}),
 			signal: AbortSignal.timeout(15_000)
 		});
 		if (!r.ok) {

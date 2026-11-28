@@ -3,6 +3,7 @@ import { discover } from '$lib/server/discover';
 import { searched } from '$lib/server/searched';
 import { here_of } from '$lib/server/here';
 import { want, WantError } from '$lib/server/wants';
+import { catch_up } from '$lib/server/vectors';
 import { guard } from '$lib/server/rl';
 import { fail, redirect } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
@@ -47,6 +48,7 @@ export const actions = {
 				e: e instanceof WantError ? e.message : 'could not save that. try again.'
 			});
 		}
+		await catch_up(env);
 		return { wanted: q };
 	}
 } satisfies Actions;

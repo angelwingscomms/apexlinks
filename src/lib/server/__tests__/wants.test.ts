@@ -4,7 +4,11 @@ const client = vi.hoisted(() => ({
 	collectionExists: vi.fn().mockResolvedValue({ exists: true }),
 	createPayloadIndex: vi.fn().mockResolvedValue(undefined),
 	search: vi.fn(),
-	setPayload: vi.fn().mockResolvedValue(undefined)
+	setPayload: vi.fn().mockResolvedValue(undefined),
+	retrieve: vi.fn(),
+	upsert: vi.fn(),
+	overwritePayload: vi.fn(),
+	delete: vi.fn().mockResolvedValue(undefined)
 }));
 const listing_vector = vi.hoisted(() => vi.fn());
 const sent = vi.hoisted(() => ({ send_msg: vi.fn(), deliver_dm: vi.fn() }));
@@ -13,12 +17,11 @@ vi.mock('../qdrant', async (original) => ({
 	...(await original<typeof import('../qdrant')>()),
 	qc: async () => client
 }));
-vi.mock('../or', () => ({ embed: vi.fn() }));
 vi.mock('../listings', () => ({ listings: { vector: listing_vector } }));
 vi.mock('../chat', () => ({ send_msg: sent.send_msg }));
 vi.mock('../msg_relay', () => ({ deliver_dm: sent.deliver_dm }));
 
-import { asked, tell } from '../wants';
+import { asked, tell, want } from '../wants';
 
 const abuja = { lat: 9.07, lon: 7.4 };
 const lagos = { lat: 6.52, lon: 3.37 };
@@ -70,5 +73,27 @@ describe('wants', () => {
 			points: ['near'],
 			payload: { o: ['L1'] }
 		});
+	});
+});
+
+describe('want', () => {
+	it('is saved without the model and marked for embedding', async () => {
+		client.retrieve.mockResolvedValue([]);
+		await want({} as never, 'a', '  a  plumber ', null);
+		const [name, { points }] = client.upsert.mock.calls[0];
+		expect(name).toBe('x2_want');
+		expect(points[0]).toMatchObject({ vector: {}, payload: { u: 'a', q: 'a plumber' } });
+		expect(points[0].payload.es).toBeGreaterThan(0);
+	});
+
+	it('asked again only refreshes it, keeping its vector', async () => {
+		client.retrieve.mockResolvedValue([{ id: 'w', payload: { es: 0 } }]);
+		await want({} as never, 'a', 'a plumber', null);
+		expect(client.upsert).not.toHaveBeenCalled();
+		expect(client.overwritePayload.mock.calls[0][1].payload).toMatchObject({ es: 0 });
+	});
+
+	it('refuses an empty ask', async () => {
+		await expect(want({} as never, 'a', ' ', null)).rejects.toThrow('type what you need');
 	});
 });

@@ -7,6 +7,7 @@ const client = vi.hoisted(() => ({
 	retrieve: vi.fn(),
 	upsert: vi.fn(),
 	delete: vi.fn(),
+	overwritePayload: vi.fn(),
 	search: vi.fn(),
 	scroll: vi.fn()
 }));
@@ -105,25 +106,30 @@ describe('parse', () => {
 });
 
 describe('listings', () => {
-	it('embeds title and description, then upserts with the parsed payload', async () => {
+	it('saves at once and marks the text for embedding, without asking the model', async () => {
 		await store.listings.save(env, owner, form);
-		expect(embedding.embed).toHaveBeenCalledWith(env, 'websites. fast sites', 'p');
+		expect(embedding.embed).not.toHaveBeenCalled();
 		expect(client.upsert.mock.calls[0][1].points[0]).toMatchObject({
 			id: expect.stringMatching(/^[0-9a-f-]{36}$/),
-			vector: { n: vec },
+			vector: {},
 			payload: { u: owner, k: 's', g: { lat: 6.6, lon: 3.35 }, d: expect.any(Number) }
 		});
+		expect(client.upsert.mock.calls[0][1].points[0].payload.es).toBeGreaterThan(0);
 	});
 
-	it('refuses to save when the embedding model is down, so search never misses it', async () => {
-		embedding.embed.mockResolvedValue(zero);
-		await expect(store.listings.save(env, owner, form)).rejects.toMatchObject({ c: 503 });
-		expect(client.upsert).not.toHaveBeenCalled();
-	});
-
-	it('edits in place, keeping the creation date', async () => {
+	it('edits in place, keeping the date and the old vector until the new text is embedded', async () => {
 		await store.listings.save(env, owner, { ...form, i: id });
-		expect(client.upsert.mock.calls[0][1].points[0]).toMatchObject({ id, payload: { d: 10 } });
+		expect(client.upsert).not.toHaveBeenCalled();
+		const [, { points, payload }] = client.overwritePayload.mock.calls[0];
+		expect(points).toEqual([id]);
+		expect(payload.d).toBe(10);
+		expect(payload.es).toBeGreaterThan(0);
+	});
+
+	it('does not re-embed an edit that leaves the text alone', async () => {
+		client.retrieve.mockResolvedValue([{ id, payload: { ...stored, es: 0, em: 'n8' } }]);
+		await store.listings.save(env, owner, { ...form, i: id, a: stored.a, pa: '5', cu: 'NGN' });
+		expect(client.overwritePayload.mock.calls[0][1].payload).toMatchObject({ es: 0, em: 'n8' });
 	});
 
 	it('rejects editing and deleting by anyone but the owner, and never writes', async () => {

@@ -1,5 +1,5 @@
-import { DIM, V, qc, uuid_from, type QEnv } from './qdrant';
-import { embed, type AiEnv } from './or';
+import { DIM, V, W, qc, uuid_from, type QEnv } from './qdrant';
+import { stale } from './vectors';
 import { send_msg } from './chat';
 import { deliver_dm } from './msg_relay';
 import { listings, type ListingView } from './listings';
@@ -16,11 +16,11 @@ export type Want = {
 	pl?: string; // that place's name
 	d: number; // asked, ms
 	o?: string[]; // listing ids already sent to them
+	es?: number; // when it was asked, 0 once embedded (vectors.ts)
 };
 
 export class WantError extends Error {}
 
-const W = 'x2_want';
 const DAY = 86_400_000;
 const LIVE = 30 * DAY; // a want older than this is stale and nobody is told
 const NEAR = 50; // km
@@ -35,7 +35,11 @@ function provision(env: QEnv): Promise<void> {
 			await c
 				.createCollection(W, { vectors: { [V]: { size: DIM, distance: 'Cosine' } } })
 				.catch(() => {});
-		await c.createPayloadIndex(W, { field_name: 'd', field_schema: 'integer' }).catch(() => {});
+		await Promise.all(
+			['d', 'es'].map((field_name) =>
+				c.createPayloadIndex(W, { field_name, field_schema: 'integer' }).catch(() => {})
+			)
+		);
 	})();
 	ready.catch(() => (ready = undefined));
 	return ready;
@@ -48,30 +52,22 @@ async function client(env: QEnv) {
 const fresh = () => ({ must: [{ key: 'd', range: { gte: Date.now() - LIVE } }] });
 
 /** saves "tell me when someone offers q"; asking again only refreshes it */
-export async function want(
-	env: AiEnv,
-	u: string,
-	q: string,
-	here: (Spot & { pl?: string }) | null
-) {
+export async function want(env: QEnv, u: string, q: string, here: (Spot & { pl?: string }) | null) {
 	q = q.trim().replace(/\s+/g, ' ').slice(0, 120);
 	if (q.length < 2) throw new WantError('type what you need first');
-	const vector = await embed(env, q, 'q');
-	if (!vector.some((x) => x !== 0))
-		throw new WantError('could not save that right now. try again.');
 	const c = await client(env);
+	const id = await uuid_from(`want|${u}|${q.toLowerCase()}`);
+	const [had] = await c.retrieve(W, { ids: [id], with_payload: ['es'], with_vector: false });
 	const w: Want = {
 		u,
 		q,
 		...(here && { g: { lat: here.lat, lon: here.lon }, ...(here.pl && { pl: here.pl }) }),
-		d: Date.now()
+		d: Date.now(),
+		...(had ? { es: Number(had.payload?.es) || 0 } : stale())
 	};
-	await c.upsert(W, {
-		wait: true,
-		points: [
-			{ id: await uuid_from(`want|${u}|${q.toLowerCase()}`), vector: { [V]: vector }, payload: w }
-		]
-	});
+	// asking again keeps the vector it has
+	if (had) await c.overwritePayload(W, { wait: true, points: [id], payload: w });
+	else await c.upsert(W, { wait: true, points: [{ id, vector: {}, payload: w }] });
 	// stale wants go on their own, a few at a time, instead of on a schedule
 	if (Math.random() < 0.05)
 		c.delete(W, { filter: { must: [{ key: 'd', range: { lt: Date.now() - 2 * LIVE } }] } }).catch(

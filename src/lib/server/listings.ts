@@ -1,7 +1,7 @@
 import { fail, redirect, type RequestEvent } from '@sveltejs/kit';
-import { C, DIM, V, new_id, qc, type QEnv } from './qdrant';
+import { C, DIM, L, V, new_id, qc, type QEnv } from './qdrant';
 import { embed, type AiEnv } from './or';
-import { EM } from './model';
+import { catch_up, listing_text, stale } from './vectors';
 import { guard } from './rl';
 import { here_of } from './here';
 import { coarse, type Spot } from '$lib/near';
@@ -25,6 +25,8 @@ export type Listing = {
 	ph?: string[]; // photo ids, cover first; served at /img/<id>
 	wa?: string; // WhatsApp number, international digits; only on the listing's own page
 	d: number; // created, ms
+	es?: number; // when the text changed, 0 once embedded (vectors.ts)
+	em?: string; // the model that embedded it
 };
 
 export type ListingView = Listing & {
@@ -42,7 +44,6 @@ export class ListingError extends Error {
 	}
 }
 
-const L = 'x2_listing';
 const LIMIT = 24;
 const valid_id = (id: string) => /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(id);
 const embedded = (v: number[]) => v.some((x) => x !== 0);
@@ -63,7 +64,8 @@ function provision(env: QEnv): Promise<void> {
 			c.createPayloadIndex(L, { field_name: 'd', field_schema: 'integer' }).catch(() => {}),
 			c.createPayloadIndex(L, { field_name: 'k', field_schema: 'keyword' }).catch(() => {}),
 			c.createPayloadIndex(L, { field_name: 'u', field_schema: 'keyword' }).catch(() => {}),
-			c.createPayloadIndex(L, { field_name: 'em', field_schema: 'keyword' }).catch(() => {})
+			c.createPayloadIndex(L, { field_name: 'em', field_schema: 'keyword' }).catch(() => {}),
+			c.createPayloadIndex(L, { field_name: 'es', field_schema: 'integer' }).catch(() => {})
 		]);
 	})();
 	ready.catch(() => (ready = undefined));
@@ -243,22 +245,17 @@ export const listings = {
 		const l = parse(uid, f, country);
 		const id = str(f.i);
 		const current = id ? await owned(env, uid, id) : null;
-		const vector = await embed(env, `${l.n}. ${l.a}`, 'p');
-		if (!embedded(vector))
-			throw new ListingError(503, 'could not save your listing right now. try again.');
 		const point = id || new_id();
-		await (
-			await client(env)
-		).upsert(L, {
-			wait: true,
-			points: [
-				{
-					id: point,
-					vector: { [V]: vector },
-					payload: { ...l, d: current?.d ?? Date.now(), em: EM }
-				}
-			]
-		});
+		const changed = !current || listing_text(current) !== listing_text(l);
+		const payload = {
+			...l,
+			d: current?.d ?? Date.now(),
+			...(changed ? stale() : { es: current.es ?? 0, em: current.em })
+		};
+		const c = await client(env);
+		// an edit leaves the old vector searchable until the new text is embedded
+		if (current) await c.overwritePayload(L, { wait: true, points: [point], payload });
+		else await c.upsert(L, { wait: true, points: [{ id: point, vector: {}, payload }] });
 		const gone = (current?.ph ?? []).filter((p) => !l.ph?.includes(p));
 		if (gone.length) await drop_photos(bucket, uid, gone);
 		return point;
@@ -311,6 +308,8 @@ export function listing_actions(env: AiEnv) {
 			} catch (cause) {
 				return fail(code(cause), { e: message(cause, 'could not save your listing. try again.') });
 			}
+			// makes it searchable now when the model has room; the listing is saved either way
+			await catch_up(env);
 			throw redirect(303, `/${noun(f.k as Kind)}s/${id}`);
 		},
 		/** the owner sends this listing to everyone who asked for it */

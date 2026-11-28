@@ -28,8 +28,11 @@ Implement now: `docs/mlvc-calls.md`. Low-bitrate talking-head WebRTC in `src/lib
 ## Like minds (2026-10-17)
 
 - Read `docs/like-minds.md` first; plans `plan/lm_*.plan.json`; marketing `docs/marketing.md`.
-- Models: `src/lib/server/or.ts` — `embed`/`embed_many` (nvidia/nemotron-3.5-embed-1b:free, 2048-d, named vector `n`) and `quick` (liquid/lfm-2.5-2.6b:free), secret `OPENROUTER`. Free tier: 20 req/min for the whole app.
-- Writers never embed inline: they stamp `es` (vectors.ts `stale()`); `/api/cron/vectors` (x2-ws (red) cron) sweeps 8 a minute; `fresh_vector()` embeds on demand.
+- Models: `src/lib/server/or.ts` — `embed`/`embed_many` (nvidia/nemotron-3.5-embed-8b:free cut to 2048-d, named vector `n`) and `quick` (liquid/lfm-2.5-2.6b:free), secret `OPENROUTER`. Free tier: 20 req/min for the whole app.
+- Writers never embed inline (profiles, rooms, listings, wants): they stamp `es` (vectors.ts `stale()`), so saving never fails when the model is down. `sweep()` embeds 8 per shelf in one request; it runs after a listing or want is saved, on a search cache miss, and from `/api/cron/vectors`. A new shelf needs a row in `SHELVES` and an `es` payload index.
+- The sweeper filter names the types that have text: messages share `x2live` and carry no `em`, and once crowded profiles out.
+- Account writes go through `set_user_fields`/`patch_user` (only the named keys). Never upsert or overwrite an existing user record.
+- Unsending: a message with `lk` is held until a record with that id exists (`is_held`). Games stamp and release it in `~/i/red/ws/src/tod_store.ts`; messaging never reads game state. Deploy x2-ws before an app that relies on a new hold.
 - Description cap `ABOUT_MAX` in `src/lib/limits.ts`; edited only through `DescriptionBox.svelte` (2160 ms debounce).
 - apexlinks.org is red (~/i/red, red9.me) minus random calls, on the same backend: same Qdrant, R2, secrets and red's `x2-ws` worker (ws code lives in ~/i/red/ws, not here; it still holds red's lobby). Deploy the app only: `pnpm build && env -u CLOUDFLARE_API_TOKEN pnpm dlx wrangler deploy` (worker `apexlinks-app`).
 

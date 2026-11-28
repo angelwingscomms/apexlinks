@@ -216,17 +216,6 @@ describe('search', () => {
 	});
 });
 
-describe('update_vectors names the target vector', () => {
-	it('wraps the vector under the named-vector key', async () => {
-		const { update_vectors, V } = await import('../qdrant');
-		await update_vectors(ENV, 'pt1', [4, 5, 6]);
-
-		expect(mockClient.updateVectors).toHaveBeenCalledWith('x2live', {
-			points: [{ id: 'pt1', vector: { [V]: [4, 5, 6] } }]
-		});
-	});
-});
-
 describe('set_payload', () => {
 	it('writes payload only, for exactly the given point id', async () => {
 		const { set_payload } = await import('../qdrant');
@@ -256,12 +245,6 @@ describe('writes surface failures instead of swallowing them', () => {
 		mockClient.delete.mockRejectedValue(new Error('qdrant down'));
 		const { remove } = await import('../qdrant');
 		await expect(remove(ENV, ['1'])).rejects.toThrow('qdrant down');
-	});
-
-	it('update_vectors rejects when the client rejects', async () => {
-		mockClient.updateVectors.mockRejectedValue(new Error('qdrant down'));
-		const { update_vectors } = await import('../qdrant');
-		await expect(update_vectors(ENV, '1', ZV)).rejects.toThrow('qdrant down');
 	});
 
 	it('set_payload rejects when the client rejects', async () => {
