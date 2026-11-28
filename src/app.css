@@ -125,7 +125,7 @@
 		@apply border-accent bg-accent font-medium text-accent-ink;
 	}
 	.btn-amber:hover {
-		@apply border-[#f03344] bg-[#f03344] text-accent-ink;
+		@apply text-accent-ink brightness-110;
 	}
 
 	/* square-ish icon-only button, sized to match .btn's height */
