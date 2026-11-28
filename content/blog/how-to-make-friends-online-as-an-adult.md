@@ -21,7 +21,7 @@ The good news: the internet can give two of them back. You just have to use it o
 
 Being close by is a weak reason to be friends. Liking the same things is a strong one. Find people who care about the same band, game, faith, sport, craft or problem as you, and the first conversation is already half written.
 
-On apexlinks, [find](/find) searches people by their interests, age and location, so you can start with what matters and narrow by distance only if you want to meet up.
+On apexlinks, [find](/find) searches people by their tags, age and location, so you can start with what matters and narrow by distance only if you want to meet up.
 
 ## 2. Say who you are, in a few honest lines
 

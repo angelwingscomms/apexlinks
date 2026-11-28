@@ -1,5 +1,5 @@
 <script lang="ts">
-	let { value = [], id = 'interests' }: { value?: string[]; id?: string } = $props();
+	let { value = [], id = 'tags' }: { value?: string[]; id?: string } = $props();
 	let tags = $state<string[]>(value);
 	let input = $state('');
 	let status = $state('');
@@ -35,7 +35,7 @@
 			<button type="button" class="min-h-9 min-w-9 text-ink-soft" aria-label="remove {tag}" onclick={() => { tags = tags.filter((t) => t !== tag); save(); }}>&times;</button>
 		</span>
 	{/each}
-	<input {id} class="min-w-[120px] flex-1 border-none bg-transparent px-1 py-1 text-[13px] text-ink outline-none placeholder:text-mute" bind:value={input} maxlength="100" placeholder="add an interest…" onkeydown={(e) => { if (e.key === 'Enter') { e.preventDefault(); add(); } }} />
+	<input {id} class="min-w-[120px] flex-1 border-none bg-transparent px-1 py-1 text-[13px] text-ink outline-none placeholder:text-mute" bind:value={input} maxlength="100" placeholder="add a tag…" onkeydown={(e) => { if (e.key === 'Enter') { e.preventDefault(); add(); } }} />
 	<button type="button" class="btn min-h-11" onclick={add}>add</button>
 </div>
 <p class="min-h-4 text-[12px] text-ink-soft" aria-live="polite">{status}</p>

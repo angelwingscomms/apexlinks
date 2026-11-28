@@ -96,7 +96,7 @@
 			/>
 			<input
 				class="w-full py-2.5 pr-3 pl-9 text-[13px]"
-				placeholder="search by vibe, craft, interests…"
+				placeholder="search by vibe, craft, tags…"
 				bind:value={q}
 				onkeydown={(e) => e.key === 'Enter' && search()}
 			/>

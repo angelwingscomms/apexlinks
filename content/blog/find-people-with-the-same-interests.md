@@ -8,7 +8,7 @@ faq:
   - q: "What is the best way to find people with the same interests?"
     a: "Search by interest first, then by location. Topic rooms and interest-based search put you in front of people who already care about the same things, so conversations start easily."
   - q: "Can I find people with the same interests near me?"
-    a: "Yes. On apexlinks you can search by interests and then narrow by country and state, so you can find people nearby who share what you like."
+    a: "Yes. On apexlinks you can search by tags and then narrow by country and state, so you can find people nearby who share what you like."
   - q: "Do I need an account to look?"
     a: "No. You can browse people and rooms on apexlinks without signing in. You only need an account to keep your chats and rooms across devices."
 ---

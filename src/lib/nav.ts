@@ -46,7 +46,7 @@ export const NAV: NavItem[] = [
 		line: 'search for anything you need.',
 		group: 'talk',
 		exact: true,
-		keys: ['search', 'discover', 'start', 'interests']
+		keys: ['search', 'discover', 'start', 'tags', 'interests']
 	},
 	{
 		href: '/new',
@@ -96,7 +96,7 @@ export const NAV: NavItem[] = [
 		icon: UsersRound,
 		line: 'find someone by what they are into.',
 		group: 'talk',
-		keys: ['find', 'friends', 'interests']
+		keys: ['find', 'friends', 'tags', 'interests']
 	},
 	{
 		href: '/rooms',
@@ -114,7 +114,7 @@ export const NAV: NavItem[] = [
 		line: 'your profile and settings.',
 		group: 'you',
 		auth: true,
-		keys: ['profile', 'account', 'settings', 'pin', 'interests']
+		keys: ['profile', 'account', 'settings', 'pin', 'tags', 'interests']
 	},
 	{
 		href: '/blog',

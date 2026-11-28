@@ -86,7 +86,7 @@ describe('profile autosave', () => {
 
 	it('saves a tag the moment it is added, without the wait', async () => {
 		render(Page, { props: { data } });
-		const box = screen.getByLabelText('interests');
+		const box = screen.getByLabelText('tags');
 		await fireEvent.input(box, { target: { value: 'chess' } });
 		await fireEvent.keyDown(box, { key: 'Enter' });
 		await vi.advanceTimersByTimeAsync(0);

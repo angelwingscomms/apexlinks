@@ -11,7 +11,7 @@
 	import { push_state, enable_push, disable_push } from '$lib/push-client';
 	import { phone_length_error } from '$lib/phone';
 	import { detect_location } from '$lib/geo-client';
-	import Interests from '$lib/components/Interests.svelte';
+	import Tags from '$lib/components/Tags.svelte';
 	let { data } = $props();
 	let p = $state(data.p as User);
 
@@ -208,8 +208,8 @@
 		<label class="eyebrow mt-4" for="p-username">username</label>
 		<input id="p-username" bind:value={username} placeholder="display handle" />
 
-		<label class="eyebrow mt-4" for="p-interests">interests</label>
-		<Interests id="p-interests" value={p.i ?? []} />
+		<label class="eyebrow mt-4" for="p-tags">tags</label>
+		<Tags id="p-tags" value={p.i ?? []} />
 
 		<div class="mt-4 flex gap-3">
 			<div class="flex-1">
