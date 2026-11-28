@@ -27,14 +27,13 @@ describe('/ (discover)', () => {
 		expect(screen.getByText('1 person for “chess”')).toBeInTheDocument();
 	});
 
-	it('says plainly when no one offers it yet', () => {
+	it('turns a search that found nothing into a tell-me-when', () => {
 		render(Page, {
 			props: {
 				data: { o: 'https://x', q: 'falconry', found: empty, here: null, user: null } as never
 			}
 		});
-		expect(
-			screen.getByText('no one offers “falconry” here yet. be the first below.')
-		).toBeInTheDocument();
+		expect(screen.getByText('no one near you offers “falconry” yet.')).toBeInTheDocument();
+		expect(screen.getByRole('button', { name: /tell me when someone does/ })).toBeInTheDocument();
 	});
 });

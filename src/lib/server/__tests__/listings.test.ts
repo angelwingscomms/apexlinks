@@ -88,9 +88,19 @@ describe('parse', () => {
 			{ ...form, a: 'x'.repeat(2001) },
 			{ ...form, pa: 'abc', cu: 'NGN' },
 			{ ...form, pa: '5', cu: '' },
-			{ ...form, lat: '', lon: '' }
+			{ ...form, lat: '', lon: '' },
+			{ ...form, ph: 'someone-else/00000000-0000-4000-8000-000000000001' },
+			{ ...form, wa: '12' }
 		])
 			expect(() => store.parse(owner, f)).toThrow(store.ListingError);
+	});
+
+	it('keeps own photos in order and reads a local WhatsApp number for the country', () => {
+		const ph = [1, 2].map((n) => `${owner}/00000000-0000-4000-8000-00000000000${n}`);
+		const l = store.parse(owner, { ...form, ph: ph.join(','), wa: '0803 123 4567' }, 'NG');
+		expect(l.ph).toEqual(ph);
+		expect(l.wa).toBe('2348031234567');
+		expect(store.parse(owner, { ...form, wa: '+44 7400 123456' }, 'NG').wa).toBe('447400123456');
 	});
 });
 

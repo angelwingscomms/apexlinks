@@ -13,7 +13,8 @@ export const GET: RequestHandler = async ({ url, locals, platform, getClientAddr
 	const cache = (platform?.caches as unknown as { default?: Cache } | undefined)?.default;
 	const key = new Request(`${url.origin}/api/discover?q=${encodeURIComponent(q)}`);
 	const hit = await cache?.match(key).catch(() => undefined);
-	if (hit) return hit;
+	// a cached response's headers are frozen, and the app may still need to add a cookie
+	if (hit) return new Response(hit.body, hit);
 
 	await guard(platform, 'RL_SEARCH', locals.user?.id ?? locals.device_id ?? getClientAddress());
 	const body = await discover(env, q);

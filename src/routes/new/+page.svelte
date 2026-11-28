@@ -1,7 +1,8 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
-	import { MapPin, LoaderCircle, Globe } from '@lucide/svelte';
+	import { MapPin, LoaderCircle, Globe, ImagePlus, X, MessageCircle } from '@lucide/svelte';
 	import { locate, remember } from '$lib/geo-client';
+	import { add_photo, drop_photo, photo_src, MAX_PHOTOS } from '$lib/photo';
 	import type { Kind } from '$lib/links';
 	import Seo from '$lib/components/Seo.svelte';
 
@@ -14,6 +15,43 @@
 	let busy = $state(false);
 	let finding = $state(false);
 	let denied = $state(false);
+	let n = $state(l?.n ?? '');
+
+	// a tile is a saved photo (id) or one still shrinking and uploading (local preview only)
+	type Tile = { id?: string; src: string; e?: string };
+	const kept = new Set(l?.ph ?? []);
+	let photos = $state<Tile[]>((l?.ph ?? []).map((id) => ({ id, src: photo_src(id, true) })));
+	let uploading = $derived(photos.some((p) => !p.id && !p.e));
+	let picker: HTMLInputElement;
+
+	async function pick(e: Event) {
+		const files = [...((e.currentTarget as HTMLInputElement).files ?? [])];
+		(e.currentTarget as HTMLInputElement).value = '';
+		for (const file of files.slice(0, MAX_PHOTOS - photos.length)) {
+			const t: Tile = { src: URL.createObjectURL(file) };
+			photos.push(t);
+			// found by its preview, since tiles can be removed or reordered while this uploads
+			const set = (patch: Partial<Tile>) => {
+				const j = photos.findIndex((x) => x.src === t.src);
+				if (j >= 0) photos[j] = { ...photos[j], ...patch };
+				else if (patch.id) drop_photo(patch.id);
+			};
+			add_photo(file).then(
+				(id) => set({ id }),
+				(err) => set({ e: (err as Error).message })
+			);
+		}
+	}
+
+	function unpick(i: number) {
+		const [t] = photos.splice(i, 1);
+		// a photo the saved listing still has is deleted on save, not before
+		if (t.id && !kept.has(t.id)) drop_photo(t.id);
+	}
+
+	function cover(i: number) {
+		if (i) photos.unshift(...photos.splice(i, 1));
+	}
 
 	const currencies = (() => {
 		try {
@@ -42,6 +80,20 @@
 		<h1 class="h1">{l ? 'edit your listing' : 'what do you offer?'}</h1>
 	</header>
 
+	{#if data.asks.length}
+		<div class="card space-y-3 p-4">
+			<p class="text-sm text-ink-soft">
+				people {data.here?.pl ? `near ${data.here.pl}` : 'here'} are looking for:
+			</p>
+			<div class="flex flex-wrap gap-2">
+				{#each data.asks as a (a)}
+					<button type="button" class="ask" onclick={() => (n = a)}>{a}</button>
+				{/each}
+			</div>
+			<p class="text-[12px] text-mute">offer one, and you can send it to them.</p>
+		</div>
+	{/if}
+
 	<form
 		method="POST"
 		action="?/save"
@@ -55,6 +107,55 @@
 		}}
 	>
 		<input type="hidden" name="i" value={l?.i ?? ''} />
+
+		<div class="space-y-2">
+			<span class="block text-sm text-ink-soft"
+				>photos <span class="text-mute">(listings with photos get far more messages)</span></span
+			>
+			<div class="grid grid-cols-3 gap-2">
+				{#each photos as p, i (p.src)}
+					<div class="tile" class:bad={p.e}>
+						<button
+							type="button"
+							class="h-full w-full"
+							onclick={() => cover(i)}
+							aria-label={i ? 'make this the cover' : 'cover photo'}
+						>
+							<img src={p.src} alt="" class="h-full w-full object-cover" />
+						</button>
+						{#if i === 0}<span class="tag">cover</span>{/if}
+						{#if !p.id && !p.e}<span class="veil"><LoaderCircle size={20} class="spin" /></span
+							>{/if}
+						{#if p.e}<span class="veil text-[12px]">{p.e}</span>{/if}
+						<button type="button" class="x" onclick={() => unpick(i)} aria-label="remove photo"
+							><X size={14} /></button
+						>
+					</div>
+				{/each}
+				{#if photos.length < MAX_PHOTOS}
+					<button type="button" class="tile add" onclick={() => picker.click()}>
+						<ImagePlus size={22} />
+						<span class="text-[12px]">{photos.length ? 'add more' : 'add photos'}</span>
+					</button>
+				{/if}
+			</div>
+			<input
+				bind:this={picker}
+				type="file"
+				accept="image/*"
+				multiple
+				class="hidden"
+				onchange={pick}
+			/>
+			<input
+				type="hidden"
+				name="ph"
+				value={photos
+					.filter((p) => p.id)
+					.map((p) => p.id)
+					.join(',')}
+			/>
+		</div>
 
 		<div class="seg" role="radiogroup" aria-label="type">
 			<label class:on={k === 's'}
@@ -70,7 +171,7 @@
 			<input
 				id="n"
 				name="n"
-				value={l?.n ?? ''}
+				bind:value={n}
 				required
 				maxlength="80"
 				placeholder={k === 's' ? 'e.g. phone screen repair' : 'e.g. handmade leather sandals'}
@@ -150,15 +251,115 @@
 			<input type="checkbox" name="r" bind:checked={remote} />
 		</label>
 
+		<div class="space-y-2">
+			<label for="wa" class="block text-sm text-ink-soft"
+				>WhatsApp <span class="text-mute">(optional)</span></label
+			>
+			<div class="relative">
+				<MessageCircle
+					size={16}
+					class="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-mute"
+				/>
+				<input
+					id="wa"
+					name="wa"
+					type="tel"
+					inputmode="tel"
+					autocomplete="tel"
+					value={data.wa ? '+' + data.wa : ''}
+					placeholder="+{data.dial || '1'} …"
+					class="min-h-11 pl-10 text-base tabular-nums"
+				/>
+			</div>
+			<p class="text-[12px] text-mute">buyers can message you there in one tap.</p>
+		</div>
+
 		{#if form?.e}<p class="text-sm text-danger" role="alert">{form.e}</p>{/if}
 
-		<button class="btn btn-amber min-h-12 w-full text-base" type="submit" disabled={busy}
-			>{busy ? 'saving…' : l ? 'save' : 'list it'}</button
+		<button
+			class="btn btn-amber min-h-12 w-full text-base"
+			type="submit"
+			disabled={busy || uploading}
+			>{busy ? 'saving…' : uploading ? 'adding photos…' : l ? 'save' : 'list it'}</button
 		>
 	</form>
 </section>
 
 <style>
+	.tile {
+		position: relative;
+		aspect-ratio: 1;
+		overflow: hidden;
+		border-radius: 14px;
+		background: var(--color-panel);
+		border: 1px solid var(--color-line);
+	}
+	.tile.bad img {
+		opacity: 0.3;
+	}
+	.tile.add {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		gap: 6px;
+		color: var(--color-ink-soft);
+		border-style: dashed;
+		border-color: var(--color-line-2);
+		transition:
+			color 0.2s,
+			border-color 0.2s;
+	}
+	.tile.add:hover {
+		color: var(--color-accent);
+		border-color: var(--color-accent);
+	}
+	.tag {
+		position: absolute;
+		left: 6px;
+		bottom: 6px;
+		padding: 2px 8px;
+		border-radius: 999px;
+		font-size: 11px;
+		background: rgb(0 0 0 / 0.6);
+		color: white;
+	}
+	.veil {
+		position: absolute;
+		inset: 0;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		padding: 8px;
+		text-align: center;
+		background: rgb(0 0 0 / 0.35);
+		color: white;
+	}
+	.x {
+		position: absolute;
+		top: 6px;
+		right: 6px;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		width: 28px;
+		height: 28px;
+		border-radius: 50%;
+		background: rgb(0 0 0 / 0.6);
+		color: white;
+	}
+	.ask {
+		min-height: 36px;
+		padding: 0 14px;
+		border-radius: 999px;
+		font-size: 13px;
+		border: 1px solid var(--color-line-2);
+		color: var(--color-ink);
+		transition: border-color 0.2s;
+	}
+	.ask:hover {
+		border-color: var(--color-accent);
+	}
 	.seg {
 		display: grid;
 		grid-template-columns: 1fr 1fr;

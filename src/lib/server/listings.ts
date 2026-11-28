@@ -5,6 +5,9 @@ import { guard } from './rl';
 import { here_of } from './here';
 import { coarse, type Spot } from '$lib/near';
 import { noun, type Kind } from '$lib/links';
+import { intl } from '$lib/phone';
+import { MAX_PHOTOS } from '$lib/photo';
+import { valid_photo, drop_photos } from './photos';
 
 // Every product and service is one point in one collection: buyers think in needs, not in
 // which shelf a thing sits on, so one search, one form and one ranking serve both.
@@ -18,6 +21,8 @@ export type Listing = {
 	g?: Spot; // where it is, rounded to about a kilometre
 	pl?: string; // place name shown beside the distance
 	r?: true; // works remotely, or ships
+	ph?: string[]; // photo ids, cover first; served at /img/<id>
+	wa?: string; // WhatsApp number, international digits; only on the listing's own page
 	d: number; // created, ms
 };
 
@@ -55,7 +60,8 @@ function provision(env: QEnv): Promise<void> {
 		}
 		await Promise.all([
 			c.createPayloadIndex(L, { field_name: 'd', field_schema: 'integer' }).catch(() => {}),
-			c.createPayloadIndex(L, { field_name: 'k', field_schema: 'keyword' }).catch(() => {})
+			c.createPayloadIndex(L, { field_name: 'k', field_schema: 'keyword' }).catch(() => {}),
+			c.createPayloadIndex(L, { field_name: 'u', field_schema: 'keyword' }).catch(() => {})
 		]);
 	})();
 	ready.catch(() => (ready = undefined));
@@ -92,8 +98,12 @@ async function owned(env: QEnv, uid: string, id: string): Promise<Listing> {
 
 type Hit = { id: string | number; payload?: Record<string, unknown> | null; score?: number };
 
-async function views(env: QEnv, hits: Hit[]): Promise<ListingView[]> {
-	const rows = hits.map((h) => ({ i: String(h.id), p: h.payload as Listing, sc: h.score ?? null }));
+// a number in every search answer would hand scrapers a phone book; it shows on the listing alone
+async function views(env: QEnv, hits: Hit[], full = false): Promise<ListingView[]> {
+	const rows = hits.map((h) => {
+		const { wa, ...p } = h.payload as Listing;
+		return { i: String(h.id), p: (full && wa ? { ...p, wa } : p) as Listing, sc: h.score ?? null };
+	});
 	const owners = await handles(env, [...new Set(rows.map((r) => r.p.u))]);
 	return rows
 		.filter((r) => owners.has(r.p.u))
@@ -101,7 +111,11 @@ async function views(env: QEnv, hits: Hit[]): Promise<ListingView[]> {
 }
 
 /** the checked payload a form describes, or a ListingError naming the first problem */
-export function parse(uid: string, f: Record<string, unknown>): Omit<Listing, 'd'> {
+export function parse(
+	uid: string,
+	f: Record<string, unknown>,
+	country?: string | null
+): Omit<Listing, 'd'> {
 	const k = f.k === 'p' || f.k === 's' ? f.k : null;
 	const n = str(f.n);
 	const a = str(f.a);
@@ -116,6 +130,9 @@ export function parse(uid: string, f: Record<string, unknown>): Omit<Listing, 'd
 			: undefined;
 	const pl = str(f.pl).slice(0, 80);
 	const r = f.r === 'on' || f.r === 'true' ? (true as const) : undefined;
+	const ph = [...new Set(str(f.ph).split(',').filter(Boolean))];
+	const wa_raw = str(f.wa);
+	const wa = wa_raw ? intl(wa_raw, country) : '';
 	if (!k) throw new ListingError(400, 'choose product or service');
 	if (!n || n.length > 80) throw new ListingError(400, 'add a title of 1–80 characters');
 	if (!a || a.length > 2000) throw new ListingError(400, 'add a description of 1–2000 characters');
@@ -123,6 +140,10 @@ export function parse(uid: string, f: Record<string, unknown>): Omit<Listing, 'd
 		throw new ListingError(400, 'price must be a number');
 	if (pa !== undefined && !/^[A-Z]{3}$/.test(cu)) throw new ListingError(400, 'choose a currency');
 	if (!g && !r) throw new ListingError(400, 'add where it is, or switch on remote');
+	if (ph.length > MAX_PHOTOS || ph.some((id) => !valid_photo(uid, id)))
+		throw new ListingError(400, `add up to ${MAX_PHOTOS} photos`);
+	if (wa_raw && !wa)
+		throw new ListingError(400, 'add your WhatsApp number with its country code, like +234…');
 	return {
 		u: uid,
 		k,
@@ -130,7 +151,9 @@ export function parse(uid: string, f: Record<string, unknown>): Omit<Listing, 'd
 		a,
 		...(pa !== undefined && { pa, cu }),
 		...(g && { g, ...(pl && { pl }) }),
-		...(r && { r })
+		...(r && { r }),
+		...(ph.length && { ph }),
+		...(wa && { wa })
 	};
 }
 
@@ -171,12 +194,41 @@ export const listings = {
 		const point = (
 			await (await client(env)).retrieve(L, { ids: [id], with_payload: true, with_vector: false })
 		)[0];
-		return point ? ((await views(env, [point]))[0] ?? null) : null;
+		return point ? ((await views(env, [point], true))[0] ?? null) : null;
+	},
+
+	/** the stored embedding of a listing, for matching it against what people asked for */
+	async vector(env: QEnv, id: string): Promise<number[] | null> {
+		if (!valid_id(id)) return null;
+		const [p] = await (
+			await client(env)
+		).retrieve(L, { ids: [id], with_payload: false, with_vector: [V] });
+		const v = (p?.vector as Record<string, number[]> | undefined)?.[V];
+		return v && embedded(v) ? v : null;
+	},
+
+	/** the WhatsApp number on someone's newest listing, to fill in their next one */
+	async last_wa(env: QEnv, uid: string): Promise<string> {
+		const { points } = await (
+			await client(env)
+		).scroll(L, {
+			filter: { must: [{ key: 'u', match: { value: uid } }] },
+			limit: 20,
+			with_payload: ['wa', 'd'],
+			with_vector: false
+		});
+		const rows = points.map((p) => p.payload as Pick<Listing, 'wa' | 'd'>);
+		return rows.filter((p) => p.wa).sort((a, b) => b.d - a.d)[0]?.wa ?? '';
 	},
 
 	/** creates or updates; returns the listing's id */
-	async save(env: AiEnv, uid: string, f: Record<string, unknown>): Promise<string> {
-		const l = parse(uid, f);
+	async save(
+		env: AiEnv,
+		uid: string,
+		f: Record<string, unknown>,
+		{ country, bucket }: { country?: string | null; bucket?: MediaBucket } = {}
+	): Promise<string> {
+		const l = parse(uid, f, country);
 		const id = str(f.i);
 		const current = id ? await owned(env, uid, id) : null;
 		const vector = await embed(env, `${l.n}. ${l.a}`, 'p');
@@ -191,12 +243,15 @@ export const listings = {
 				{ id: point, vector: { [V]: vector }, payload: { ...l, d: current?.d ?? Date.now() } }
 			]
 		});
+		const gone = (current?.ph ?? []).filter((p) => !l.ph?.includes(p));
+		if (gone.length) await drop_photos(bucket, uid, gone);
 		return point;
 	},
 
-	async remove(env: AiEnv, uid: string, id: string): Promise<void> {
-		await owned(env, uid, id);
+	async remove(env: AiEnv, uid: string, id: string, bucket?: MediaBucket): Promise<void> {
+		const l = await owned(env, uid, id);
 		await (await client(env)).delete(L, { wait: true, points: [id] });
+		await drop_photos(bucket, uid, l.ph ?? []);
 	}
 };
 
@@ -233,11 +288,25 @@ export function listing_actions(env: AiEnv) {
 			const f = Object.fromEntries(await request.formData());
 			let id: string;
 			try {
-				id = await listings.save(env, locals.user.id, f);
+				id = await listings.save(env, locals.user.id, f, {
+					country: locals.geo?.country,
+					bucket: platform?.env?.MEDIA
+				});
 			} catch (cause) {
 				return fail(code(cause), { e: message(cause, 'could not save your listing. try again.') });
 			}
 			throw redirect(303, `/${noun(f.k as Kind)}s/${id}`);
+		},
+		/** the owner sends this listing to everyone who asked for it */
+		tell: async ({ locals, platform, request }: RequestEvent) => {
+			if (!locals.user || locals.user.is_device) return fail(401, { e: 'sign in first' });
+			await guard(platform, 'RL_POST', locals.user.id);
+			const l = await listings
+				.get(env, String((await request.formData()).get('i') ?? ''))
+				.catch(() => null);
+			if (!l || l.u !== locals.user.id) return fail(403, { e: 'only the owner can send this' });
+			const { tell } = await import('./wants');
+			return { told: await tell(env, locals.x2_ws, locals.user, l) };
 		},
 		remove: async ({ locals, platform, request }: RequestEvent) => {
 			if (!locals.user) return fail(401, { e: 'sign in to manage your listings' });
@@ -246,7 +315,8 @@ export function listing_actions(env: AiEnv) {
 				await listings.remove(
 					env,
 					locals.user.id,
-					String((await request.formData()).get('i') ?? '')
+					String((await request.formData()).get('i') ?? ''),
+					platform?.env?.MEDIA
 				);
 			} catch (cause) {
 				return fail(code(cause), {

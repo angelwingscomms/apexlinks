@@ -28,7 +28,7 @@ interface MediaBucket {
 		options?: { httpMetadata?: { contentType?: string; cacheControl?: string } }
 	): Promise<unknown>;
 	get(key: string): Promise<MediaObject | null>;
-	delete(key: string): Promise<void>;
+	delete(keys: string | string[]): Promise<void>;
 }
 
 interface Env {

@@ -1,7 +1,17 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
-	import { ArrowLeft, ArrowRight, MapPin, Globe, Share2, Check } from '@lucide/svelte';
+	import {
+		ArrowLeft,
+		ArrowRight,
+		MapPin,
+		Globe,
+		Share2,
+		Check,
+		MessageCircle,
+		Send
+	} from '@lucide/svelte';
+	import { photo_src } from '$lib/photo';
 	import Seo from '$lib/components/Seo.svelte';
 	import { ORIGIN, SITE } from '$lib/seo';
 	import { listing_path, noun } from '$lib/links';
@@ -11,8 +21,14 @@
 	let {
 		l,
 		user,
-		form
-	}: { l: ListingView; user?: { id: string } | null; form?: { e?: string } | null } = $props();
+		form,
+		waiting = 0
+	}: {
+		l: ListingView;
+		user?: { id: string } | null;
+		form?: { e?: string; told?: number } | null;
+		waiting?: number;
+	} = $props();
 
 	const name = $derived(noun(l.k));
 	const base = $derived(`/${name}s`);
@@ -33,6 +49,15 @@
 			: `/login?next=${encodeURIComponent(listing_path(l))}`
 	);
 
+	const photos = $derived((l.ph ?? []).map((id) => ORIGIN + photo_src(id)));
+	const wa = $derived(
+		l.wa
+			? `https://wa.me/${l.wa}?text=${encodeURIComponent(`hi! I saw “${l.n}” on apexlinks: ${url}`)}`
+			: ''
+	);
+	let at = $state(0);
+	let telling = $state(false);
+
 	let copied = $state(false);
 	async function share() {
 		try {
@@ -48,6 +73,7 @@
 	title="{l.n}{price ? ` · ${price}` : ''}{l.pl ? ` · ${l.pl}` : ''} · {SITE}"
 	description={desc}
 	type={l.k === 'p' ? 'product' : 'website'}
+	image={photos[0]}
 	ld={[
 		l.k === 'p'
 			? offer && {
@@ -56,7 +82,7 @@
 					name: l.n,
 					description: l.a,
 					url,
-					image: `${ORIGIN}/og.png`,
+					image: photos.length ? photos : `${ORIGIN}/og.png`,
 					offers: { ...offer, availability: 'https://schema.org/InStock', seller }
 				}
 			: {
@@ -66,6 +92,7 @@
 					description: l.a,
 					url,
 					provider: seller,
+					...(photos.length && { image: photos }),
 					...(l.pl && { areaServed: l.pl }),
 					...(offer && { offers: offer })
 				},
@@ -92,6 +119,33 @@
 		</button>
 	</nav>
 
+	{#if photos.length}
+		<div class="space-y-2">
+			<div
+				class="gallery"
+				onscroll={(e) => {
+					const g = e.currentTarget;
+					at = Math.round(g.scrollLeft / g.clientWidth);
+				}}
+			>
+				{#each l.ph ?? [] as id, i (id)}
+					<img
+						src={photo_src(id)}
+						alt={i ? '' : l.n}
+						loading={i ? 'lazy' : 'eager'}
+						fetchpriority={i ? 'auto' : 'high'}
+						decoding="async"
+					/>
+				{/each}
+			</div>
+			{#if photos.length > 1}
+				<div class="flex justify-center gap-1.5" aria-hidden="true">
+					{#each photos as _, i (i)}<span class="dot" class:on={i === at}></span>{/each}
+				</div>
+			{/if}
+		</div>
+	{/if}
+
 	<header class="space-y-3">
 		<div class="eyebrow">{name}</div>
 		<h1 class="h1 break-words">{l.n}</h1>
@@ -110,6 +164,43 @@
 	</p>
 
 	{#if form?.e}<p class="text-sm text-danger" role="alert">{form.e}</p>{/if}
+
+	{#if mine && (waiting || form?.told !== undefined)}
+		<section class="card asked flex flex-wrap items-center justify-between gap-4 p-6">
+			{#if form?.told !== undefined}
+				<p class="text-base">
+					{form.told
+						? `sent to ${form.told} ${form.told === 1 ? 'person' : 'people'}. replies land in your chats.`
+						: 'nobody new is waiting right now.'}
+				</p>
+				{#if form.told}<a class="btn min-h-11" href="/chats">open chats</a>{/if}
+			{:else}
+				<div class="space-y-1">
+					<p class="text-base text-ink">
+						{waiting}
+						{waiting === 1 ? 'person' : 'people'} asked for this.
+					</p>
+					<p class="text-sm text-ink-soft">send them your listing. they get it as a message.</p>
+				</div>
+				<form
+					method="POST"
+					action="?/tell"
+					use:enhance={() => {
+						telling = true;
+						return async ({ update }) => {
+							await update();
+							telling = false;
+						};
+					}}
+				>
+					<input type="hidden" name="i" value={l.i} />
+					<button class="btn btn-amber min-h-11" disabled={telling}
+						><Send size={15} /> {telling ? 'sending…' : `send to ${waiting}`}</button
+					>
+				</form>
+			{/if}
+		</section>
+	{/if}
 
 	<footer class="card flex flex-wrap items-center justify-between gap-4 p-6">
 		<div class="space-y-1">
@@ -132,7 +223,51 @@
 				</form>
 			</div>
 		{:else}
-			<a class="btn btn-amber min-h-11" href={chat}>message @{l.h} <ArrowRight size={16} /></a>
+			<div class="flex flex-wrap gap-2">
+				{#if wa}
+					<a class="btn btn-amber min-h-11" href={wa} target="_blank" rel="noopener"
+						><MessageCircle size={16} /> WhatsApp</a
+					>
+				{/if}
+				<a class="btn min-h-11 {wa ? '' : 'btn-amber'}" href={chat}
+					>message @{l.h} <ArrowRight size={16} /></a
+				>
+			</div>
 		{/if}
 	</footer>
 </article>
+
+<style>
+	.gallery {
+		display: flex;
+		overflow-x: auto;
+		scroll-snap-type: x mandatory;
+		border-radius: 18px;
+		background: var(--color-panel);
+		scrollbar-width: none;
+	}
+	.gallery::-webkit-scrollbar {
+		display: none;
+	}
+	.gallery img {
+		flex: none;
+		width: 100%;
+		aspect-ratio: 4 / 3;
+		max-height: 70vh;
+		object-fit: contain;
+		scroll-snap-align: center;
+	}
+	.dot {
+		width: 6px;
+		height: 6px;
+		border-radius: 50%;
+		background: var(--color-line-2);
+		transition: background 0.2s;
+	}
+	.dot.on {
+		background: var(--color-accent);
+	}
+	.asked {
+		border-color: var(--color-accent);
+	}
+</style>

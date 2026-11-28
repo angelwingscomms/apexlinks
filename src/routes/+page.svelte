@@ -1,7 +1,9 @@
 <script lang="ts">
-	import { onDestroy } from 'svelte';
+	import { onDestroy, onMount } from 'svelte';
 	import { replaceState } from '$app/navigation';
-	import { Search, X, LoaderCircle, Plus } from '@lucide/svelte';
+	import { enhance } from '$app/forms';
+	import { page } from '$app/state';
+	import { Search, X, LoaderCircle, Plus, BellRing, Check } from '@lucide/svelte';
 	import { chat_url } from '$lib/links';
 	import { arrange, type Here, type View } from '$lib/near';
 	import ListingCard from '$lib/components/ListingCard.svelte';
@@ -10,7 +12,7 @@
 	import Seo from '$lib/components/Seo.svelte';
 	import { ORIGIN, SITE, TAGLINE, DESC } from '$lib/seo';
 
-	let { data } = $props();
+	let { data, form } = $props();
 
 	let q = $state(data.q);
 	let found = $state<Discover>(data.found);
@@ -81,6 +83,22 @@
 	let searching = $derived(!!shown_q && !found.busy);
 	let shown = $derived(arrange(found.listings, here, view).slice(0, 12));
 	let close = $derived(shown.some((l) => l.km !== undefined && l.km < 50));
+	// a search with nothing close is a lead: the asker hears when someone lists it
+	let lead = $derived(
+		searching && !arrange(found.listings, here, 'near').some((l) => l.km !== undefined && l.km < 50)
+	);
+	let asking = $state(false);
+	let wanted = $derived(form?.wanted && norm(form.wanted) === shown_q ? form.wanted : '');
+	let want_form = $state<HTMLFormElement>();
+
+	// back from sign-in with the ask still pending
+	onMount(() => {
+		if (page.url.searchParams.get('w') !== '1') return;
+		if (data.user && shown_q) want_form?.requestSubmit();
+		try {
+			replaceState(`/?q=${encodeURIComponent(shown_q)}`, {});
+		} catch {}
+	});
 
 	const plural = (n: number, one: string, many = one + 's') => `${n} ${n === 1 ? one : many}`;
 	let summary = $derived(
@@ -180,9 +198,7 @@
 			{:else if found.busy}
 				search is busy for a moment — here is what is new instead.
 			{:else if searching}
-				{total
-					? `${summary} for “${shown_q}”`
-					: `no one offers “${shown_q}” here yet. be the first below.`}
+				{total ? `${summary} for “${shown_q}”` : `nothing for “${shown_q}” yet.`}
 			{:else}
 				products and services from real people. type anything.
 			{/if}
@@ -236,6 +252,44 @@
 						</li>
 					{/each}
 				</ul>
+			</section>
+		{/if}
+
+		{#if lead}
+			<section class="card lead flex flex-col gap-4 p-6 sm:flex-row sm:items-center">
+				{#if wanted}
+					<Check size={22} class="shrink-0 text-accent" />
+					<p class="flex-1 text-[15px]">
+						done. you will get a message in chats when someone lists “{wanted}”.
+					</p>
+				{:else}
+					<div class="flex-1">
+						<h2 class="font-display text-[19px]">
+							no one {here?.pl ? `near ${here.pl}` : 'near you'} offers “{shown_q}” yet.
+						</h2>
+						<p class="mt-1 text-[13.5px] text-ink-soft">
+							we will message you when someone does. sellers see that people want it.
+						</p>
+						{#if form?.e}<p class="mt-2 text-sm text-danger" role="alert">{form.e}</p>{/if}
+					</div>
+					<form
+						bind:this={want_form}
+						method="POST"
+						action="?/want"
+						use:enhance={() => {
+							asking = true;
+							return async ({ update }) => {
+								await update({ reset: false, invalidateAll: false });
+								asking = false;
+							};
+						}}
+					>
+						<input type="hidden" name="q" value={shown_q} />
+						<button class="btn btn-amber shrink-0" disabled={asking}
+							><BellRing size={15} /> {asking ? 'saving…' : 'tell me when someone does'}</button
+						>
+					</form>
+				{/if}
 			</section>
 		{/if}
 
@@ -302,6 +356,9 @@
 		line-clamp: 3;
 		-webkit-box-orient: vertical;
 		overflow: hidden;
+	}
+	.lead {
+		border-color: var(--color-accent);
 	}
 	.results {
 		transition: opacity 0.2s;
