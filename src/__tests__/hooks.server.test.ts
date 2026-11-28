@@ -8,7 +8,7 @@ const { decodeSessionMock, loadStateMock, decodeDeviceMock, signDeviceMock } = v
 }));
 
 vi.mock('$env/dynamic/private', () => ({ env: { SECRET: 's' } }));
-vi.mock('$app/environment', () => ({ dev: false }));
+vi.mock('$app/environment', () => ({ dev: false, building: false }));
 vi.mock('$lib/server/session', () => ({
 	decode_session: decodeSessionMock,
 	decode_device_id: decodeDeviceMock,

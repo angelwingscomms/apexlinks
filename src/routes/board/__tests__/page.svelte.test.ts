@@ -93,10 +93,9 @@ describe('/board', () => {
 		render(Page, { props: { data: { posts: [post] } } });
 		await fireEvent.click(screen.getByRole('button', { name: 'posts like me' }));
 		await vi.waitFor(() =>
-			expect(screen.getByRole('link', { name: /tell apexlinks who you are first/ })).toHaveAttribute(
-				'href',
-				'/'
-			)
+			expect(
+				screen.getByRole('link', { name: /tell apexlinks who you are first/ })
+			).toHaveAttribute('href', '/chatbot')
 		);
 	});
 });

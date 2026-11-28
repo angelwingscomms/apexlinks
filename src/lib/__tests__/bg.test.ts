@@ -15,7 +15,8 @@ const run = async (platform: unknown) => {
 		cookies: { get: () => undefined, set: () => {}, delete: () => {} },
 		locals: {} as App.Locals,
 		platform,
-		url: new URL('https://x/')
+		url: new URL('https://x/'),
+		request: new Request('https://x/')
 	};
 	await handle({
 		event: event as never,

@@ -44,7 +44,9 @@ beforeEach(() => {
 	posted = null;
 	push_state.mockResolvedValue('off');
 	globalThis.fetch = vi.fn((url: string, init?: RequestInit) => {
-		if (url === '/api/profile' && init?.method === 'POST') posted = JSON.parse(init.body as string);
+		// interests save on their own; only the card's post carries the location
+		const body = init?.method === 'POST' ? JSON.parse(init.body as string) : null;
+		if (url === '/api/profile' && body && 'city' in body) posted = body;
 		return Promise.resolve({
 			ok: true,
 			json: () => Promise.resolve(url === '/api/push' ? { key: 'k' } : { balance: 0 })
@@ -56,12 +58,10 @@ beforeEach(() => {
 	});
 });
 
-// a tag saves at once, so it is the cheapest way to make the page post its whole card
+// editing a field saves the whole card once typing stops (about 2 s)
 async function save() {
-	const box = screen.getByLabelText('interests');
-	await fireEvent.input(box, { target: { value: 'chess' } });
-	await fireEvent.keyDown(box, { key: 'Enter' });
-	await waitFor(() => expect(posted).not.toBeNull());
+	await fireEvent.input(screen.getByLabelText('age'), { target: { value: '27' } });
+	await waitFor(() => expect(posted).not.toBeNull(), { timeout: 4000 });
 	return posted as Record<string, unknown>;
 }
 

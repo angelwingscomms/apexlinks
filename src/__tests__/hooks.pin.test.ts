@@ -5,7 +5,7 @@ const { decode_session, SECRET } = vi.hoisted(() => ({
 	SECRET: 'a-server-secret-long-enough-to-key'
 }));
 vi.mock('$env/dynamic/private', () => ({ env: { SECRET } }));
-vi.mock('$app/environment', () => ({ dev: true }));
+vi.mock('$app/environment', () => ({ dev: true, building: false }));
 vi.mock('$lib/server/session', async () => {
 	const real =
 		await vi.importActual<typeof import('../lib/server/session')>('../lib/server/session');
