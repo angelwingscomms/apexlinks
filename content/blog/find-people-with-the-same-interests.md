@@ -10,7 +10,7 @@ faq:
   - q: "Can I find people with the same interests near me?"
     a: "Yes. On apexlinks you can search by interests and then narrow by country and state, so you can find people nearby who share what you like."
   - q: "Do I need an account to look?"
-    a: "No. You can browse people, rooms and the board on apexlinks without signing in. You only need an account to keep your chats and rooms across devices."
+    a: "No. You can browse people and rooms on apexlinks without signing in. You only need an account to keep your chats and rooms across devices."
 ---
 
 Liking the same thing is the fastest way to skip small talk. The hard part is finding those people in the first place. Here is what works.
@@ -29,11 +29,7 @@ Not sure what to write? The [apexlinks ai](/chatbot) asks you a few questions an
 
 ## Join rooms built around a topic
 
-A room is a live conversation about one thing. You can see what is happening before you join, then talk by text, voice or video. Browse [rooms](/rooms) by topic, or start your own if yours does not exist yet.
-
-## Read the board
-
-The [board](/board) shows posts from people like you, ranked by how close they are to what you are into. Reply to one that catches your eye. It is an easy, low-pressure first message.
+A room is a group chat about one thing. You can read it before you join, then talk by text, voice or video. Browse [rooms](/rooms) by topic, or start your own if yours does not exist yet.
 
 ## Look at what people make
 

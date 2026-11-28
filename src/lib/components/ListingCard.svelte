@@ -1,34 +1,31 @@
 <script lang="ts">
-	import { MapPin, Globe, Package, Wrench } from '@lucide/svelte';
+	import { MapPin, Globe } from '@lucide/svelte';
 	import { photo_src } from '$lib/photo';
 	import { listing_path, noun } from '$lib/links';
 	import { away } from '$lib/near';
 	import { money } from '$lib/money';
 	import type { ListingView } from '$lib/server/listings';
 
-	let { l }: { l: ListingView & { km?: number } } = $props();
+	// rough: the viewer's spot is only a guess from their network, so no distance is claimed
+	let { l, rough = false }: { l: ListingView & { km?: number }; rough?: boolean } = $props();
 </script>
 
 <a class="card person h-full !flex-row !gap-3.5" href={listing_path(l)}>
-	<div class="thumb">
-		{#if l.ph?.length}
+	{#if l.ph?.length}
+		<div class="thumb">
 			<img src={photo_src(l.ph[0], true)} alt="" loading="lazy" decoding="async" />
-		{:else if l.k === 'p'}
-			<Package size={22} />
-		{:else}
-			<Wrench size={22} />
-		{/if}
-	</div>
+		</div>
+	{/if}
 	<div class="flex min-w-0 flex-1 flex-col">
 		<div class="flex items-baseline justify-between gap-3">
 			<span class="font-display text-[16px] font-medium">{l.n}</span>
-			{#if l.pa !== undefined && l.cu}<span class="shrink-0 text-[14px] text-ink tabular-nums"
-					>{money(l.pa, l.cu)}</span
-				>{/if}
+			<span class="shrink-0 text-[13px] tabular-nums {l.pa !== undefined ? 'text-ink' : 'text-mute'}"
+				>{l.pa !== undefined && l.cu ? money(l.pa, l.cu) : 'ask price'}</span
+			>
 		</div>
 		<p class="clamp mt-1 text-[13px] leading-[1.55] text-ink-soft">{l.a}</p>
 		<span class="mt-auto flex flex-wrap items-center gap-x-2.5 gap-y-1 pt-3 text-[12px] text-mute">
-			{#if l.km !== undefined}
+			{#if l.km !== undefined && !rough}
 				<span class="inline-flex items-center gap-1 text-ink"
 					><MapPin size={12} />{away(l.km)}{l.pl ? ` · ${l.pl}` : ''}</span
 				>
@@ -36,7 +33,7 @@
 				<span class="inline-flex items-center gap-1"><MapPin size={12} />{l.pl}</span>
 			{/if}
 			{#if l.r}<span class="inline-flex items-center gap-1 text-accent"
-					><Globe size={12} />anywhere</span
+					><Globe size={12} />{l.k === 'p' ? 'ships' : 'remote'}</span
 				>{/if}
 			<span>{noun(l.k)} · @{l.h}</span>
 		</span>

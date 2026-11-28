@@ -10,8 +10,8 @@
 	--color-panel-solid: #151517;
 	--color-ink: #ece7dd;
 	--color-ink-soft: #b8b2a6;
-	--color-mute: #6f6a60;
-	--color-faint: #43403a;
+	--color-mute: #938d81;
+	--color-faint: #6f6a60;
 
 	/* one restrained accent — navy */
 	--color-accent: #4f76d6;
@@ -49,7 +49,7 @@
 	--color-ink: #16140f;
 	--color-ink-soft: #48443b;
 	--color-mute: #6b665c;
-	--color-faint: #a8a195;
+	--color-faint: #7d776b;
 	--color-accent: #2b4a9e;
 	--color-accent-soft: rgba(43, 74, 158, 0.1);
 	--color-danger: #c0462a;
@@ -66,7 +66,7 @@
 		--color-ink: #16140f;
 		--color-ink-soft: #48443b;
 		--color-mute: #6b665c;
-		--color-faint: #a8a195;
+		--color-faint: #7d776b;
 		--color-accent: #2b4a9e;
 		--color-accent-soft: rgba(43, 74, 158, 0.1);
 		--color-danger: #c0462a;
@@ -94,7 +94,7 @@
 	}
 
 	.eyebrow {
-		@apply text-[9.5px] font-medium uppercase tracking-[0.3em] text-mute;
+		@apply text-[12px] font-medium text-mute;
 	}
 
 	.display {
@@ -194,9 +194,6 @@ body {
 
 body {
 	background-color: var(--color-base);
-	background-image: linear-gradient(90deg, var(--color-line) 1px, transparent 1px);
-	background-size: 25vw 100%;
-	background-attachment: fixed;
 	color: var(--color-ink);
 	font-family: var(--font-ui);
 	font-size: 13.5px;
@@ -237,9 +234,6 @@ body {
 
 @media (max-width: 640px) {
 	@layer components {
-		body {
-			background-size: 50vw 100%;
-		}
 		.wrap {
 			@apply px-3.5;
 		}

@@ -2,11 +2,11 @@
 	"id": "/",
 	"name": "apexlinks",
 	"short_name": "apexlinks",
-	"description": "find products and services from real people, and the people behind them.",
+	"description": "find products and services near you or anywhere, and message the people behind them.",
 	"lang": "en",
 	"dir": "ltr",
 	"categories": ["shopping", "business", "social"],
-	"start_url": "/board",
+	"start_url": "/",
 	"scope": "/",
 	"display": "standalone",
 	"display_override": ["standalone", "minimal-ui"],
@@ -41,7 +41,7 @@
 		{ "src": "/icons/screenshot-narrow.png", "sizes": "720x1280", "type": "image/png", "form_factor": "narrow" }
 	],
 	"shortcuts": [
-		{ "name": "Talk to someone", "url": "/" },
+		{ "name": "Find", "url": "/" },
 		{ "name": "Chats", "url": "/chats" },
 		{ "name": "Rooms", "url": "/rooms" }
 	],

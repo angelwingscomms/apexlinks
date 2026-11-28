@@ -718,7 +718,7 @@
 				>{data.peer_name}</span
 			>
 			<span
-				class="flex items-center gap-1.5 text-[9.5px] uppercase tracking-[0.18em] {online
+				class="flex items-center gap-1.5 text-[12px] {online
 					? 'text-accent'
 					: 'text-faint'}"
 			>
@@ -873,7 +873,7 @@
 				</span>
 			{/each}
 			{#if view_once}
-				<span class="text-[11px] uppercase tracking-[0.14em] text-accent">view once</span>
+				<span class="text-[12px] text-accent">view once</span>
 			{/if}
 		</div>
 	{/if}

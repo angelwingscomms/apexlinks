@@ -41,4 +41,4 @@ Start small. For bigger jobs, pay a part up front and the rest when it is done. 
 
 ## Offer your own service
 
-If you have a skill, people are already searching for it. [List your service free](/services): say what you do, who it is for and your price. People find it by describing what they need.
+If you have a skill, [list your service free](/new): say what you do, who it is for and your price. People find it by describing what they need.

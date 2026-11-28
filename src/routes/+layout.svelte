@@ -90,8 +90,9 @@
 					>
 						<Menu size={17} />
 					</button>
-					<a href="/" aria-label="apexlinks home">
-						<img src="/logo.svg" alt="apexlinks" class="h-5 w-5" />
+					<a href="/" class="flex min-h-11 items-center gap-2" aria-label="apexlinks home">
+						<img src="/logo.svg" alt="" class="h-5 w-5" />
+						<span class="text-[15px] font-medium max-[359px]:hidden">apexlinks</span>
 					</a>
 				</div>
 				<!-- links live in the bottom bar on phones; only the sign-out stays up here -->
@@ -107,7 +108,7 @@
 							{:else}
 								<a
 									href={item.href}
-									class="group relative inline-flex min-h-11 items-center pb-0.5 text-[10px] uppercase tracking-[0.2em] transition-colors duration-300 {is_active(
+									class="group relative inline-flex min-h-11 items-center pb-0.5 text-[12px] transition-colors duration-300 {is_active(
 										item,
 										here
 									)
@@ -129,7 +130,7 @@
 					</div>
 					{#if data.user}
 						<button
-							class="flex items-center gap-1.5 text-[10px] uppercase tracking-[0.2em] text-mute transition-colors duration-300 hover:text-ink"
+							class="flex items-center gap-1.5 text-[12px] text-mute transition-colors duration-300 hover:text-ink"
 							onclick={sign_out}
 						>
 							<LogOut size={12} /> sign out
@@ -166,7 +167,7 @@
 			{#each nav as item (item.href)}
 				<a
 					href={item.href}
-					class="flex flex-col items-center gap-1 py-1.5 text-center text-[9px] uppercase tracking-[0.14em] transition-colors duration-300 {is_active(
+					class="flex flex-col items-center gap-1 py-1.5 text-center text-[12px] transition-colors duration-300 {is_active(
 						item,
 						here
 					)

@@ -48,7 +48,7 @@ export const handle: Handle = async ({ event, resolve }) => {
 	const markdown = request.headers.get('accept')?.includes('text/markdown');
 	if (request.method === 'GET' && markdown && url.pathname === '/') {
 		return new Response(
-			'# apexlinks\n\nfind products and services from real people, and message them directly. list what you make or offer for free.\n\nbrowse [products](/products), [services](/services), [people](/find), [rooms](/rooms) and [the board](/board).\n',
+			'# apexlinks\n\nfind products and services from real people, and message them directly. list what you make or offer for free.\n\nbrowse [products](/products), [services](/services), [people](/find) and [rooms](/rooms).\n',
 			{
 				headers: { 'content-type': 'text/markdown; charset=utf-8', vary: 'Accept' }
 			}

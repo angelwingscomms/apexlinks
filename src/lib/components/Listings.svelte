@@ -25,7 +25,7 @@
 <section class="mx-auto max-w-[900px] space-y-6 py-4">
 	<header class="flex flex-wrap items-start justify-between gap-5">
 		<div class="space-y-3">
-			<h1 class="h1">{name}s from real people</h1>
+			<h1 class="h1">{name}s near you or anywhere</h1>
 			<p class="max-w-prose text-base leading-relaxed text-ink-soft">{intro}</p>
 		</div>
 		<a class="btn btn-amber min-h-11" href="/new?k={k}"><Plus size={16} /> list a {name}</a>
@@ -52,7 +52,7 @@
 	{:else if shown.length}
 		<ul class="grid gap-2.5 sm:grid-cols-2">
 			{#each shown as l (l.i)}
-				<li><ListingCard {l} /></li>
+				<li><ListingCard {l} rough={!!here?.ip} /></li>
 			{/each}
 		</ul>
 	{:else}

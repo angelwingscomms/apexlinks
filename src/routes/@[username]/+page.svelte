@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { page } from '$app/stores';
+	import ListingCard from '$lib/components/ListingCard.svelte';
 	import MuteButton from '$lib/components/MuteButton.svelte';
 	import { local_time } from '$lib/tz';
 	import { nerve_line } from '$lib/tod';
@@ -8,6 +9,7 @@
 	let u = $state(data.u);
 	let muted = $state(data.muted as boolean);
 	let username = $derived(u.u || 'user');
+	let mine = $derived(data.id === $page.data.user?.id);
 	let shared = $derived((data.shared ?? []) as { id: string; name: string }[]);
 	let showAllShared = $state(false);
 
@@ -61,13 +63,12 @@
 </script>
 
 <section class="prof reveal mx-auto max-w-[560px]">
-	<div class="eyebrow">user</div>
-	<h1 class="display mt-3 mb-6 text-[clamp(24px,4vw,34px)]">{username}</h1>
+	<h1 class="display mb-6 text-[clamp(24px,4vw,34px)]">{username}</h1>
 	{#if data.nerve && data.nerve.n > 0}<p class="-mt-4 mb-6 text-xs text-mute">
 			{nerve_line(data.nerve)}
 		</p>{/if}
 
-	<div class="card mb-6 flex flex-col gap-3">
+	<div class="card mb-6 flex flex-col gap-3 empty:hidden">
 		{#if u.co}
 			<div class="flex items-baseline gap-3">
 				<span class="eyebrow w-[100px] shrink-0">country</span>
@@ -122,22 +123,16 @@
 		</div>
 	{/if}
 
-	<section id="posts" class="mb-6">
-		<p class="eyebrow mb-2">posts</p>
-		{#if data.posts.length}
-			<div class="space-y-2">
-				{#each data.posts as p (p.id)}
-					<a href="/p/{p.id}" class="card block hover:border-line-2">
-						<p class="whitespace-pre-wrap break-words text-[13.5px] leading-relaxed text-ink">
-							{p.x}
-						</p>
-					</a>
+	{#if data.listings.length}
+		<section class="mb-6">
+			<h2 class="eyebrow mb-2">{mine ? 'your listings' : 'listings'}</h2>
+			<ul class="grid gap-2.5">
+				{#each data.listings as l (l.i)}
+					<li><ListingCard {l} /></li>
 				{/each}
-			</div>
-		{:else}
-			<p class="text-[13px] text-mute">no posts yet</p>
-		{/if}
-	</section>
+			</ul>
+		</section>
+	{/if}
 
 	{#if shared.length}
 		<div class="card mb-6">
@@ -171,29 +166,33 @@
 		</div>
 	{/if}
 
-	<div class="card mb-6">
-		{#if commonText}
-			<p class="text-[13px] text-ink">{commonText}</p>
-		{:else}
-			<button class="btn text-[13px]" disabled={commonLoading} onclick={findCommon}>
-				{commonLoading ? 'thinking…' : 'what do we have in common?'}
-			</button>
-			{#if commonError === 'blank_profiles'}
-				<p class="mt-2 text-[12px] text-mute">
-					one of you hasn't said who they are yet — <a class="text-accent" href="/chatbot">write yours</a>.
-				</p>
-			{:else if commonError === 'busy'}
-				<p class="mt-2 text-[12px] text-mute">try again in a minute.</p>
+	{#if $page.data.user && !mine}
+		<div class="mb-6">
+			{#if commonText}
+				<p class="card text-[13px] text-ink">{commonText}</p>
+			{:else}
+				<button class="btn text-[13px]" disabled={commonLoading} onclick={findCommon}>
+					{commonLoading ? 'looking…' : 'find our common ground'}
+				</button>
+				{#if commonError === 'blank_profiles'}
+					<p class="mt-2 text-[12px] text-mute">
+						one of you has an empty profile. <a class="text-accent" href="/chatbot">write yours</a>.
+					</p>
+				{:else if commonError === 'busy'}
+					<p class="mt-2 text-[12px] text-mute">try again in a minute.</p>
+				{/if}
 			{/if}
-		{/if}
-	</div>
+		</div>
+	{/if}
 
 	<div class="flex gap-3">
-		<button class="btn btn-amber" onclick={() => goto('/chat/' + data.id)}>chat</button>
-		{#if data.id !== $page.data.user?.id}
+		{#if mine}
+			<a class="btn" href="/me">edit profile</a>
+		{:else}
+			<button class="btn btn-amber" onclick={() => goto('/chat/' + data.id)}>message</button>
 			<MuteButton target={data.id} kind="u" bind:muted label="notifications from this person" />
 		{/if}
-		{#if data.wu}
+		{#if data.wu && !mine}
 			<a
 				href={data.wu}
 				target="_blank"

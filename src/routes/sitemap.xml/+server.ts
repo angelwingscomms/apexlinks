@@ -20,6 +20,7 @@ export async function GET() {
 		['/blog', posts.map((p) => p.published).sort().at(-1) ?? ''],
 		['/contact', ''],
 		['/privacy', ''],
+		['/terms', ''],
 		...posts.map((p): [string, string] => [`/blog/${p.slug}`, p.published.slice(0, 10)]),
 		...all.map((l): [string, string] => [listing_path(l), day(l.d)])
 	];

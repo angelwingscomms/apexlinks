@@ -6,7 +6,7 @@
 </script>
 
 <Seo
-	title="products made and sold by real people · apexlinks"
+	title="products near you or anywhere · apexlinks"
 	description="browse products people make and sell on apexlinks: handmade goods, food, art, gadgets and more. search by what you need, message the maker directly, or list your own for free."
 	ld={[
 		{

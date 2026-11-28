@@ -211,7 +211,6 @@
 	>
 		<Plus size={15} /> start a room
 	</button>
-	<a class="btn mt-3 inline-flex" href="/whatsapp">whatsapp groups</a>
 </section>
 
 <Modal

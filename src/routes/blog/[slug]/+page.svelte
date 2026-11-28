@@ -60,7 +60,7 @@
 
 	<header class="mt-4">
 		<h1 class="display text-[clamp(24px,4.6vw,38px)] leading-[1.15]">{post.title}</h1>
-		<p class="mt-3 text-[12px] uppercase tracking-[0.18em] text-mute">{post.date}</p>
+		<p class="mt-3 text-[12px] text-mute">{post.date}</p>
 	</header>
 
 	<div class="prose mt-8 text-[15px] leading-[1.75] text-ink-soft">{@html post.html}</div>
@@ -88,8 +88,8 @@
 	<footer class="mt-10 border-t border-line pt-6">
 		<p class="text-[14px] leading-[1.6] text-ink-soft">
 			Prefer talking to reading? <a href="/" class="text-accent underline underline-offset-2"
-				>search rooms on apexlinks</a
-			> built around whatever you're into — no account to look.
+				>search apexlinks</a
+			>. No account needed to look.
 		</p>
 	</footer>
 </article>

@@ -28,6 +28,21 @@
 		}
 	});
 
+	// say why they are here: a seller or a buyer, not a returning chatter
+	const why = $derived(
+		next?.startsWith('/new')
+			? 'list'
+			: /^\/(services|products|chat|@)/.test(next ?? '')
+				? 'message'
+				: ''
+	);
+	const HEAD = { list: 'list it\nfree', message: 'send a\nmessage', '': 'sign\nin' };
+	const SUB = {
+		list: 'sign in or create an account, then add your listing.',
+		message: 'sign in or create an account, then send your message.',
+		'': 'one account to find, list and chat.'
+	};
+
 	// ref_code is synced from localStorage in onMount (browser-only) — reading localStorage
 	// again here would 500 on SSR, which runs this on the server for every logged-out visitor
 	function google_href() {
@@ -60,25 +75,23 @@
 <Seo title="sign in or join · apexlinks" description="sign in to apexlinks to list products and services and message people." noindex />
 
 <section class="reveal mx-auto mt-[8vh] max-w-[380px]">
-	<div class="eyebrow">apexlinks · {mode === 'login' ? 'sign in' : 'join'}</div>
+	<div class="eyebrow">apexlinks</div>
 	<h1 class="display mt-4 whitespace-pre-line text-[clamp(26px,5vw,38px)] leading-[0.96]">
-		{mode === 'login' ? 'welcome\nback' : 'begin\nhere'}
+		{mode === 'login' ? HEAD[why] : 'create\naccount'}
 	</h1>
 	<p class="mt-5 text-[13px] leading-[1.6] text-ink-soft">
-		{mode === 'login'
-			? 'your threads are waiting.'
-			: "one card, matched by what you're into — not what you look like."}
+		{SUB[why]}
 	</p>
 
 	<a class="btn btn-amber mt-5 w-full" href={google_href()}>continue with google</a>
 
-	<div class="my-4 flex items-center gap-2.5 text-[11px] uppercase tracking-[0.24em] text-faint">
+	<div class="my-4 flex items-center gap-2.5 text-[12px] text-faint">
 		<span class="h-px flex-1 bg-line"></span>or<span class="h-px flex-1 bg-line"></span>
 	</div>
 
 	<form onsubmit={submit} class="flex flex-col gap-2.5">
 		<input type="email" placeholder="email" bind:value={email} required />
-		<input type="password" placeholder="password · min 6" bind:value={pw} required minlength="6" />
+		<input type="password" placeholder="password (6+ characters)" bind:value={pw} required minlength="6" />
 		<button
 			class="btn btn-amber mt-1.5 flex w-full items-center justify-center gap-2"
 			type="submit"
@@ -98,5 +111,9 @@
 		>
 			{mode === 'login' ? 'create an account' : 'log in'}
 		</button>
+	</p>
+	<p class="mt-4 text-[12px] text-mute">
+		18 or older. by continuing you accept the <a class="text-accent" href="/terms">terms</a> and
+		<a class="text-accent" href="/privacy">privacy notes</a>.
 	</p>
 </section>

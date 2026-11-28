@@ -6,7 +6,11 @@ import {
 	Newspaper,
 	Package,
 	Plus,
-	UserRound
+	ShieldCheck,
+	ScrollText,
+	MessagesSquare,
+	UserRound,
+	UsersRound
 } from '@lucide/svelte';
 import type { Component } from 'svelte';
 
@@ -39,7 +43,7 @@ export const NAV: NavItem[] = [
 		href: '/',
 		label: 'home',
 		icon: House,
-		line: 'type what you need and see the products and services that match.',
+		line: 'search for anything you need.',
 		group: 'talk',
 		exact: true,
 		keys: ['search', 'discover', 'start', 'interests']
@@ -48,7 +52,7 @@ export const NAV: NavItem[] = [
 		href: '/new',
 		label: 'list',
 		icon: Plus,
-		line: 'list a product or service free. people near you, or anywhere, find it.',
+		line: 'sell or offer something, free.',
 		group: 'you',
 		cta: true,
 		keys: ['sell', 'offer', 'add', 'post', 'listing', 'new']
@@ -57,7 +61,7 @@ export const NAV: NavItem[] = [
 		href: '/chatbot',
 		label: 'ai',
 		icon: Bot,
-		line: 'talk to the ai. it gets to know you and writes who you are, so it can find your people.',
+		line: 'talk, and it writes your profile.',
 		group: 'you',
 		keys: ['voice', 'companion', 'gemini', 'grok', 'chatbot', 'card']
 	},
@@ -65,7 +69,7 @@ export const NAV: NavItem[] = [
 		href: '/chats',
 		label: 'chats',
 		icon: MessageCircle,
-		line: 'threads with photos, stickers, view-once media and calls.',
+		line: 'calls, stickers and view-once media.',
 		group: 'you',
 		auth: true,
 		keys: ['messages', 'dm', 'inbox', 'photos', 'calls']
@@ -74,7 +78,7 @@ export const NAV: NavItem[] = [
 		href: '/services',
 		label: 'services',
 		icon: BriefcaseBusiness,
-		line: 'find someone who can help, offer what you do, and talk directly.',
+		line: 'hire someone for a job.',
 		group: 'talk',
 		keys: ['work', 'hire', 'freelance', 'offer', 'skills']
 	},
@@ -82,16 +86,32 @@ export const NAV: NavItem[] = [
 		href: '/products',
 		label: 'products',
 		icon: Package,
-		line: 'find something made or sold by someone here. list what you make or sell.',
+		line: 'buy what people make and sell.',
 		group: 'talk',
 		keys: ['product', 'shop', 'sell', 'buy', 'store', 'make']
 	},
 	{
+		href: '/find',
+		label: 'people',
+		icon: UsersRound,
+		line: 'find someone by what they are into.',
+		group: 'talk',
+		keys: ['find', 'friends', 'interests']
+	},
+	{
+		href: '/rooms',
+		label: 'rooms',
+		icon: MessagesSquare,
+		line: 'group chats and calls by topic.',
+		group: 'talk',
+		keys: ['groups', 'communities', 'topics']
+	},
+	{
 		href: '/me',
-		label: 'your card',
+		label: 'your profile',
 		short: 'me',
 		icon: UserRound,
-		line: 'what you are into and a few lines about you. the more it says, the better your matches.',
+		line: 'your profile and settings.',
 		group: 'you',
 		auth: true,
 		keys: ['profile', 'account', 'settings', 'pin', 'interests']
@@ -100,9 +120,25 @@ export const NAV: NavItem[] = [
 		href: '/blog',
 		label: 'blog',
 		icon: Newspaper,
-		line: 'what we are building and why.',
+		line: 'short guides.',
 		group: 'read',
 		keys: ['writing', 'posts', 'news']
+	},
+	{
+		href: '/terms',
+		label: 'terms',
+		icon: ScrollText,
+		line: 'what is allowed here.',
+		group: 'read',
+		keys: ['rules', 'legal', 'age']
+	},
+	{
+		href: '/privacy',
+		label: 'privacy',
+		icon: ShieldCheck,
+		line: 'what we keep, and deleting it.',
+		group: 'read',
+		keys: ['data', 'delete', 'legal']
 	}
 ];
 

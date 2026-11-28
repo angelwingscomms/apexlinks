@@ -146,9 +146,9 @@
 
 <div class="mx-auto w-full max-w-[900px] pb-16">
 	<section class="pt-8 sm:pt-14">
-		<div class="eyebrow">apexlinks</div>
-		<h1 class="display mt-3 text-[clamp(34px,7vw,64px)]">
-			find it near you,<br /> or <span class="text-accent">anywhere.</span>
+		<h1 class="display text-[clamp(32px,6vw,56px)]">
+			find products and services,<br class="max-sm:hidden" /> near you or
+			<span class="text-accent">anywhere.</span>
 		</h1>
 
 		<form
@@ -200,7 +200,7 @@
 			{:else if searching}
 				{total ? `${summary} for “${shown_q}”` : `nothing for “${shown_q}” yet.`}
 			{:else}
-				products and services from real people. type anything.
+				type what you need, in your own words.
 			{/if}
 		</p>
 	</section>
@@ -213,13 +213,13 @@
 				</header>
 				<ul class="grid gap-2.5 sm:grid-cols-2">
 					{#each shown as l, i (l.i)}
-						<li class="reveal" style="--i:{i}"><ListingCard {l} /></li>
+						<li class="reveal" style="--i:{i}"><ListingCard {l} rough={!!here?.ip} /></li>
 					{/each}
 				</ul>
 			</section>
 		{:else if found.listings.length}
 			<p class="text-[13px] text-mute">
-				nothing {view === 'remote' ? 'that works anywhere' : 'near you'} yet.
+				nothing {view === 'remote' ? 'remote or shippable' : 'near you'} yet.
 				<button class="text-accent underline" onclick={() => (view = 'best')}
 					>show best match</button
 				>
@@ -334,9 +334,7 @@
 		margin-bottom: 12px;
 	}
 	.shelf h2 {
-		font-size: 10px;
-		letter-spacing: 0.24em;
-		text-transform: uppercase;
+		font-size: 13px;
 		color: var(--color-mute);
 	}
 	.shelf a {

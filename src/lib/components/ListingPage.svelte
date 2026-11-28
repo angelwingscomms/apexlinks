@@ -149,7 +149,8 @@
 	<header class="space-y-3">
 		<div class="eyebrow">{name}</div>
 		<h1 class="h1 break-words">{l.n}</h1>
-		{#if price}<p class="text-2xl text-ink tabular-nums">{price}</p>{/if}
+		{#if price}<p class="text-2xl text-ink tabular-nums">{price}</p>
+		{:else}<p class="text-sm text-mute">no price listed. ask in a message.</p>{/if}
 		<p class="flex flex-wrap gap-x-4 gap-y-1 text-sm text-ink-soft">
 			{#if l.pl}<span class="inline-flex items-center gap-1.5"><MapPin size={14} />{l.pl}</span
 				>{/if}
@@ -162,6 +163,13 @@
 	<p class="max-w-prose whitespace-pre-wrap break-words text-base leading-relaxed text-ink-soft">
 		{l.a}
 	</p>
+
+	{#if mine && (!price || !photos.length)}
+		<p class="card p-4 text-sm text-ink-soft">
+			add {[!photos.length && 'photos', !price && 'a price'].filter(Boolean).join(' and ')} so buyers
+			message you. <a class="text-accent underline" href="/new?i={l.i}">edit listing</a>
+		</p>
+	{/if}
 
 	{#if form?.e}<p class="text-sm text-danger" role="alert">{form.e}</p>{/if}
 

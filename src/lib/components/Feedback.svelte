@@ -1,6 +1,7 @@
 <script lang="ts">
 	import Modal from '$lib/components/Modal.svelte';
 	import { page } from '$app/stores';
+	import { Megaphone } from '@lucide/svelte';
 	let open = $state(false);
 	let text = $state('');
 	let busy = $state(false);
@@ -24,7 +25,16 @@
 	}
 </script>
 
-<button type="button" class="btn min-h-11" onclick={() => { sent = false; open = true; }}>feedback</button>
+<button
+	type="button"
+	class="flex h-11 w-11 items-center justify-center rounded-full text-ink-soft transition-colors duration-300 hover:bg-panel hover:text-ink"
+	aria-label="feedback"
+	title="feedback"
+	onclick={() => {
+		sent = false;
+		open = true;
+	}}><Megaphone size={16} /></button
+>
 <Modal bind:open title="feedback">
 	{#if sent}
 		<p role="status" class="text-ink">thank you for helping make apexlinks better.</p>

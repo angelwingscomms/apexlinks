@@ -1,12 +1,12 @@
 ---
 title: "Online chat rooms by topic: text, voice and video rooms worth joining"
-meta_description: "Chat rooms are back. Find online chat rooms by topic, see what is live before you join, and talk by text, voice or video with people who share your interests."
+meta_description: "Chat rooms are back. Find online chat rooms by topic, read before you join, and talk by text, voice or video with people who share your interests."
 published: 2026-11-25
 tags: [chat rooms, voice chat, community]
 secondary_keywords: [online chat rooms, chat rooms by topic, voice chat rooms, video chat rooms, free chat rooms]
 faq:
   - q: "Are there still online chat rooms?"
-    a: "Yes. Topic-based rooms are a growing way to meet people. On apexlinks you can browse live text, voice and video rooms and read them before joining."
+    a: "Yes. On apexlinks you can search rooms by topic, read them before joining, and talk by text, voice or video."
   - q: "Are the chat rooms free?"
     a: "Yes, browsing and joining rooms on apexlinks is free."
   - q: "Can I create my own room?"
@@ -30,7 +30,7 @@ Rooms also bring you back to the same people. That repeat contact is how chats t
 
 ## How rooms work on apexlinks
 
-Open [rooms](/rooms) to see what is live, sorted by topic. You can read a room without an account. Join when you want to talk, by text, voice or video. Can't find your topic? Start a room and let people find it.
+Open [rooms](/rooms) and search by topic. You can read a room without an account. Join when you want to talk, by text, voice or video. Can't find your topic? Start a room and let people find it.
 
 Calls are built for real conversation: clear voice and light video that work even on a slow connection.
 
@@ -48,4 +48,4 @@ Calls are built for real conversation: clear voice and light video that work eve
 - Be kind to newcomers. You were one too.
 - Tell us through the [contact page](/contact) about anyone who makes the room worse.
 
-[Browse live rooms](/rooms) and find one that fits you.
+[Search rooms](/rooms), or start the first one on your topic.

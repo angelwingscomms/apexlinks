@@ -6,11 +6,11 @@ tags: [safety, meeting people, online chat]
 secondary_keywords: [online safety tips, how to stay safe online, meeting strangers online safely, online scam red flags]
 faq:
   - q: "What are the biggest red flags when talking to someone online?"
-    a: "Asking for money, gift cards or crypto, pushing you to move to another app quickly, refusing to ever talk by voice or video, and rushing intimacy are the most common warning signs."
+    a: "Asking for money, gift cards or crypto, pressure to move somewhere private before you are ready, refusing to ever talk by voice or video, and rushing intimacy are the most common warning signs."
   - q: "Should I share my phone number?"
     a: "Not at first. Keep talking inside the app until you trust the person. In-app chat and calls let you leave without giving away your number."
   - q: "How do I report someone on apexlinks?"
-    a: "Use the report button on a board post, or send details through the feedback form on the contact page."
+    a: "Send the username and what happened through the feedback button at the top of any page."
 ---
 
 Most people you meet online are just people. A few are not. These ten rules keep you safe without making you paranoid.
@@ -18,7 +18,7 @@ Most people you meet online are just people. A few are not. These ten rules keep
 ## In chats
 
 1. **Keep personal details private at first.** No home address, workplace, school, or daily routine until you know someone well.
-2. **Stay in the app early on.** Chats and calls inside apexlinks let you leave at any time without giving away your number. Someone who pushes hard to move you to another app is a warning sign.
+2. **Share your number only when you want to.** Chats and calls here need no number. Many sellers use WhatsApp and that is normal; pressure, secrecy or a request for money is not.
 3. **Never send money.** Not for a ticket, an emergency, a "sure" investment or a gift card. This is the most common scam online, and it often comes after weeks of friendly chat.
 4. **Watch for rushed intimacy.** Big feelings very fast, or pressure for photos, is a reason to slow down, not speed up.
 
@@ -39,7 +39,7 @@ Most people you meet online are just people. A few are not. These ten rules keep
 
 ## How apexlinks helps
 
-- You can browse [rooms](/rooms), [people](/find) and the [board](/board) without an account, so you can look before you share anything.
+- You can browse [rooms](/rooms) and [people](/find) without an account, so you can look before you share anything.
 - apexlinks does not match you with random strangers. Every conversation starts from something you chose.
 - You choose what goes on your card. Read how your details are used in our [privacy notes](/privacy).
 

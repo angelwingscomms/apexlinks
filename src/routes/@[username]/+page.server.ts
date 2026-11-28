@@ -8,7 +8,7 @@ import { is_muted } from '$lib/server/mute';
 import { get_nerve } from '$lib/server/hub_client';
 import { resolve_tz } from '$lib/tz';
 import type { User } from '$lib/types';
-import { posts_by } from '$lib/server/posts';
+import { listings as store } from '$lib/server/listings';
 
 export const load: PageServerLoad = async ({ params, locals }) => {
 	await ensure(env);
@@ -27,7 +27,7 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 	const muted = me ? await is_muted(env, locals.x2_ws, me, id) : false;
 	const nerve = await get_nerve(env, locals.x2_ws, id);
 	const tz = await resolve_tz({ tz: u.tz, co: u.co });
-	const posts = await posts_by(env, id).catch(() => []);
+	const listings = await store.list(env, { by: id }).catch(() => []);
 	const alike = me && me !== id ? await alike_of(id, me).catch(() => null) : null;
 	// named one by one rather than spread, because everything returned here is serialised into
 	// the page html. Spreading leaks whatever field User gains next — that is how the email
@@ -40,7 +40,7 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 		muted,
 		nerve,
 		tz,
-		posts,
+		listings,
 		alike
 	};
 };

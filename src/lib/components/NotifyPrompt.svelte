@@ -61,7 +61,7 @@
 		{:else}
 			<p class="text-ink-soft">Turn on notifications so you never miss a message.</p>
 			<button
-				class="shrink-0 text-[11px] uppercase tracking-[0.18em] text-accent"
+				class="shrink-0 text-[12px] text-accent"
 				disabled={busy}
 				onclick={enable}
 			>

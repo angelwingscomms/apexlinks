@@ -40,4 +40,4 @@ Update the price when it changes, and remove items that are sold out. Fresh, acc
 
 ## Start now
 
-[List your first product free](/products). It takes a minute.
+[List your first product free](/new?k=p). It takes a minute.

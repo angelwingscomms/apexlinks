@@ -22,9 +22,9 @@
 
 <div class="mx-auto w-full max-w-[760px] py-10">
 	<div class="eyebrow">apexlinks · blog</div>
-	<h1 class="display text-[clamp(28px,5vw,44px)]">what we are building and why</h1>
+	<h1 class="display text-[clamp(28px,5vw,44px)]">guides</h1>
 	<p class="mt-4 max-w-[620px] leading-[1.7] text-ink-soft">
-		Notes on meeting people by what they are into, the rooms and the board, and what comes next.
+		Short guides on finding and listing products and services, and on rooms and chats.
 	</p>
 
 	<div class="mt-10 grid gap-4">
@@ -33,7 +33,7 @@
 				href="/blog/{post.slug}"
 				class="card group flex flex-col gap-2 p-5 transition-colors duration-300 hover:border-accent/40"
 			>
-				<span class="text-[11px] uppercase tracking-[0.18em] text-mute">{post.date}</span>
+				<span class="text-[12px] text-mute">{post.date}</span>
 				<h2 class="font-display text-[17px] font-medium leading-[1.35] group-hover:text-accent">
 					{post.title}
 				</h2>
@@ -53,7 +53,7 @@
 
 	<p class="mt-10 text-[13px] text-mute">
 		Prefer talking to reading? <a href="/" class="text-accent underline underline-offset-2"
-			>search rooms on apexlinks</a
-		> right now — no account to look.
+			>search apexlinks</a
+		> now. No account needed to look.
 	</p>
 </div>

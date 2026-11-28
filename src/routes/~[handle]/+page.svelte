@@ -579,7 +579,7 @@
 				class="truncate font-display text-[15px] font-medium tracking-[-0.01em] transition-colors duration-300 hover:text-accent"
 				>{g.name}</span
 			>
-			<span class="text-[9.5px] uppercase tracking-[0.18em] text-faint"
+			<span class="text-[12px] text-faint"
 				>{g.members.length} member{g.members.length === 1 ? '' : 's'}{inCall
 					? ` · in call`
 					: ''}</span
@@ -827,7 +827,7 @@
 					</span>
 				{/each}
 				{#if view_once}
-					<span class="text-[11px] uppercase tracking-[0.14em] text-accent">view once</span>
+					<span class="text-[12px] text-accent">view once</span>
 				{/if}
 			</div>
 		{/if}

@@ -51,4 +51,4 @@ Most online friendships fade because both people wait. Send the link, share the 
 
 Find people by shared interests, show up in the same places, move to voice, and follow up. Do that for a month and you will have people you look forward to talking to.
 
-Ready to try? [Tell apexlinks what you are into](/) and see who shares it.
+Ready to try? [Search for people by what you are into](/find) and see who shares it.

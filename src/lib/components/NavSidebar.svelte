@@ -8,9 +8,9 @@
 		$props();
 
 	const GROUPS: { id: NavItem['group']; title: string }[] = [
-		{ id: 'talk', title: 'meet people' },
+		{ id: 'talk', title: 'find' },
 		{ id: 'you', title: 'yours' },
-		{ id: 'read', title: 'elsewhere' }
+		{ id: 'read', title: 'about' }
 	];
 
 	let el: HTMLDialogElement | undefined = $state();
@@ -124,10 +124,10 @@
 							<span class="flex items-center gap-1.5 text-[13px] leading-tight">
 								{item.label}
 								{#if item.auth && !signed_in}
-									<span class="text-[9px] uppercase tracking-[0.18em] text-faint">account</span>
+									<span class="text-[12px] text-faint">account</span>
 								{/if}
 							</span>
-							<span class="mt-0.5 block truncate text-[11.5px] text-mute">{item.line}</span>
+							<span class="mt-0.5 block text-[12px] text-mute">{item.line}</span>
 						</span>
 					</a>
 				{/each}
@@ -136,7 +136,9 @@
 			{/each}
 		</nav>
 
-		<footer class="shrink-0 border-t border-line px-3 py-2 text-[10px] text-faint">
+		<footer
+			class="hidden shrink-0 border-t border-line px-3 py-2 text-[11px] text-mute [@media(pointer:fine)]:block"
+		>
 			<kbd>ctrl</kbd> + <kbd>k</kbd> anywhere · arrows to move · enter to open
 		</footer>
 	</div>

@@ -7,7 +7,7 @@
 <section class="mx-auto max-w-3xl py-6">
 	<h1 class="h1">contact apexlinks</h1>
 	<p class="mt-4 text-ink-soft">
-		Have a question, an idea, or a problem with apexlinks? Use the feedback button at the top of this page
+		Have a question, an idea, or a problem with apexlinks? Use the feedback button (the megaphone) at the top of this page
 		to tell us. You can open it from anywhere in the app, so you don’t have to leave the page where
 		you found a problem.
 	</p>
@@ -17,7 +17,7 @@
 		passwords, payment details, or other sensitive information in your message.
 	</p>
 	<p class="mt-4 text-ink-soft">
-		To report someone, use the report option where you found them. Feedback helps us understand what
+		To report someone, send their username and what happened through that button. Feedback helps us understand what
 		needs attention, but it is not an emergency service.
 	</p>
 </section>

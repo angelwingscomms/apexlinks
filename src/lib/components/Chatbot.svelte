@@ -5,7 +5,15 @@
 	import { Mic, MicOff, PhoneOff, LoaderCircle, AudioLines } from '@lucide/svelte';
 	import DescriptionBox from '$lib/components/DescriptionBox.svelte';
 
-	let { data, signed_in = true }: { data: { about: string }; signed_in?: boolean } = $props();
+	let {
+		data,
+		signed_in = true,
+		join
+	}: {
+		data: { about: string };
+		signed_in?: boolean;
+		join?: () => Promise<boolean>;
+	} = $props();
 
 	let about = $derived(data.about);
 	// bumps on each merge so the panel fades in once and the change is noticed
@@ -88,7 +96,7 @@
 		>
 			{#each rows as row, i (i)}
 				<div class="text-sm {row.r === 'u' ? 'text-ink' : 'text-ink-soft'}">
-					<span class="text-[10px] uppercase tracking-[0.2em] text-ink-soft">
+					<span class="text-[12px] text-ink-soft">
 						{row.r === 'u' ? 'you' : 'apexlinks'}
 					</span>
 					<p class="mt-1 whitespace-pre-wrap">{row.t}</p>
@@ -113,7 +121,12 @@
 	{/if}
 
 	<div class="flex items-center gap-2">
-		{#if !signed_in}
+		{#if !signed_in && join}
+			<button class={BTN} onclick={async () => (await join()) && start()}>
+				<Mic size={16} />
+				talk
+			</button>
+		{:else if !signed_in}
 			<a class={BTN} href={resolve('/login?next=%2F')}>sign in to talk</a>
 		{:else if phase === 'live'}
 			<button class={ICON} onclick={toggle_mute} aria-label={muted ? 'unmute' : 'mute'}>
@@ -142,7 +155,7 @@
 			<!-- grok is off until the XAI secret exists (wrangler.jsonc); gemini only for now
 			{#each [['gemini', 'gemini'], ['grok', 'grok']] as const as [v, label] (v)}
 				<button
-					class="text-xs uppercase tracking-[0.2em] {who === v ? 'text-ink' : 'text-ink-soft'}"
+					class="text-xs text-[12px] {who === v ? 'text-ink' : 'text-ink-soft'}"
 					aria-pressed={who === v}
 					onclick={() => (who = v)}
 				>

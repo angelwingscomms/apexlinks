@@ -52,7 +52,7 @@
 	<input autofocus class="mb-2 text-[13px]" placeholder="search emoji…" bind:value={q} />
 	{#if !searching && recent.length}
 		<div class="mb-2">
-			<div class="mb-1 text-[10.5px] uppercase tracking-[0.16em] text-mute">recent</div>
+			<div class="mb-1 text-[12px] text-mute">recent</div>
 			<div class="grid grid-cols-12 gap-1">
 				{#each recent as e (e)}
 					<button
@@ -87,7 +87,7 @@
 		{#if sections.length}
 			{#each sections as s (s.key)}
 				<div
-					class="sticky top-0 z-10 border-b border-line bg-panel-solid px-1 py-1.5 text-[10.5px] uppercase tracking-[0.16em] text-mute"
+					class="sticky top-0 z-10 border-b border-line bg-panel-solid px-1 py-1.5 text-[12px] text-mute"
 				>
 					{s.label}
 				</div>

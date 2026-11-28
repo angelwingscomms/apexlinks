@@ -2,24 +2,31 @@
 	import Seo from '$lib/components/Seo.svelte';
 </script>
 
-<Seo title="privacy · apexlinks" description="how apexlinks uses profile details, listings, conversations, location and feedback." />
+<Seo title="privacy · apexlinks" description="what apexlinks keeps, who processes it, who can see it, and how to delete it." />
 
-<section class="mx-auto max-w-3xl py-6">
-	<h1 class="h1">privacy on apexlinks</h1>
-	<p class="mt-4 text-ink-soft">
-		Red uses the details you provide to run your account and help you find people. These can include
-		your profile, interests, location and messages. Country and state preferences used to find
-		people are compared with the locations people have saved in their profiles. You can edit your
-		profile from the app.
+<section class="mx-auto max-w-3xl space-y-4 py-6 text-ink-soft">
+	<h1 class="h1 text-ink">privacy</h1>
+	<p>apexlinks is for people 18 or older.</p>
+	<h2 class="pt-3 text-lg text-ink">what we keep</h2>
+	<p>
+		your sign-in details, your profile, your listings and photos, your messages and files, what you
+		ask to be told about, and your feedback. cookies keep you signed in and remember your area.
 	</p>
-	<p class="mt-4 text-ink-soft">
-		When you use the feedback form, apexlinks receives your message and the path of the page you were on.
-		If you are signed in, the feedback is associated with your account. Avoid including passwords or
-		payment details in feedback. The app uses cookies to maintain your session and device account.
+	<h2 class="pt-3 text-lg text-ink">who can see it</h2>
+	<p>
+		your profile and listings are public. a listing shows its area, never your exact spot, and shows
+		your WhatsApp number if you add one. a number on your profile is shown only to signed-in people.
 	</p>
-	<p class="mt-4 text-ink-soft">
-		Red uses service providers to host the app and support its features. Conversations with the AI
-		companion use an AI service. You can use the feedback button to ask a question about your data
-		or report a privacy concern. Please consider what you share when talking to another person.
+	<h2 class="pt-3 text-lg text-ink">who helps us process it</h2>
+	<p>
+		we use hosting and database providers, AI services for search, matching and the AI you talk to, a
+		service that turns your coordinates into a place name when you share your location, Google if you
+		sign in with it, and Paystack if you buy credits. they handle data under their own terms.
+	</p>
+	<h2 class="pt-3 text-lg text-ink">deleting it</h2>
+	<p>
+		you can edit your profile and edit or remove your listings yourself. to delete your account, sign
+		in and ask with the feedback button at the top of any page. messages you already sent may stay in
+		the other person’s chat.
 	</p>
 </section>

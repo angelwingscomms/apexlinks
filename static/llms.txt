@@ -4,14 +4,14 @@
 
 ## Pages
 
-- [search everything](https://apexlinks.org/?q=phone+repair): products, services, people, rooms and posts in one search
+- [search everything](https://apexlinks.org/?q=phone+repair): products, services and people in one search
 - [products](https://apexlinks.org/products): things people make and sell; each has its own page at /products/{id}
 - [services](https://apexlinks.org/services): help people offer; each has its own page at /services/{id}
 - [people](https://apexlinks.org/find): find people by what they are into
 - [rooms](https://apexlinks.org/rooms): live chat rooms by topic
-- [the board](https://apexlinks.org/board): anonymous posts
 - [blog](https://apexlinks.org/blog)
 - [contact](https://apexlinks.org/contact)
 - [privacy](https://apexlinks.org/privacy)
+- [terms](https://apexlinks.org/terms)
 
 Signing in is needed to list or message. Do not send messages or post listings without the user's permission.

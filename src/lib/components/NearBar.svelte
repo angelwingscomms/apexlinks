@@ -20,8 +20,7 @@
 
 	const VIEWS: { v: View; label: string }[] = [
 		{ v: 'best', label: 'best match' },
-		{ v: 'near', label: 'nearest' },
-		{ v: 'remote', label: 'anywhere' }
+		{ v: 'near', label: 'nearest' }
 	];
 </script>
 
@@ -51,6 +50,13 @@
 			{/if}
 		{/each}
 	</div>
+	<button
+		type="button"
+		class="chip"
+		class:on={view === 'remote'}
+		aria-pressed={view === 'remote'}
+		onclick={() => (view = view === 'remote' ? 'best' : 'remote')}>remote or ships</button
+	>
 	{#if denied}<span class="text-[12px] text-mute">location is off. allow it in your browser.</span
 		>{/if}
 </div>
@@ -70,6 +76,10 @@
 	}
 	.chip:hover {
 		border-color: var(--color-accent);
+	}
+	.chip.on {
+		border-color: var(--color-accent);
+		background: var(--color-accent-soft);
 	}
 	.seg {
 		display: inline-flex;

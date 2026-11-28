@@ -87,7 +87,7 @@
 				title="make a sticker from an image"
 			>
 				{#if busy}<LoaderCircle size={16} class="animate-spin" />{:else}<Plus size={16} />{/if}
-				<span class="text-[9.5px] uppercase tracking-[0.14em]">new</span>
+				<span class="text-[12px]">new</span>
 				<input type="file" accept="image/*" class="hidden" onchange={add} disabled={busy} />
 			</label>
 			{#each mine as key (key)}

@@ -86,7 +86,7 @@
 		: 'self-start'}"
 >
 	{#if !mine && sender_name}
-		<span class="px-1 text-[10px] uppercase tracking-[0.14em] text-mute">{sender_name}</span>
+		<span class="px-1 text-[12px] text-mute">{sender_name}</span>
 	{/if}
 
 	{#if m.dx}
@@ -155,7 +155,7 @@
 				</div>
 			{/if}
 			{#if m.fw}
-				<div class="mb-1 text-[9.5px] uppercase tracking-[0.12em] opacity-60">forwarded</div>
+				<div class="mb-1 text-[12px] opacity-60">forwarded</div>
 			{/if}
 
 			{#if m.sk && !m.vo}

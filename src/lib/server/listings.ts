@@ -163,11 +163,21 @@ export const listings = {
 	/** newest first, or closest in meaning to q; `vec` skips the embedding when the caller has one */
 	async list(
 		env: AiEnv,
-		{ q = '', vec, k, limit = LIMIT }: { q?: string; vec?: number[]; k?: Kind; limit?: number } = {}
+		{
+			q = '',
+			vec,
+			k,
+			by,
+			limit = LIMIT
+		}: { q?: string; vec?: number[]; k?: Kind; by?: string; limit?: number } = {}
 	) {
 		if (q.length > 200) throw new ListingError(400, 'search must be 200 characters or less');
 		const c = await client(env);
-		const filter = k ? { must: [{ key: 'k', match: { value: k } }] } : undefined;
+		const must = [
+			...(k ? [{ key: 'k', match: { value: k } }] : []),
+			...(by ? [{ key: 'u', match: { value: by } }] : [])
+		];
+		const filter = must.length ? { must } : undefined;
 		if (!q)
 			return views(
 				env,
