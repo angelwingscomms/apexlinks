@@ -36,11 +36,11 @@
 				? 'message'
 				: ''
 	);
-	const HEAD = { list: 'list it\nfree', message: 'send a\nmessage', '': 'sign\nin' };
+	const HEAD = { list: 'post your\nlisting', message: 'sign in to\nmessage', '': 'sign\nin' };
 	const SUB = {
-		list: 'sign in or create an account, then add your listing.',
-		message: 'sign in or create an account, then send your message.',
-		'': 'one account to find, list and chat.'
+		list: 'sign in or create an account to post your listing.',
+		message: 'sign in or create an account so you can send messages.',
+		'': 'sign in to post listings and message people.'
 	};
 
 	// ref_code is synced from localStorage in onMount (browser-only) — reading localStorage

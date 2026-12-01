@@ -4,9 +4,9 @@
 export const SITE = 'apexlinks';
 export const HOST = 'apexlinks.org';
 export const ORIGIN = `https://${HOST}`;
-export const TAGLINE = 'find products and services near you or anywhere';
+export const TAGLINE = 'find what you need, near you or anywhere';
 export const DESC =
-	'apexlinks is where people list what they make, sell and offer. search by what you need, see who offers it, and message them directly. free to list.';
+	'search for local services, handmade goods, and people who can help — then message them directly. free to list what you sell or offer.';
 export const OG_IMAGE = `${ORIGIN}/og.png`;
 
 // signed-in or one-person pages. they are crawlable so a stale index entry can be dropped, but

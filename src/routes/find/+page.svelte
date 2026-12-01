@@ -80,12 +80,12 @@
 	}
 </script>
 
-<Seo title="find people by what they are into · apexlinks" description="search people by what they are actually into, their age and their city, instead of whoever is nearest. no signup needed to look." />
+<Seo title="find people · apexlinks" description="find people by what they're into, their age, or where they live. no account needed to browse." />
 
 <section>
 	<div class="eyebrow">find people</div>
 	<h1 class="display mt-2 mb-5 text-[clamp(24px,4vw,34px)] leading-[0.98]">
-		search for <em class="not-italic text-accent">someone</em> specific.
+		find <em class="not-italic text-accent">people</em> by what they’re into.
 	</h1>
 
 	<div class="flex flex-row gap-2 sm:gap-3">
@@ -96,7 +96,7 @@
 			/>
 			<input
 				class="w-full py-2.5 pr-3 pl-9 text-[13px]"
-				placeholder="search by vibe, craft, tags…"
+				placeholder="search by interests, skills, or keywords…"
 				bind:value={q}
 				onkeydown={(e) => e.key === 'Enter' && search()}
 			/>

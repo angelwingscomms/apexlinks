@@ -6,8 +6,8 @@
 </script>
 
 <Seo
-	title="services near you or remote · apexlinks"
-	description="find someone who can help: design, repairs, tutoring, photography, coding, beauty and more. search by what you need, message them directly, or offer your own service for free."
+	title="services · apexlinks"
+	description="find people offering design, repairs, tutoring, photography, coding, beauty and more — nearby or remote. message them directly, or list what you do for free."
 	ld={[
 		{
 			'@context': 'https://schema.org',
@@ -30,5 +30,5 @@
 <Listings
 	{data}
 	k="s"
-	intro="people who can help. describe the job, then message them. offer yours free."
+	intro="find someone who can help and message them directly — or post what you do for free."
 />

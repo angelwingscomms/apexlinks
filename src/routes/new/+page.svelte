@@ -72,25 +72,25 @@
 	}
 </script>
 
-<Seo title="list something · apexlinks" description="list a product or service free" path="/new" />
+<Seo title="post a listing · apexlinks" description="post a product or service for free on apexlinks" path="/new" />
 
 <section class="mx-auto max-w-xl space-y-7 py-4">
 	<header class="space-y-2">
-		<div class="eyebrow">{l ? 'edit listing' : 'list it free'}</div>
-		<h1 class="h1">{l ? 'edit your listing' : 'what do you offer?'}</h1>
+		<div class="eyebrow">{l ? 'edit listing' : 'new listing'}</div>
+		<h1 class="h1">{l ? 'edit your listing' : 'what are you listing?'}</h1>
 	</header>
 
 	{#if data.asks.length}
 		<div class="card space-y-3 p-4">
 			<p class="text-sm text-ink-soft">
-				people {data.here?.pl ? `near ${data.here.pl}` : 'here'} are looking for:
+				people {data.here?.pl ? `around ${data.here.pl}` : 'nearby'} are looking for:
 			</p>
 			<div class="flex flex-wrap gap-2">
 				{#each data.asks as a (a)}
 					<button type="button" class="ask" onclick={() => (n = a)}>{a}</button>
 				{/each}
 			</div>
-			<p class="text-[12px] text-mute">offer one, and you can send it to them.</p>
+			<p class="text-[12px] text-mute">tap one to fill your title — we’ll let them know once you post.</p>
 		</div>
 	{/if}
 
@@ -110,7 +110,7 @@
 
 		<div class="space-y-2">
 			<span class="block text-sm text-ink-soft"
-				>photos <span class="text-mute">(listings with photos get far more messages)</span></span
+				>photos <span class="text-mute">(a couple of clear photos help a lot)</span></span
 			>
 			<div class="grid grid-cols-3 gap-2">
 				{#each photos as p, i (p.src)}
@@ -187,7 +187,7 @@
 				required
 				maxlength="2000"
 				rows="5"
-				placeholder="what it is, what is included, how long it takes"
+				placeholder="tell people what it is, what’s included, and how it works"
 				class="text-base leading-relaxed">{l?.a ?? ''}</textarea
 			>
 		</div>
@@ -228,8 +228,8 @@
 			</div>
 			<p class="text-[12px] text-mute">
 				{denied
-					? 'location is off. allow it in your browser, or switch on remote below.'
-					: 'buyers see the area and how far it is, never your exact spot.'}
+					? 'location is off — enable it in your browser, or turn on remote below.'
+					: 'people only see your general area and distance, never your exact address.'}
 			</p>
 			{#if spot}
 				<input type="hidden" name="lat" value={spot.lat} />
@@ -242,10 +242,10 @@
 			<span class="space-y-0.5">
 				<span class="flex items-center gap-2 text-base"
 					><Globe size={16} class="text-accent" />{k === 's'
-						? 'I can do it remotely'
-						: 'I can ship it, or it is online'}</span
+						? 'i can do this remotely'
+						: 'i can ship it or deliver online'}</span
 				>
-				<span class="block text-[12px] text-mute">buyers anywhere will see it, not only nearby</span
+				<span class="block text-[12px] text-mute">people anywhere can find it, not just nearby</span
 				>
 			</span>
 			<input type="checkbox" name="r" bind:checked={remote} />
@@ -253,7 +253,7 @@
 
 		<div class="space-y-2">
 			<label for="wa" class="block text-sm text-ink-soft"
-				>WhatsApp <span class="text-mute">(optional)</span></label
+				>whatsapp <span class="text-mute">(optional)</span></label
 			>
 			<div class="relative">
 				<MessageCircle
@@ -271,7 +271,7 @@
 					class="min-h-11 pl-10 text-base tabular-nums"
 				/>
 			</div>
-			<p class="text-[12px] text-mute">buyers can message you there in one tap.</p>
+			<p class="text-[12px] text-mute">lets people reach you on whatsapp in one tap.</p>
 		</div>
 
 		{#if form?.e}<p class="text-sm text-danger" role="alert">{form.e}</p>{/if}
@@ -280,7 +280,7 @@
 			class="btn btn-amber min-h-12 w-full text-base"
 			type="submit"
 			disabled={busy || uploading}
-			>{busy ? 'saving…' : uploading ? 'adding photos…' : l ? 'save' : 'list it'}</button
+			>{busy ? 'saving…' : uploading ? 'adding photos…' : l ? 'save changes' : 'post listing'}</button
 		>
 	</form>
 </section>

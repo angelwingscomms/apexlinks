@@ -147,7 +147,7 @@
 <div class="mx-auto w-full max-w-[900px] pb-16">
 	<section class="pt-8 sm:pt-14">
 		<h1 class="display text-[clamp(32px,6vw,56px)]">
-			find products and services,<br class="max-sm:hidden" /> near you or
+			find what you need,<br class="max-sm:hidden" /> near you or
 			<span class="text-accent">anywhere.</span>
 		</h1>
 
@@ -156,7 +156,7 @@
 			role="search"
 			onsubmit={(e) => (e.preventDefault(), clearTimeout(timer), run(norm(q)))}
 		>
-			<label class="sr-only" for="into">what do you need?</label>
+			<label class="sr-only" for="into">what are you looking for?</label>
 			<div class="relative">
 				<Search
 					size={20}
@@ -169,7 +169,7 @@
 					enterkeyhint="search"
 					autocomplete="off"
 					maxlength="120"
-					placeholder="what do you need?"
+					placeholder="try phone repair, logo design, leather bag…"
 					bind:value={q}
 					oninput={typed}
 				/>
@@ -192,15 +192,15 @@
 
 		<p class="mt-4 min-h-5 text-[12.5px] text-mute" aria-live="polite">
 			{#if failed}
-				search did not answer. <button class="text-accent underline" onclick={() => run(norm(q))}
+				search didn’t respond. <button class="text-accent underline" onclick={() => run(norm(q))}
 					>try again</button
 				>
 			{:else if found.busy}
-				search is busy for a moment — here is what is new instead.
+				search is a little busy right now, so here’s what’s new instead.
 			{:else if searching}
 				{total ? `${summary} for “${shown_q}”` : `nothing for “${shown_q}” yet.`}
 			{:else}
-				type what you need, in your own words.
+				just type what you’re looking for — we’ll match nearby and remote listings.
 			{/if}
 		</p>
 	</section>
@@ -260,15 +260,15 @@
 				{#if wanted}
 					<Check size={22} class="shrink-0 text-accent" />
 					<p class="flex-1 text-[15px]">
-						done. you will get a message in chats when someone lists “{wanted}”.
+						got it — we’ll message you as soon as someone lists “{wanted}”.
 					</p>
 				{:else}
 					<div class="flex-1">
 						<h2 class="font-display text-[19px]">
-							no one {here?.pl ? `near ${here.pl}` : 'near you'} offers “{shown_q}” yet.
+							nobody {here?.pl ? `around ${here.pl}` : 'nearby'} has listed “{shown_q}” yet.
 						</h2>
 						<p class="mt-1 text-[13.5px] text-ink-soft">
-							we will message you when someone does. sellers see that people want it.
+							leave a heads-up and we’ll message you when someone posts it.
 						</p>
 						{#if form?.e}<p class="mt-2 text-sm text-danger" role="alert">{form.e}</p>{/if}
 					</div>
@@ -286,7 +286,7 @@
 					>
 						<input type="hidden" name="q" value={shown_q} />
 						<button class="btn btn-amber shrink-0" disabled={asking}
-							><BellRing size={15} /> {asking ? 'saving…' : 'tell me when someone does'}</button
+							><BellRing size={15} /> {asking ? 'saving…' : 'let me know when someone posts it'}</button
 						>
 					</form>
 				{/if}
@@ -295,13 +295,13 @@
 
 		<section class="cta card flex flex-col gap-5 p-6 sm:flex-row sm:items-center sm:p-8">
 			<div class="flex-1">
-				<h2 class="font-display text-[22px] tracking-[-0.01em]">sell or offer something?</h2>
+				<h2 class="font-display text-[22px] tracking-[-0.01em]">got something to sell or offer?</h2>
 				<p class="mt-1.5 max-w-[48ch] text-[14px] leading-[1.6] text-ink-soft">
-					get found by people near you, and anywhere if you work remotely. takes a minute. you get
-					your own page to share. no fees.
+					post it in a minute and get your own link to share. people nearby can find you — or anyone,
+					if you ship or work online. completely free.
 				</p>
 			</div>
-			<a class="btn btn-amber shrink-0" href="/new"><Plus size={15} /> list it free</a>
+			<a class="btn btn-amber shrink-0" href="/new"><Plus size={15} /> post a listing</a>
 		</section>
 	</div>
 </div>

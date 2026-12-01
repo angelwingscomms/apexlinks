@@ -6,8 +6,8 @@
 </script>
 
 <Seo
-	title="products near you or anywhere · apexlinks"
-	description="browse products people make and sell on apexlinks: handmade goods, food, art, gadgets and more. search by what you need, message the maker directly, or list your own for free."
+	title="products · apexlinks"
+	description="browse things people make and sell on apexlinks — handmade goods, food, art, gadgets and more. message sellers directly or list your own for free."
 	ld={[
 		{
 			'@context': 'https://schema.org',
@@ -30,5 +30,5 @@
 <Listings
 	{data}
 	k="p"
-	intro="things people make and sell. describe what you need, then message the maker. list yours free."
+	intro="browse things people make and sell, message them directly, or list your own for free."
 />

@@ -109,7 +109,7 @@
 	}
 </script>
 
-<Seo title="live chat rooms by topic · apexlinks" description="browse live conversation rooms by topic. read or join one without an account: text, voice and video rooms built around real interests." />
+<Seo title="chat rooms · apexlinks" description="join live chat rooms by topic — text, voice, and video. no account needed to look around." />
 
 <section class="mb-8">
 	<div class="eyebrow">your rooms</div>
@@ -200,7 +200,7 @@
 			{/each}
 		</ul>
 	{:else if searching === false && q}
-		<p class="mt-6 text-[13px] text-faint">nothing matched. start the room yourself.</p>
+		<p class="mt-6 text-[13px] text-faint">no rooms matched — want to start one?</p>
 	{/if}
 </section>
 
@@ -223,7 +223,7 @@
 		<textarea
 			bind:value={description}
 			rows="3"
-			placeholder="what is this room about? this is what people search against."></textarea>
+			placeholder="what’s this room about? people will find it using this."></textarea>
 		<div
 			class="flex min-h-[38px] flex-wrap items-center gap-2 rounded-[10px] border border-line bg-panel-solid px-3 py-2 transition-colors duration-300 focus-within:border-accent"
 		>
@@ -294,6 +294,6 @@
 			{/each}
 		</ul>
 	{:else}
-		<p class="mt-4 text-[13px] text-faint">nothing yet — search above, or start your own.</p>
+		<p class="mt-4 text-[13px] text-faint">you haven’t joined any rooms yet. search above or start one.</p>
 	{/if}
 </section>
