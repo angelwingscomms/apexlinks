@@ -1,9 +1,19 @@
 <script lang="ts">
 	import Seo from '$lib/components/Seo.svelte';
 	import { ORIGIN } from '$lib/seo';
+	import { Share2, Check } from '@lucide/svelte';
 	let { data } = $props();
 	const post = data.post;
 	const url = `${ORIGIN}/blog/${post.slug}`;
+	let copied = $state(false);
+	async function share() {
+		try {
+			if (navigator.share) return await navigator.share({ title: post.title, url });
+			await navigator.clipboard.writeText(url);
+			copied = true;
+			setTimeout(() => (copied = false), 2000);
+		} catch {}
+	}
 
 	const ld = [
 		{
@@ -49,7 +59,13 @@
 	];
 </script>
 
-<Seo title={post.title} description={post.description} path="/blog/{post.slug}" type="article" {ld} />
+<Seo
+	title={post.title}
+	description={post.description}
+	path="/blog/{post.slug}"
+	type="article"
+	{ld}
+/>
 
 <article class="mx-auto w-full max-w-[720px] py-10">
 	<nav class="text-[12px] text-mute">
@@ -60,7 +76,12 @@
 
 	<header class="mt-4">
 		<h1 class="display text-[clamp(24px,4.6vw,38px)] leading-[1.15]">{post.title}</h1>
-		<p class="mt-3 text-[12px] text-mute">{post.date}</p>
+		<div class="mt-3 flex items-center justify-between gap-3">
+			<p class="text-[12px] text-mute">{post.date}</p>
+			<button class="btn min-h-9 px-3 text-[12px]" onclick={share}>
+				{#if copied}<Check size={13} /> copied{:else}<Share2 size={13} /> share{/if}
+			</button>
+		</div>
 	</header>
 
 	<div class="prose mt-8 text-[15px] leading-[1.75] text-ink-soft">{@html post.html}</div>
@@ -95,9 +116,7 @@
 
 	{#if data.related.length}
 		<section class="mt-12 border-t border-line pt-8">
-			<h2 class="font-display text-[1.4em] font-medium tracking-[-0.01em] text-ink">
-				more guides
-			</h2>
+			<h2 class="font-display text-[1.4em] font-medium tracking-[-0.01em] text-ink">more guides</h2>
 			<ul class="mt-4 grid gap-2.5">
 				{#each data.related as r (r.slug)}
 					<li>

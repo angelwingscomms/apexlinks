@@ -45,14 +45,17 @@ const problem = (status: number, error: string, message: string) =>
 // same: ranked matches, paged, optionally as server-sent events.
 async function answer(
 	c: Caller,
-	args: { q: string; limit: number; offset: number; streaming: boolean }
+	args: { q: string; limit: number; offset: number; streaming: boolean; idem?: string | null }
 ) {
 	const { q } = args;
 	const headers = {
 		'cache-control': 'public, max-age=300',
 		'access-control-allow-origin': '*',
 		'x-api-version': API_VERSION,
-		...rate_headers()
+		...rate_headers(),
+		// the API is read-only, so a retry with the same key is already the same answer. Echoing
+		// the key lets a client correlate a retry without us storing anything.
+		...(args.idem ? { 'Idempotency-Key': args.idem } : {})
 	};
 	if (!q)
 		return json(
@@ -193,7 +196,8 @@ export const POST: RequestHandler = async ({
 			q: norm(body.query ?? body.q ?? ''),
 			limit,
 			offset,
-			streaming: body.prefer?.streaming === true
+			streaming: body.prefer?.streaming === true,
+			idem: request.headers.get('idempotency-key')
 		}
 	);
 };

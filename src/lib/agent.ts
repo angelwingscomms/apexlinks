@@ -267,7 +267,17 @@ export const openapi = () => {
 		summary: 'NLWeb POST search',
 		description:
 			'The NLWeb JSON shape: { "query": "...", "limit"?, "offset"?, "prefer": { "streaming": true } }. Same answer as GET, including server-sent events when streaming is preferred.',
-		parameters: [version_param],
+		parameters: [
+			version_param,
+			{
+				name: 'Idempotency-Key',
+				in: 'header',
+				required: false,
+				description:
+					'optional client key, echoed back. The API is read-only, so a retry is already idempotent.',
+				schema: { type: 'string', maxLength: 255 }
+			}
+		],
 		requestBody: {
 			required: true,
 			content: {
