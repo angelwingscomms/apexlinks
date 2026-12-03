@@ -104,6 +104,8 @@ async function answer(
 			? `${ORIGIN}/ask?q=${encodeURIComponent(q)}&limit=${args.limit}&offset=${args.offset + args.limit}`
 			: null;
 	const answer = {
+		// NLWeb's required response metadata, alongside the fields this API adds
+		_meta: { response_type: 'answer', response_format: 'conversational_search', version: '0.55' },
 		query: q,
 		results,
 		total: all.length,
@@ -114,20 +116,37 @@ async function answer(
 		more: `${ORIGIN}/?q=${encodeURIComponent(q)}`
 	};
 
-	// NLWeb streaming: the same answer as server-sent events when asked for it
+	// NLWeb streaming (spec 6.1): start with _meta, one result event per item, complete last
 	if (args.streaming) {
 		const frame = (event: string, data: unknown) =>
 			`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`;
+		const meta = {
+			response_type: 'answer',
+			response_format: 'conversational_search',
+			version: '0.55'
+		};
 		const body = [
-			frame('start', { query: q, api_version: API_VERSION }),
-			...results.map((r) => frame('result', r)),
-			frame('complete', { query: q, total: all.length, returned: results.length, next }),
-			frame('end', { query: q })
+			frame('start', { _meta: { ...meta, streaming: true } }),
+			...results.map((r, index) =>
+				frame('result', {
+					index,
+					item: {
+						'@type': r.kind === 'person' ? 'Person' : r.kind === 'product' ? 'Product' : 'Service',
+						name: r.name,
+						url: r.url,
+						description: r.description,
+						...('price' in r && r.price ? { price: r.price } : {}),
+						...('place' in r && r.place ? { location: r.place } : {}),
+						...('handle' in r && r.handle ? { identifier: `@${r.handle}` } : {})
+					}
+				})
+			),
+			frame('complete', { _meta: meta })
 		].join('');
 		return new Response(body, {
 			headers: {
-				'content-type': 'text/event-stream; charset=utf-8',
-				'cache-control': 'no-store',
+				'content-type': 'text/event-stream',
+				'cache-control': 'no-cache',
 				'access-control-allow-origin': '*',
 				'x-api-version': API_VERSION,
 				...rate_headers()
@@ -181,7 +200,7 @@ export const POST: RequestHandler = async ({
 	const version_error = bad_version(request.headers.get(API_VERSION_HEADER));
 	if (version_error) return problem(400, 'unsupported_api_version', version_error);
 	const body = (await request.json().catch(() => null)) as {
-		query?: string;
+		query?: string | { text?: string };
 		q?: string;
 		limit?: number;
 		offset?: number;
@@ -193,7 +212,11 @@ export const POST: RequestHandler = async ({
 	return answer(
 		{ locals, platform, origin: url.origin, ip: getClientAddress() },
 		{
-			q: norm(body.query ?? body.q ?? ''),
+			q: norm(
+				typeof body.query === 'string'
+					? body.query
+					: ((body.query as { text?: string } | undefined)?.text ?? body.q ?? '')
+			),
 			limit,
 			offset,
 			streaming: body.prefer?.streaming === true,
