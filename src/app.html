@@ -10,6 +10,8 @@
 				const t = localStorage.getItem('theme');
 				if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
 			} catch {}
+			// WebMCP: note support early; the homepage registers its search tool on mount
+			if (navigator.modelContext) document.documentElement.dataset.webmcp = '1';
 		</script>
 		<link rel="manifest" href="/manifest.webmanifest" />
 		<link rel="icon" href="/logo.svg" type="image/svg+xml" />
