@@ -48,7 +48,9 @@ export const ORGANIZATION = {
 		}
 	],
 	address: ADDRESS,
-	areaServed: 'Worldwide'
+	areaServed: 'Worldwide',
+	// real public profiles only: the source repository is the one identity we can point at
+	sameAs: ['https://github.com/angelwingscomms/apexlinks']
 };
 
 // the site node: one name, one search entry point. Pages reference it by @id.

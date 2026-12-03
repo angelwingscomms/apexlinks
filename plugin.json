@@ -1,0 +1,11 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "apexlinks",
+  "version": "1.0.0",
+  "description": "Search apexlinks listings, services and people by plain words, and read the pages an agent needs.",
+  "author": { "name": "apexlinks", "email": "hi@x2.studio", "url": "https://apexlinks.org/" },
+  "homepage": "https://apexlinks.org/docs",
+  "repository": "https://github.com/angelwingscomms/apexlinks",
+  "license": "SEE LICENSE IN README.md",
+  "keywords": ["marketplace", "search", "mcp", "local services", "agent"]
+}
