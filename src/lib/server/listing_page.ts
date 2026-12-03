@@ -24,9 +24,15 @@ export function listing_page(k: Kind, env: QEnv) {
 		// the owner also sees who is waiting for this, which nobody else may cache
 		if (locals.user?.id === l.u) {
 			setHeaders({ 'cache-control': 'private, no-store' });
-			return { l, waiting: (await asked(env, l).catch(() => [])).length };
+			return { l, waiting: (await asked(env, l).catch(() => [])).length, more: [] };
 		}
 		setHeaders({ 'cache-control': 'public, max-age=300' });
-		return { l, waiting: 0 };
+		// a few neighbours for a crawlable trail out of every listing: same kind first, same
+		// place preferred. a failure just hides the shelf, never the listing.
+		const all = await listings.list(env, { k, limit: 16 }).catch(() => []);
+		const near = all.filter((x) => x.i !== l.i && l.pl && x.pl === l.pl);
+		const rest = all.filter((x) => x.i !== l.i && !near.some((n) => n.i === x.i));
+		const more = [...near, ...rest].slice(0, 4);
+		return { l, waiting: 0, more };
 	};
 }

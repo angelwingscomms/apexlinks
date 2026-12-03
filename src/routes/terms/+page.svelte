@@ -1,8 +1,25 @@
 <script lang="ts">
 	import Seo from '$lib/components/Seo.svelte';
+	import { ORIGIN, breadcrumbs } from '$lib/seo';
+
+	const ld = [
+		{
+			'@context': 'https://schema.org',
+			'@type': 'WebPage',
+			'@id': `${ORIGIN}/terms#page`,
+			name: 'terms · apexlinks',
+			url: `${ORIGIN}/terms`,
+			isPartOf: { '@id': `${ORIGIN}/#site` },
+			about: { '@id': `${ORIGIN}/#org` }
+		},
+		breadcrumbs([
+			['apexlinks', '/'],
+			['terms', '/terms']
+		])
+	];
 </script>
 
-<Seo title="terms · apexlinks" description="who can use apexlinks, what is not allowed, and how deals work." />
+<Seo title="terms · apexlinks" description="who can use apexlinks, what is not allowed, and how deals work." {ld} />
 
 <section class="mx-auto max-w-3xl space-y-4 py-6 text-ink-soft">
 	<h1 class="h1 text-ink">terms</h1>

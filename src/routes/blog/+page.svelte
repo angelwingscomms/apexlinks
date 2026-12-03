@@ -1,20 +1,27 @@
 <script lang="ts">
 	import Seo from '$lib/components/Seo.svelte';
-	import { ORIGIN } from '$lib/seo';
+	import { ORIGIN, breadcrumbs } from '$lib/seo';
 	let { data } = $props();
 	const ld = [
 		{
 			'@context': 'https://schema.org',
 			'@type': 'Blog',
+			'@id': `${ORIGIN}/blog#page`,
 			name: 'apexlinks blog',
 			url: `${ORIGIN}/blog`,
+			isPartOf: { '@id': `${ORIGIN}/#site` },
+			description: 'guides from apexlinks on finding products, services and people online, and on listing what you make or offer.',
 			blogPost: data.posts.map((p) => ({
 				'@type': 'BlogPosting',
 				headline: p.title,
 				url: `${ORIGIN}/blog/${p.slug}`,
 				datePublished: p.published
 			}))
-		}
+		},
+		breadcrumbs([
+			['apexlinks', '/'],
+			['blog', '/blog']
+		])
 	];
 </script>
 
@@ -54,6 +61,7 @@
 	<p class="mt-10 text-[13px] text-mute">
 		Prefer talking to reading? <a href="/" class="text-accent underline underline-offset-2"
 			>search apexlinks</a
-		> now. No account needed to look.
+		> now. No account needed to look. The same posts are in the
+		<a href="/blog/rss.xml" class="text-accent underline underline-offset-2">rss feed</a>.
 	</p>
 </div>

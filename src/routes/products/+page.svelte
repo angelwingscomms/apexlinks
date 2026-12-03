@@ -1,7 +1,7 @@
 <script lang="ts">
 	import Listings from '$lib/components/Listings.svelte';
 	import Seo from '$lib/components/Seo.svelte';
-	import { ORIGIN } from '$lib/seo';
+	import { ORIGIN, breadcrumbs } from '$lib/seo';
 	let { data } = $props();
 </script>
 
@@ -23,7 +23,11 @@
 					name: l.n
 				}))
 			}
-		}
+		},
+		breadcrumbs([
+			['apexlinks', '/'],
+			['products', '/products']
+		])
 	]}
 />
 

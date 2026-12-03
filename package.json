@@ -16,7 +16,8 @@
 		"lint": "prettier --check . && eslint .",
 		"format": "prettier --write .",
 		"gen": "wrangler types",
-		"test": "vitest run"
+		"test": "vitest run",
+		"indexnow": "node scripts/indexnow.mjs"
 	},
 	"dependencies": {
 		"@ai-sdk/openai-compatible": "^3.0.18",

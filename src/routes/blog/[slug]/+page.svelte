@@ -92,6 +92,27 @@
 			>. No account needed to look.
 		</p>
 	</footer>
+
+	{#if data.related.length}
+		<section class="mt-12 border-t border-line pt-8">
+			<h2 class="font-display text-[1.4em] font-medium tracking-[-0.01em] text-ink">
+				more guides
+			</h2>
+			<ul class="mt-4 grid gap-2.5">
+				{#each data.related as r (r.slug)}
+					<li>
+						<a
+							class="card flex flex-col gap-1 p-4 transition-colors duration-300 hover:border-accent/40"
+							href="/blog/{r.slug}"
+						>
+							<span class="text-[15px] text-ink">{r.title}</span>
+							<span class="text-[12.5px] leading-[1.6] text-ink-soft">{r.description}</span>
+						</a>
+					</li>
+				{/each}
+			</ul>
+		</section>
+	{/if}
 </article>
 
 <style>

@@ -1,5 +1,22 @@
 <script lang="ts">
 	import Seo from '$lib/components/Seo.svelte';
+	import { ORIGIN, breadcrumbs } from '$lib/seo';
+
+	const ld = [
+		{
+			'@context': 'https://schema.org',
+			'@type': 'CollectionPage',
+			'@id': `${ORIGIN}/find#page`,
+			name: 'people on apexlinks',
+			url: `${ORIGIN}/find`,
+			description: 'find people by what they are into, their age, or where they live.',
+			isPartOf: { '@id': `${ORIGIN}/#site` }
+		},
+		breadcrumbs([
+			['apexlinks', '/'],
+			['people', '/find']
+		])
+	];
 	import LocationPicker from '$lib/LocationPicker.svelte';
 	import Checkbox from '$lib/components/Checkbox.svelte';
 	import Select from '$lib/components/Select.svelte';
@@ -80,7 +97,7 @@
 	}
 </script>
 
-<Seo title="find people · apexlinks" description="find people by what they're into, their age, or where they live. no account needed to browse." />
+<Seo title="find people · apexlinks" description="find people by what they're into, their age, or where they live. no account needed to browse." {ld} />
 
 <section>
 	<div class="eyebrow">find people</div>

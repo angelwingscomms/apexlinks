@@ -12,6 +12,7 @@
 		Send
 	} from '@lucide/svelte';
 	import { photo_src } from '$lib/photo';
+	import ListingCard from '$lib/components/ListingCard.svelte';
 	import Seo from '$lib/components/Seo.svelte';
 	import { ORIGIN, SITE } from '$lib/seo';
 	import { listing_path, noun } from '$lib/links';
@@ -22,12 +23,14 @@
 		l,
 		user,
 		form,
-		waiting = 0
+		waiting = 0,
+		more = []
 	}: {
 		l: ListingView;
 		user?: { id: string } | null;
 		form?: { e?: string; told?: number } | null;
 		waiting?: number;
+		more?: ListingView[];
 	} = $props();
 
 	const name = $derived(noun(l.k));
@@ -83,7 +86,13 @@
 					description: l.a,
 					url,
 					image: photos.length ? photos : `${ORIGIN}/og.png`,
-					offers: { ...offer, availability: 'https://schema.org/InStock', seller }
+					category: `${name}s`,
+					dateModified: new Date(l.d).toISOString(),
+					offers: {
+						...offer,
+						availability: 'https://schema.org/InStock',
+						seller
+					}
 				}
 			: {
 					'@context': 'https://schema.org',
@@ -92,9 +101,10 @@
 					description: l.a,
 					url,
 					provider: seller,
+					dateModified: new Date(l.d).toISOString(),
 					...(photos.length && { image: photos }),
 					...(l.pl && { areaServed: l.pl }),
-					...(offer && { offers: offer })
+					...(offer && { offers: { ...offer, availability: 'https://schema.org/InStock' } })
 				},
 		{
 			'@context': 'https://schema.org',
@@ -243,6 +253,20 @@
 			</div>
 		{/if}
 	</footer>
+
+	{#if more.length}
+		<section class="space-y-3">
+			<div class="flex items-baseline justify-between">
+				<h2 class="eyebrow">more {name}s to message</h2>
+				<a class="text-[12.5px] text-ink-soft hover:text-accent" href={base}>all {name}s</a>
+			</div>
+			<ul class="grid gap-2.5 sm:grid-cols-2">
+				{#each more as m (m.i)}
+					<li><ListingCard l={m} /></li>
+				{/each}
+			</ul>
+		</section>
+	{/if}
 </article>
 
 <style>

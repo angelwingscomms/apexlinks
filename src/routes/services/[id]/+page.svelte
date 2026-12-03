@@ -7,5 +7,6 @@
 	l={data.l}
 	user={data.user}
 	waiting={data.waiting}
+	more={data.more}
 	form={form as { e?: string; told?: number } | null}
 />

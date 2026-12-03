@@ -13,6 +13,7 @@
 	import Feedback from '$lib/components/Feedback.svelte';
 	import ThemeToggle from '$lib/components/ThemeToggle.svelte';
 	import { bar_items, is_active } from '$lib/nav';
+	import { ORGANIZATION, ld as json_ld } from '$lib/seo';
 	import { LogOut, Menu } from '@lucide/svelte';
 
 	let { children, data } = $props();
@@ -76,6 +77,16 @@
 		goto('/login');
 	}
 </script>
+
+<svelte:head>
+	{@html json_ld(ORGANIZATION)}
+	<link
+		rel="alternate"
+		type="application/rss+xml"
+		title="apexlinks blog"
+		href="/blog/rss.xml"
+	/>
+</svelte:head>
 
 <div class="flex h-[100dvh] flex-col overflow-hidden">
 	{#if !bare}

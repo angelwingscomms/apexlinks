@@ -8,6 +8,76 @@ export const TAGLINE = 'find what you need, near you or anywhere';
 export const DESC =
 	'search for local services, handmade goods, and people who can help — then message them directly. free to list what you sell or offer.';
 export const OG_IMAGE = `${ORIGIN}/og.png`;
+// the one public mailbox, also the push (VAPID) contact. Prefer the feedback button for
+// anything about a page; this is for people, press and agents that need an address.
+export const CONTACT_EMAIL = 'hi@x2.studio';
+
+// where the business is. No street line: the work happens online, and inventing one would be
+// worse than saying only what is true.
+export const ADDRESS = {
+	'@type': 'PostalAddress',
+	addressLocality: 'Abuja',
+	addressRegion: 'FCT',
+	addressCountry: 'NG'
+} as const;
+
+// one Organization node for every page, so an agent resolving apexlinks anywhere gets the
+// same @id, the same contact and the same address.
+export const ORGANIZATION = {
+	'@context': 'https://schema.org',
+	'@type': 'Organization',
+	'@id': `${ORIGIN}/#org`,
+	name: SITE,
+	alternateName: 'apex links',
+	url: `${ORIGIN}/`,
+	logo: {
+		'@type': 'ImageObject',
+		url: `${ORIGIN}/icons/icon-512.png`,
+		width: 512,
+		height: 512
+	},
+	description: DESC,
+	email: CONTACT_EMAIL,
+	contactPoint: [
+		{
+			'@type': 'ContactPoint',
+			contactType: 'customer support',
+			email: CONTACT_EMAIL,
+			url: `${ORIGIN}/contact`,
+			availableLanguage: ['en']
+		}
+	],
+	address: ADDRESS,
+	areaServed: 'Worldwide'
+};
+
+// the site node: one name, one search entry point. Pages reference it by @id.
+export const WEBSITE = {
+	'@context': 'https://schema.org',
+	'@type': 'WebSite',
+	'@id': `${ORIGIN}/#site`,
+	name: SITE,
+	alternateName: 'apex links',
+	url: `${ORIGIN}/`,
+	description: DESC,
+	publisher: { '@id': `${ORIGIN}/#org` },
+	potentialAction: {
+		'@type': 'SearchAction',
+		target: { '@type': 'EntryPoint', urlTemplate: `${ORIGIN}/?q={search_term_string}` },
+		'query-input': 'required name=search_term_string'
+	}
+};
+
+export const breadcrumbs = (trail: [string, string][]) => ({
+	'@context': 'https://schema.org',
+	'@type': 'BreadcrumbList',
+	itemListElement: trail.map(([name, path], i) => ({
+		'@type': 'ListItem',
+		position: i + 1,
+		name,
+		item: ORIGIN + path
+	}))
+});
 
 // signed-in or one-person pages. they are crawlable so a stale index entry can be dropped, but
 // every response carries noindex.

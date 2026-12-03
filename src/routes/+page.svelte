@@ -10,7 +10,7 @@
 	import NearBar from '$lib/components/NearBar.svelte';
 	import type { Discover } from '$lib/server/discover';
 	import Seo from '$lib/components/Seo.svelte';
-	import { ORIGIN, SITE, TAGLINE, DESC } from '$lib/seo';
+	import { ORIGIN, SITE, TAGLINE, DESC, WEBSITE } from '$lib/seo';
 
 	let { data, form } = $props();
 
@@ -111,37 +111,51 @@
 	);
 
 	const pct = (s?: number) => (s === undefined ? '' : `${Math.round(s * 100)}%`);
+
+	// plain answers to the questions the front page gets asked, kept visible (and in FAQPage
+	// JSON-LD) so a person and an agent read the same thing
+	const faq = [
+		{
+			q: 'what is apexlinks?',
+			a: 'a free place to find local services, handmade goods and people who can help, then message them directly. you can also list what you sell or offer.'
+		},
+		{
+			q: 'is it free?',
+			a: 'browsing and listing are free, and apexlinks takes no cut of a sale. price, payment and delivery are agreed between you and the other person.'
+		},
+		{
+			q: 'do i need an account?',
+			a: 'no to look around: products, services, people and rooms are readable signed out. an account is needed to list something or send a message.'
+		},
+		{
+			q: 'how do i find something near me?',
+			a: 'type what you need in plain words and set your area with the near bar. listings that are close, remote or shipping to you are ranked together.'
+		},
+		{
+			q: 'how do i sell or offer something?',
+			a: 'post it from the list button in a minute: a title, a description, photos, an optional price and the area you work in. you get your own link to share.'
+		},
+		{
+			q: 'is it safe?',
+			a: 'it is for adults 18 and over. listings are not verified, so meet in public if you meet at all, never pay in advance to a stranger, and report anyone who pressures you with the feedback button.'
+		}
+	];
+	const faq_ld = {
+		'@context': 'https://schema.org',
+		'@type': 'FAQPage',
+		mainEntity: faq.map((f) => ({
+			'@type': 'Question',
+			name: f.q,
+			acceptedAnswer: { '@type': 'Answer', text: f.a }
+		}))
+	};
 </script>
 
 <Seo
 	title="{TAGLINE} · {SITE}"
 	description={DESC}
 	path="/"
-	ld={[
-		{
-			'@context': 'https://schema.org',
-			'@type': 'WebSite',
-			'@id': `${ORIGIN}/#site`,
-			name: SITE,
-			alternateName: 'apex links',
-			url: `${ORIGIN}/`,
-			description: DESC,
-			publisher: { '@id': `${ORIGIN}/#org` },
-			potentialAction: {
-				'@type': 'SearchAction',
-				target: { '@type': 'EntryPoint', urlTemplate: `${ORIGIN}/?q={search_term_string}` },
-				'query-input': 'required name=search_term_string'
-			}
-		},
-		{
-			'@context': 'https://schema.org',
-			'@type': 'Organization',
-			'@id': `${ORIGIN}/#org`,
-			name: SITE,
-			url: `${ORIGIN}/`,
-			logo: `${ORIGIN}/icons/icon-512.png`
-		}
-	]}
+	ld={[WEBSITE, faq_ld]}
 />
 
 <div class="mx-auto w-full max-w-[900px] pb-16">
@@ -292,6 +306,18 @@
 				{/if}
 			</section>
 		{/if}
+
+		<section class="mt-4">
+			<div class="shelf"><h2>common questions</h2></div>
+			<div class="grid gap-2">
+				{#each faq as f (f.q)}
+					<details class="card px-4 py-3">
+						<summary class="cursor-pointer text-[14px] text-ink">{f.q}</summary>
+						<p class="mt-2 text-[13.5px] leading-[1.65] text-ink-soft">{f.a}</p>
+					</details>
+				{/each}
+			</div>
+		</section>
 
 		<section class="cta card flex flex-col gap-5 p-6 sm:flex-row sm:items-center sm:p-8">
 			<div class="flex-1">

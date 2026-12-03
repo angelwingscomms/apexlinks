@@ -21,6 +21,7 @@ export const load: LayoutServerLoad = async ({ locals, url, route }): Promise<Da
 			'/services',
 			'/products',
 			'/contact',
+			'/about',
 			'/privacy',
 			'/terms'
 		].includes(url.pathname) ||

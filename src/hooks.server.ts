@@ -11,6 +11,7 @@ import { error, redirect, type Handle } from '@sveltejs/kit';
 import { env } from '$env/dynamic/private';
 import { building } from '$app/environment';
 import { HOST, MOVED, ORIGIN, is_private } from '$lib/seo';
+import { html_to_markdown } from '$lib/htmlmd';
 
 function devFetcher(): Fetcher {
 	return {
@@ -177,7 +178,36 @@ export const handle: Handle = async ({ event, resolve }) => {
 	};
 
 	const res = await resolve(event);
-	if (url.pathname === '/') res.headers.append('vary', 'Accept');
+	// every public page has a Markdown variant, so every cache in front of it must vary on Accept
+	if (!building && !is_private(url.pathname)) {
+		const vary = res.headers.get('vary');
+		if (!vary) res.headers.set('vary', 'Accept');
+		else if (!/\baccept\b/i.test(vary)) res.headers.set('vary', `${vary}, Accept`);
+	}
+	if (!building) {
+		// responses are ours to shape; these are cheap and true for every page
+		res.headers.set('x-content-type-options', 'nosniff');
+		res.headers.set('referrer-policy', 'strict-origin-when-cross-origin');
+	}
+	if (
+		!building &&
+		markdown &&
+		!is_private(url.pathname) &&
+		res.headers.get('content-type')?.includes('text/html')
+	) {
+		const headers = new Headers(res.headers);
+		const html = await res.text();
+		const md = html_to_markdown(html, url.origin);
+		// never trade a real page for an empty variant: if the pass found nothing, serve the html
+		if (!md) return new Response(html, { status: res.status, headers });
+		headers.set('content-type', 'text/markdown; charset=utf-8');
+		headers.delete('content-length');
+		headers.set('vary', 'Accept');
+		return new Response(md, {
+			status: res.status,
+			headers
+		});
+	}
 	if (!building && (is_private(url.pathname) || url.searchParams.has('q')))
 		res.headers.set('x-robots-tag', 'noindex');
 	// Tells the service worker whether this account is locked-capable. It stops caching pages

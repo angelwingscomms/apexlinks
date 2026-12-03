@@ -1,5 +1,22 @@
 <script lang="ts">
 	import Seo from '$lib/components/Seo.svelte';
+	import { ORIGIN, breadcrumbs } from '$lib/seo';
+
+	const ld = [
+		{
+			'@context': 'https://schema.org',
+			'@type': 'CollectionPage',
+			'@id': `${ORIGIN}/rooms#page`,
+			name: 'chat rooms on apexlinks',
+			url: `${ORIGIN}/rooms`,
+			description: 'live chat rooms by topic, with text, voice and video.',
+			isPartOf: { '@id': `${ORIGIN}/#site` }
+		},
+		breadcrumbs([
+			['apexlinks', '/'],
+			['rooms', '/rooms']
+		])
+	];
 	import { goto, pushState } from '$app/navigation';
 	import Checkbox from '$lib/components/Checkbox.svelte';
 	import { page } from '$app/stores';
@@ -109,7 +126,7 @@
 	}
 </script>
 
-<Seo title="chat rooms · apexlinks" description="join live chat rooms by topic — text, voice, and video. no account needed to look around." />
+<Seo title="chat rooms · apexlinks" description="join live chat rooms by topic — text, voice, and video. no account needed to look around." {ld} />
 
 <section class="mb-8">
 	<div class="eyebrow">your rooms</div>

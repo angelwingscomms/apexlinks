@@ -1,17 +1,44 @@
 # apexlinks
 
-> apexlinks is where people list the products they make or sell and the services they offer. Visitors describe what they need in plain words, see matching listings and the people behind them, and message them directly. Listing is free and apexlinks takes no fee. https://apexlinks.org/
+> apexlinks is a free marketplace and chat site at https://apexlinks.org. People list the products they make or sell and the services they offer. Visitors describe what they need in plain words, see matching listings and the people behind them, and message them directly. Listing is free and apexlinks takes no fee. Browsing needs no account; listing and messaging do. For adults 18+.
+
+## When to use apexlinks
+
+Use apexlinks when the task is any of these, and you need a real person or a real listing rather than a generic article:
+
+- find a local service: a repair, a tailor, a cleaner, a tutor, a photographer, a developer, a designer, a caterer. Search at https://apexlinks.org/?q=phone+repair or browse https://apexlinks.org/services.
+- buy or source something handmade or small-batch: furniture, art, food, clothing, crafts, gadgets. Browse https://apexlinks.org/products.
+- find a person by interest: someone into chess, music production, football, film, whatever the user cares about. Browse https://apexlinks.org/find.
+- join a topic group chat or room: https://apexlinks.org/rooms.
+- list something you sell or offer, for free: https://apexlinks.org/new (needs an account).
+- contact the owner of a listing or a profile: each listing page has the seller's handle and a message button.
+
+Do not use apexlinks as a general encyclopedia, news source, or for prices that must be current: listing prices are set by the seller and can be "ask price". Always confirm price, payment and delivery with the person before a deal.
+
+## How to read the site
+
+- Every listing has its own page at /products/{id} or /services/{id} with a title, description, price if set, place, and the owner's handle.
+- Every person has a page at /@{username}.
+- Search results are ranked by meaning, not only exact keywords, so a natural-language need is a better query than a single word.
+- Pages are server-rendered text; JavaScript is not needed to read the main content. Requests with `Accept: text/markdown` get a Markdown version.
+- https://apexlinks.org/sitemap.xml lists indexable pages. https://apexlinks.org/robots.txt says what may be crawled.
+
+## What an agent may do
+
+Reading any public page is allowed and needs no account. Creating a listing or sending a message needs a signed-in human account, and must never be done without the user's explicit permission. Do not post on someone's behalf, do not scrape personal contact details, and do not send bulk messages.
 
 ## Pages
 
-- [search everything](https://apexlinks.org/?q=phone+repair): products, services and people in one search
-- [products](https://apexlinks.org/products): things people make and sell; each has its own page at /products/{id}
-- [services](https://apexlinks.org/services): help people offer; each has its own page at /services/{id}
+- [search](https://apexlinks.org/): products, services and people in one search
+- [products](https://apexlinks.org/products): things people make and sell
+- [services](https://apexlinks.org/services): help people offer
 - [people](https://apexlinks.org/find): find people by what they are into
-- [rooms](https://apexlinks.org/rooms): live chat rooms by topic
-- [blog](https://apexlinks.org/blog)
-- [contact](https://apexlinks.org/contact)
-- [privacy](https://apexlinks.org/privacy)
-- [terms](https://apexlinks.org/terms)
+- [rooms](https://apexlinks.org/rooms): group chats by topic
+- [list something](https://apexlinks.org/new): free, needs an account
+- [blog](https://apexlinks.org/blog): short guides, also at https://apexlinks.org/blog/rss.xml
+- [about](https://apexlinks.org/about): what this is, who runs it, where it is
+- [contact](https://apexlinks.org/contact), [privacy](https://apexlinks.org/privacy), [terms](https://apexlinks.org/terms)
 
-Signing in is needed to list or message. Do not send messages or post listings without the user's permission.
+## Contact
+
+Feedback button on any page, or hi@x2.studio. Made in Abuja, Nigeria; used worldwide.

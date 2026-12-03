@@ -1,8 +1,25 @@
 <script lang="ts">
 	import Seo from '$lib/components/Seo.svelte';
+	import { ORIGIN, breadcrumbs } from '$lib/seo';
+
+	const ld = [
+		{
+			'@context': 'https://schema.org',
+			'@type': 'WebPage',
+			'@id': `${ORIGIN}/privacy#page`,
+			name: 'privacy · apexlinks',
+			url: `${ORIGIN}/privacy`,
+			isPartOf: { '@id': `${ORIGIN}/#site` },
+			about: { '@id': `${ORIGIN}/#org` }
+		},
+		breadcrumbs([
+			['apexlinks', '/'],
+			['privacy', '/privacy']
+		])
+	];
 </script>
 
-<Seo title="privacy · apexlinks" description="what apexlinks keeps, who processes it, who can see it, and how to delete it." />
+<Seo title="privacy · apexlinks" description="what apexlinks keeps, who processes it, who can see it, and how to delete it." {ld} />
 
 <section class="mx-auto max-w-3xl space-y-4 py-6 text-ink-soft">
 	<h1 class="h1 text-ink">privacy</h1>

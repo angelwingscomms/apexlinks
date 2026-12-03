@@ -10,7 +10,8 @@ import {
 	ScrollText,
 	MessagesSquare,
 	UserRound,
-	UsersRound
+	UsersRound,
+	Info
 } from '@lucide/svelte';
 import type { Component } from 'svelte';
 
@@ -123,6 +124,14 @@ export const NAV: NavItem[] = [
 		line: 'short guides.',
 		group: 'read',
 		keys: ['writing', 'posts', 'news']
+	},
+	{
+		href: '/about',
+		label: 'about',
+		icon: Info,
+		line: 'who runs this, and where.',
+		group: 'read',
+		keys: ['about', 'company', 'contact', 'address', 'press', 'who']
 	},
 	{
 		href: '/terms',
