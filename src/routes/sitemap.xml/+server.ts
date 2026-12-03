@@ -20,6 +20,8 @@ export async function GET() {
 		['/rooms', ''],
 		['/chatbot', ''],
 		['/about', ''],
+		['/pricing', ''],
+		['/docs', ''],
 		['/blog', posts.map((p) => p.published).sort().at(-1) ?? ''],
 		['/contact', ''],
 		['/privacy', ''],

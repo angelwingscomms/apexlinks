@@ -35,9 +35,22 @@ Reading any public page is allowed and needs no account. Creating a listing or s
 - [people](https://apexlinks.org/find): find people by what they are into
 - [rooms](https://apexlinks.org/rooms): group chats by topic
 - [list something](https://apexlinks.org/new): free, needs an account
+- [pricing](https://apexlinks.org/pricing): free to use; credits only for the AI features
+- [api docs](https://apexlinks.org/docs): the public search API
 - [blog](https://apexlinks.org/blog): short guides, also at https://apexlinks.org/blog/rss.xml
 - [about](https://apexlinks.org/about): what this is, who runs it, where it is
 - [contact](https://apexlinks.org/contact), [privacy](https://apexlinks.org/privacy), [terms](https://apexlinks.org/terms)
+
+## For agents
+
+- Public JSON search, no key: `GET https://apexlinks.org/ask?q=phone+repair` (also /api/discover)
+- MCP server: `https://apexlinks.org/mcp` (Streamable HTTP, tool `search_apexlinks`); card at /.well-known/mcp/server-card.json
+- Machine contract: https://apexlinks.org/openapi.json (OpenAPI 3.1)
+- API catalog: https://apexlinks.org/.well-known/api-catalog (RFC 9727)
+- Auth: https://apexlinks.org/auth.md (reads are public; account actions are for a human)
+- Resources: https://apexlinks.org/.well-known/ard.json and /.well-known/ai-catalog.json
+- Structured homepage: https://apexlinks.org/?mode=agent
+- Every public page also answers `Accept: text/markdown` with a Markdown version.
 
 ## Contact
 

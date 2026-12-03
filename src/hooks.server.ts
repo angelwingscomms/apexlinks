@@ -12,6 +12,7 @@ import { env } from '$env/dynamic/private';
 import { building } from '$app/environment';
 import { HOST, MOVED, ORIGIN, is_private } from '$lib/seo';
 import { html_to_markdown } from '$lib/htmlmd';
+import { agent_view } from '$lib/agent';
 
 function devFetcher(): Fetcher {
 	return {
@@ -47,6 +48,19 @@ export const handle: Handle = async ({ event, resolve }) => {
 			headers: { location: ORIGIN + (moved ?? url.pathname + url.search) }
 		});
 	const markdown = request.headers.get('accept')?.includes('text/markdown');
+	// one structured view of the whole site for an agent that only wants the facts
+	if (
+		!building &&
+		request.method === 'GET' &&
+		url.pathname === '/' &&
+		url.searchParams.get('mode') === 'agent'
+	)
+		return new Response(JSON.stringify(agent_view(), null, 2), {
+			headers: {
+				'content-type': 'application/json; charset=utf-8',
+				'cache-control': 'public, max-age=3600'
+			}
+		});
 	if (request.method === 'GET' && markdown && url.pathname === '/') {
 		return new Response(
 			'# apexlinks\n\nfind products and services from real people, and message them directly. list what you make or offer for free.\n\nbrowse [products](/products), [services](/services), [people](/find) and [rooms](/rooms).\n',

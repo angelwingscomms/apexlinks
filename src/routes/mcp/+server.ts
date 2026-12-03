@@ -1,0 +1,125 @@
+import { json } from '@sveltejs/kit';
+import { norm, searched } from '$lib/server/searched';
+import { listing_path } from '$lib/links';
+import { ORIGIN, SITE } from '$lib/seo';
+import type { RequestHandler } from './$types';
+
+// A small, stateless MCP server (Streamable HTTP transport) so an agent can search apexlinks
+// with one tool call. Read-only on purpose: listing something or messaging a person is an act
+// for the human, never for an agent.
+const PROTOCOL = '2025-06-18';
+const SERVER = { name: 'apexlinks', version: '1.0.0' };
+
+const TOOLS = [
+	{
+		name: 'search_apexlinks',
+		title: 'Search apexlinks',
+		description:
+			'Search apexlinks for products, services or people by plain words. Returns matching listings and people with their page URLs, so you can read the page or give the user the link.',
+		inputSchema: {
+			type: 'object',
+			properties: {
+				query: {
+					type: 'string',
+					description: 'what the user needs, in their own words, e.g. "phone repair" or "handmade leather bag"',
+					maxLength: 120
+				}
+			},
+			required: ['query']
+		},
+		annotations: { readOnlyHint: true, openWorldHint: true }
+	}
+];
+
+type Req = { jsonrpc?: string; id?: string | number | null; method?: string; params?: Record<string, unknown> };
+
+const rpc = (id: Req['id'], result: unknown) => ({ jsonrpc: '2.0', id, result });
+const fail = (id: Req['id'], code: number, message: string) => ({
+	jsonrpc: '2.0',
+	id,
+	error: { code, message }
+});
+
+async function call_tool(name: string, args: Record<string, unknown>, event: Parameters<RequestHandler>[0]) {
+	if (name !== 'search_apexlinks')
+		return { content: [{ type: 'text', text: `unknown tool: ${name}` }], isError: true };
+	const q = norm(String(args.query ?? ''));
+	if (!q) return { content: [{ type: 'text', text: 'query is required' }], isError: true };
+	const who = event.locals.user?.id ?? event.locals.device_id ?? event.getClientAddress();
+	const found = await searched(event.platform, event.url.origin, q, who).catch(() => ({
+		people: [],
+		listings: []
+	}));
+	const lines = [
+		...found.listings.map(
+			(l) =>
+				`- ${l.n} (${l.k === 'p' ? 'product' : 'service'}${l.pa !== undefined && l.cu ? `, ${l.pa} ${l.cu}` : ', ask price'}${l.pl ? `, ${l.pl}` : ''}) ${ORIGIN}${listing_path(l)} by @${l.h}\n  ${l.a.replace(/\s+/g, ' ').slice(0, 200)}`
+		),
+		...found.people.map(
+			(p) => `- @${p.n} (person${p.at ? `, ${p.at}` : ''}) ${ORIGIN}/@${p.n}\n  ${(p.a ?? '').replace(/\s+/g, ' ').slice(0, 200)}`
+		)
+	];
+	const text = lines.length
+		? `${lines.length} match${lines.length === 1 ? '' : 'es'} for "${q}" on ${SITE}:\n\n${lines.join('\n')}\n\nThe human search page: ${ORIGIN}/?q=${encodeURIComponent(q)}`
+		: `nothing on ${SITE} matches "${q}" yet. The human search page: ${ORIGIN}/?q=${encodeURIComponent(q)}`;
+	return { content: [{ type: 'text', text }] };
+}
+
+export const POST: RequestHandler = async (event) => {
+	const body = (await event.request.json().catch(() => null)) as Req | Req[] | null;
+	if (!body) return json(fail(null, -32700, 'parse error'), { status: 400 });
+	// a batch is answered one by one; a single request is the common case
+	const one = async (m: Req): Promise<unknown> => {
+		switch (m.method) {
+			case 'initialize':
+				return rpc(m.id, {
+					protocolVersion: PROTOCOL,
+					capabilities: { tools: { listChanged: false } },
+					serverInfo: SERVER,
+					instructions:
+						'Search apexlinks for products, services and people with search_apexlinks. Reads are public; listing or messaging needs the human in a browser.'
+				});
+			case 'ping':
+				return rpc(m.id, {});
+			case 'tools/list':
+				return rpc(m.id, { tools: TOOLS });
+			case 'tools/call': {
+				const p = (m.params ?? {}) as { name?: string; arguments?: Record<string, unknown> };
+				return rpc(m.id, await call_tool(String(p.name ?? ''), p.arguments ?? {}, event));
+			}
+			case 'resources/list':
+				return rpc(m.id, { resources: [] });
+			case 'prompts/list':
+				return rpc(m.id, { prompts: [] });
+			default:
+				// notifications (no id) are acknowledged with no body
+				if (m.id === undefined || m.id === null) return null;
+				return fail(m.id, -32601, `method not found: ${m.method}`);
+		}
+	};
+	const answers = (Array.isArray(body) ? body : [body])
+		.map(one)
+		.filter((p): p is Promise<unknown> => !!p);
+	const out = (await Promise.all(answers)).filter((x) => x !== null);
+	if (!out.length) return new Response(null, { status: 202 });
+	return json(Array.isArray(body) ? out : out[0], {
+		headers: { 'cache-control': 'no-store', 'access-control-allow-origin': '*' }
+	});
+};
+
+// the spec allows a server to refuse the GET stream; this one keeps no session to stream
+export const GET: RequestHandler = () =>
+	new Response('this MCP server is stateless: POST JSON-RPC to /mcp', {
+		status: 405,
+		headers: { allow: 'POST', 'content-type': 'text/plain; charset=utf-8' }
+	});
+
+export const OPTIONS: RequestHandler = () =>
+	new Response(null, {
+		status: 204,
+		headers: {
+			'access-control-allow-origin': '*',
+			'access-control-allow-methods': 'POST, OPTIONS',
+			'access-control-allow-headers': 'content-type, mcp-protocol-version'
+		}
+	});

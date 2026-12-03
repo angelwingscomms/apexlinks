@@ -30,7 +30,17 @@ export const load: PageServerLoad = async ({
 			: discover(env, q, me, here)
 	).catch(() => ({ people: [], listings: [] }));
 	// the answer depends on where the viewer is, so only their own browser may keep it
-	setHeaders({ 'cache-control': 'private, max-age=60' });
+	setHeaders({
+		'cache-control': 'private, max-age=60',
+		// RFC 8288 discovery: the sitemap, the markdown twin, the API contract and its catalog
+		link: [
+			'</sitemap.xml>; rel="sitemap"',
+			'</index.md>; rel="alternate"; type="text/markdown"',
+			'</openapi.json>; rel="service-desc"; type="application/openapi+json"',
+			'</.well-known/api-catalog>; rel="api-catalog"',
+			'</llms.txt>; rel="describedby"; type="text/markdown"'
+		].join(', ')
+	});
 	return { o: url.origin, q, found, here };
 };
 

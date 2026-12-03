@@ -29,6 +29,7 @@ const body = `${group('*')}
 ${AGENTS.map(group).join('\n\n')}
 
 Sitemap: ${ORIGIN}/sitemap.xml
+Schemamap: ${ORIGIN}/schema-map.xml
 `;
 
 export const GET = () =>

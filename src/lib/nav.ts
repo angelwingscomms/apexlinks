@@ -11,7 +11,8 @@ import {
 	MessagesSquare,
 	UserRound,
 	UsersRound,
-	Info
+	Info,
+	BadgeDollarSign
 } from '@lucide/svelte';
 import type { Component } from 'svelte';
 
@@ -132,6 +133,14 @@ export const NAV: NavItem[] = [
 		line: 'who runs this, and where.',
 		group: 'read',
 		keys: ['about', 'company', 'contact', 'address', 'press', 'who']
+	},
+	{
+		href: '/pricing',
+		label: 'pricing',
+		icon: BadgeDollarSign,
+		line: 'free to use. what costs money, and how much.',
+		group: 'read',
+		keys: ['price', 'cost', 'credits', 'free', 'commission', 'pay']
 	},
 	{
 		href: '/terms',

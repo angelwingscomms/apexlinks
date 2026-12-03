@@ -136,7 +136,18 @@
 			building an agent or a crawler? <a class="text-accent underline underline-offset-2" href="/llms.txt"
 				>llms.txt</a
 			>
-			is the short machine-readable map of the site.
+			is the short machine-readable map of the site, and the
+			<a class="text-accent underline underline-offset-2" href="/docs">api docs</a> cover the public
+			search API.
+		</p>
+	</section>
+
+	<section class="space-y-3">
+		<h2 class="text-xl text-ink">what it costs</h2>
+		<p>
+			nothing to use, list or message, and no commission on a sale. the
+			<a class="text-accent underline underline-offset-2" href="/pricing">pricing page</a> explains
+			the one thing that does cost money: credits for the AI features.
 		</p>
 	</section>
 </article>
