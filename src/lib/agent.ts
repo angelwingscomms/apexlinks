@@ -98,6 +98,14 @@ export const openapi = () => {
 							schema: { type: 'integer', minimum: 0, default: 0 }
 						},
 						{
+							name: 'cursor',
+							in: 'query',
+							required: false,
+							description:
+								'an opaque cursor from next_cursor: pass it back to continue the list (it wins over offset)',
+							schema: { type: 'string' }
+						},
+						{
 							name: 'prefer.streaming',
 							in: 'query',
 							required: false,
@@ -190,6 +198,10 @@ export const openapi = () => {
 							type: ['string', 'null'],
 							format: 'uri',
 							description: 'the next page, or null at the end'
+						},
+						next_cursor: {
+							type: ['string', 'null'],
+							description: 'opaque token for the next page, or null at the end'
 						},
 						more: { type: 'string', format: 'uri', description: 'the human search page' }
 					}
@@ -379,7 +391,8 @@ export const ard = () => ({
 		tags: [...a.tags],
 		publisher: { name: SITE, url: `${ORIGIN}/` },
 		// self-asserted identity: the domain is the authority, nothing here claims more
-		trustManifest: { identity: 'did:web:apexlinks.org' }
+		trustManifest: { identity: 'did:web:apexlinks.org' },
+		trustManifests: [{ identity: 'did:web:apexlinks.org' }]
 	}))
 });
 

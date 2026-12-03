@@ -28,7 +28,7 @@ export const GET = () => {
 	return new Response(JSON.stringify(body, null, 2), {
 		headers: {
 			'content-type': 'application/linkset+json;profile="https://www.rfc-editor.org/info/rfc9727"',
-			'cache-control': 'public, max-age=3600',
+			'cache-control': 'public, max-age=300',
 			'access-control-allow-origin': '*'
 		}
 	});

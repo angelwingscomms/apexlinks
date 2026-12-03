@@ -47,6 +47,42 @@ export const handle: Handle = async ({ event, resolve }) => {
 			status: 301,
 			headers: { location: ORIGIN + (moved ?? url.pathname + url.search) }
 		});
+	// api.apexlinks.org is the API only: no pages, so it can never duplicate the site in an index.
+	// It answers JSON for its root and for anything that is not an API path below.
+	if (url.hostname === `api.${HOST}`) {
+		const cors = { 'access-control-allow-origin': '*', 'cache-control': 'no-store' };
+		if (url.pathname === '/')
+			return new Response(
+				JSON.stringify(
+					{
+						name: 'apexlinks API',
+						version: '1',
+						docs: `${ORIGIN}/docs`,
+						openapi: `${ORIGIN}/openapi.json`,
+						catalog: `${ORIGIN}/.well-known/api-catalog`,
+						auth: `${ORIGIN}/auth.md`,
+						endpoints: {
+							ask: `https://api.${HOST}/ask?q={query}`,
+							discover: `https://api.${HOST}/api/discover?q={query}`,
+							mcp: `https://api.${HOST}/mcp`
+						}
+					},
+					null,
+					2
+				),
+				{ headers: { ...cors, 'content-type': 'application/json; charset=utf-8' } }
+			);
+		if (!/^\/(ask|api\/discover|openapi\.json|mcp|\.well-known\/)/.test(url.pathname))
+			return new Response(
+				JSON.stringify({
+					error: 'not_found',
+					status: 404,
+					message: `${url.pathname} is not on the API host. pages live at ${ORIGIN}${url.pathname}`,
+					docs: `${ORIGIN}/docs`
+				}),
+				{ status: 404, headers: { ...cors, 'content-type': 'application/problem+json' } }
+			);
+	}
 	const accept = request.headers.get('accept') ?? '';
 	const ua = request.headers.get('user-agent') ?? '';
 	const markdown = accept.includes('text/markdown');

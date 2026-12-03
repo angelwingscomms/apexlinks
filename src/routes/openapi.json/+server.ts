@@ -6,7 +6,7 @@ import { openapi } from '$lib/agent';
 export const GET = () =>
 	json(openapi(), {
 		headers: {
-			'cache-control': 'public, max-age=3600',
+			'cache-control': 'public, max-age=300',
 			'access-control-allow-origin': '*'
 		}
 	});

@@ -16,6 +16,18 @@ type Caller = {
 	ip: string;
 };
 
+// an opaque cursor is just the offset, encoded: clients treat it as a token and never build it
+const enc_cursor = (n: number) =>
+	btoa(String(n)).replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_');
+const dec_cursor = (s: string): number => {
+	try {
+		const n = Number(atob(s.replace(/-/g, '+').replace(/_/g, '/')));
+		return Number.isFinite(n) && n >= 0 ? n : 0;
+	} catch {
+		return 0;
+	}
+};
+
 const problem = (status: number, error: string, message: string) =>
 	json(
 		{ error, message, status },
@@ -95,6 +107,7 @@ async function answer(
 		limit: args.limit,
 		offset: args.offset,
 		next,
+		next_cursor: next ? enc_cursor(args.offset + args.limit) : null,
 		more: `${ORIGIN}/?q=${encodeURIComponent(q)}`
 	};
 
@@ -105,7 +118,8 @@ async function answer(
 		const body = [
 			frame('start', { query: q, api_version: API_VERSION }),
 			...results.map((r) => frame('result', r)),
-			frame('complete', { query: q, total: all.length, returned: results.length, next })
+			frame('complete', { query: q, total: all.length, returned: results.length, next }),
+			frame('end', { query: q })
 		].join('');
 		return new Response(body, {
 			headers: {
@@ -126,15 +140,19 @@ async function answer(
 	});
 }
 
-const bounds = (raw_limit: unknown, raw_offset: unknown) => ({
+const bounds = (raw_limit: unknown, raw_offset: unknown, cursor?: string | null) => ({
 	limit: Math.min(Math.max(Number(raw_limit ?? 50) || 50, 1), 100),
-	offset: Math.max(Number(raw_offset ?? 0) || 0, 0)
+	offset: cursor ? dec_cursor(cursor) : Math.max(Number(raw_offset ?? 0) || 0, 0)
 });
 
 export const GET: RequestHandler = async ({ request, url, locals, platform, getClientAddress }) => {
 	const version_error = bad_version(request.headers.get(API_VERSION_HEADER));
 	if (version_error) return problem(400, 'unsupported_api_version', version_error);
-	const { limit, offset } = bounds(url.searchParams.get('limit'), url.searchParams.get('offset'));
+	const { limit, offset } = bounds(
+		url.searchParams.get('limit'),
+		url.searchParams.get('offset'),
+		url.searchParams.get('cursor')
+	);
 	return answer({ locals, platform, origin: url.origin, ip: getClientAddress() }, {
 		q: norm(url.searchParams.get('q') ?? ''),
 		limit,
@@ -155,10 +173,11 @@ export const POST: RequestHandler = async ({ request, url, locals, platform, get
 		q?: string;
 		limit?: number;
 		offset?: number;
+		cursor?: string;
 		prefer?: { streaming?: boolean };
 	} | null;
 	if (!body) return problem(400, 'bad_request', 'send a JSON body: { "query": "..." }');
-	const { limit, offset } = bounds(body.limit, body.offset);
+	const { limit, offset } = bounds(body.limit, body.offset, body.cursor);
 	return answer({ locals, platform, origin: url.origin, ip: getClientAddress() }, {
 		q: norm(body.query ?? body.q ?? ''),
 		limit,

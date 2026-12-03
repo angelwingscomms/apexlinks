@@ -170,7 +170,8 @@
 	],
 	"routes": [
 		{ "pattern": "apexlinks.org", "custom_domain": true },
-		{ "pattern": "www.apexlinks.org", "custom_domain": true }
+		{ "pattern": "www.apexlinks.org", "custom_domain": true },
+		{ "pattern": "api.apexlinks.org", "custom_domain": true }
 	],
 	"workers_dev": true,
 	"preview_urls": true,

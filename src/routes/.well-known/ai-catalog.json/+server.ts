@@ -5,7 +5,7 @@ import { ai_catalog } from '$lib/agent';
 export const GET = () =>
 	json(ai_catalog(), {
 		headers: {
-			'cache-control': 'public, max-age=3600',
+			'cache-control': 'public, max-age=300',
 			'access-control-allow-origin': '*'
 		}
 	});
