@@ -58,5 +58,6 @@
 		"vite": "^8.0.16",
 		"vitest": "^4.1.8",
 		"wrangler": "^4.114.0"
-	}
+	},
+	"mcpName": "io.github.144126/apexlinks"
 }

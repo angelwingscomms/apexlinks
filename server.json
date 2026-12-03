@@ -1,0 +1,16 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.144126/apexlinks",
+  "title": "apexlinks",
+  "description": "Search apexlinks listings, services and people by plain words.",
+  "version": "1.0.0",
+  "websiteUrl": "https://apexlinks.org/",
+  "icons": [
+    {
+      "src": "https://apexlinks.org/icons/icon-512.png",
+      "mimeType": "image/png",
+      "sizes": ["512x512"]
+    }
+  ],
+  "remotes": [{ "type": "streamable-http", "url": "https://apexlinks.org/mcp" }]
+}
