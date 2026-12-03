@@ -100,6 +100,36 @@
 		} catch {}
 	});
 
+	// WebMCP: when the browser gives the page an agent context, offer the search as a tool so
+	// an in-browser agent can use this site the way a person does. Nothing happens without it.
+	onMount(() => {
+		const mc = (navigator as unknown as {
+			modelContext?: {
+				provideContext?: (o: unknown) => void;
+				registerTool?: (t: unknown) => void;
+			};
+		}).modelContext;
+		if (!mc) return;
+		const tool = {
+			name: 'search_apexlinks',
+			description:
+				'Search apexlinks for products, services or people by plain words. Returns matching listings and people with their page URLs.',
+			inputSchema: {
+				type: 'object',
+				properties: { query: { type: 'string', description: 'what the user needs' } },
+				required: ['query']
+			},
+			execute: async ({ query }: { query: string }) => {
+				const r = await fetch(`/ask?q=${encodeURIComponent(query)}`);
+				return await r.json();
+			}
+		};
+		try {
+			if (mc.provideContext) mc.provideContext({ tools: [tool] });
+			else mc.registerTool?.(tool);
+		} catch {}
+	});
+
 	const plural = (n: number, one: string, many = one + 's') => `${n} ${n === 1 ? one : many}`;
 	let summary = $derived(
 		[

@@ -3,6 +3,10 @@ import { norm, searched } from '$lib/server/searched';
 import { listing_path } from '$lib/links';
 import { ORIGIN } from '$lib/seo';
 import type { RequestHandler } from './$types';
+import type { Discover } from '$lib/server/discover';
+
+type DiscoverPerson = Discover['people'][number];
+type DiscoverListing = Discover['listings'][number];
 
 // NLWeb-style ask: one call, plain words in, JSON matches out. Public and read-only, so an
 // agent can use it with no key; `searched` already rate limits a cache miss per caller.
@@ -10,10 +14,23 @@ export const GET: RequestHandler = async ({ url, locals, platform, getClientAddr
 	const q = norm(url.searchParams.get('q') ?? '');
 	if (!q) return json({ query: '', results: [], more: `${ORIGIN}/` });
 	const who = locals.user?.id ?? locals.device_id ?? getClientAddress();
-	const found = await searched(platform, url.origin, q, who).catch(() => ({
-		people: [],
-		listings: []
-	}));
+	let found: { people: DiscoverPerson[]; listings: DiscoverListing[] };
+	try {
+		found = await searched(platform, url.origin, q, who);
+	} catch (e) {
+		// a JSON API answers with JSON even when it says no: the rate limit is the common case
+		const status = (e as { status?: number }).status ?? 503;
+		return json(
+			{
+				error: status === 429 ? 'slow_down' : 'search_unavailable',
+				message:
+					status === 429
+						? 'too many searches in a minute. retry shortly.'
+						: 'search is unavailable right now. retry shortly.'
+			},
+			{ status, headers: { 'cache-control': 'no-store', 'access-control-allow-origin': '*' } }
+		);
+	}
 	const results = [
 		...found.listings.map((l) => ({
 			name: l.n,
