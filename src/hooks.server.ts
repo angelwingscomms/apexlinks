@@ -89,9 +89,7 @@ export const handle: Handle = async ({ event, resolve }) => {
 	// an agent fetching a page for a person gets the readable version when it accepts
 	// anything; one that explicitly asks for html still gets html
 	const agent_wants_md =
-		!markdown &&
-		/\*\/\*/.test(accept) &&
-		/(ChatGPT-User|Claude-User|Perplexity-User)/i.test(ua);
+		!markdown && /\*\/\*/.test(accept) && /(ChatGPT-User|Claude-User|Perplexity-User)/i.test(ua);
 	// one structured view of the whole site for an agent that only wants the facts
 	if (
 		!building &&

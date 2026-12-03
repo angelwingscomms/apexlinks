@@ -13,7 +13,9 @@ export const PUBLIC_ENDPOINTS = [
 		summary: 'natural-language search',
 		description:
 			'Ask for what you need in plain words and get matching products, services and people back as JSON. No account or key. The same ranking the site search box uses.',
-		params: [{ name: 'q', description: 'what you are looking for, up to 120 characters', required: true }]
+		params: [
+			{ name: 'q', description: 'what you are looking for, up to 120 characters', required: true }
+		]
 	},
 	{
 		path: '/api/discover',
@@ -66,7 +68,13 @@ export const openapi = () => {
 		'x-rate-limit': {
 			limit: 10,
 			window: '60s',
-			headers: ['RateLimit-Policy', 'RateLimit-Limit', 'RateLimit-Remaining', 'RateLimit-Reset', 'Retry-After']
+			headers: [
+				'RateLimit-Policy',
+				'RateLimit-Limit',
+				'RateLimit-Remaining',
+				'RateLimit-Reset',
+				'Retry-After'
+			]
 		},
 		paths: {
 			'/ask': {
@@ -109,7 +117,8 @@ export const openapi = () => {
 							name: 'prefer.streaming',
 							in: 'query',
 							required: false,
-							description: 'send NLWeb server-sent events (start, result, complete) instead of one JSON document',
+							description:
+								'send NLWeb server-sent events (start, result, complete) instead of one JSON document',
 							schema: { type: 'boolean', default: false }
 						},
 						version_param
@@ -124,7 +133,10 @@ export const openapi = () => {
 							content: {
 								'application/json': { schema: { $ref: '#/components/schemas/Answer' } },
 								'text/event-stream': {
-									schema: { type: 'string', description: 'NLWeb SSE: start, result, complete events' }
+									schema: {
+										type: 'string',
+										description: 'NLWeb SSE: start, result, complete events'
+									}
 								}
 							}
 						},
@@ -282,7 +294,9 @@ export const openapi = () => {
 		get: { ...paths['/ask'].get, operationId: 'ask_v1' },
 		post: { ...(paths['/ask'].post ?? {}), operationId: 'ask_post_v1' }
 	};
-	paths['/v1/api/discover'] = { get: { ...paths['/api/discover'].get, operationId: 'discover_v1' } };
+	paths['/v1/api/discover'] = {
+		get: { ...paths['/api/discover'].get, operationId: 'discover_v1' }
+	};
 	return doc;
 };
 
@@ -329,7 +343,11 @@ const artifacts = [
 		url: `${ORIGIN}/openapi.json`,
 		description:
 			'public read-only search over apexlinks listings, services and people, by plain words',
-		queries: ['find a phone repair near me', 'handmade leather bag for sale', 'someone to tutor maths'],
+		queries: [
+			'find a phone repair near me',
+			'handmade leather bag for sale',
+			'someone to tutor maths'
+		],
 		capabilities: ['search_listings', 'search_people'],
 		tags: ['marketplace', 'search', 'local services']
 	},

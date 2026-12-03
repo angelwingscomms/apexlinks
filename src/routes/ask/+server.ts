@@ -153,19 +153,28 @@ export const GET: RequestHandler = async ({ request, url, locals, platform, getC
 		url.searchParams.get('offset'),
 		url.searchParams.get('cursor')
 	);
-	return answer({ locals, platform, origin: url.origin, ip: getClientAddress() }, {
-		q: norm(url.searchParams.get('q') ?? ''),
-		limit,
-		offset,
-		streaming:
-			url.searchParams.get('prefer.streaming') === 'true' ||
-			url.searchParams.get('stream') === '1' ||
-			(request.headers.get('accept') ?? '').includes('text/event-stream')
-	});
+	return answer(
+		{ locals, platform, origin: url.origin, ip: getClientAddress() },
+		{
+			q: norm(url.searchParams.get('q') ?? ''),
+			limit,
+			offset,
+			streaming:
+				url.searchParams.get('prefer.streaming') === 'true' ||
+				url.searchParams.get('stream') === '1' ||
+				(request.headers.get('accept') ?? '').includes('text/event-stream')
+		}
+	);
 };
 
 // NLWeb's POST shape: { query, limit?, offset?, prefer?: { streaming?: boolean } }
-export const POST: RequestHandler = async ({ request, url, locals, platform, getClientAddress }) => {
+export const POST: RequestHandler = async ({
+	request,
+	url,
+	locals,
+	platform,
+	getClientAddress
+}) => {
 	const version_error = bad_version(request.headers.get(API_VERSION_HEADER));
 	if (version_error) return problem(400, 'unsupported_api_version', version_error);
 	const body = (await request.json().catch(() => null)) as {
@@ -178,10 +187,13 @@ export const POST: RequestHandler = async ({ request, url, locals, platform, get
 	} | null;
 	if (!body) return problem(400, 'bad_request', 'send a JSON body: { "query": "..." }');
 	const { limit, offset } = bounds(body.limit, body.offset, body.cursor);
-	return answer({ locals, platform, origin: url.origin, ip: getClientAddress() }, {
-		q: norm(body.query ?? body.q ?? ''),
-		limit,
-		offset,
-		streaming: body.prefer?.streaming === true
-	});
+	return answer(
+		{ locals, platform, origin: url.origin, ip: getClientAddress() },
+		{
+			q: norm(body.query ?? body.q ?? ''),
+			limit,
+			offset,
+			streaming: body.prefer?.streaming === true
+		}
+	);
 };

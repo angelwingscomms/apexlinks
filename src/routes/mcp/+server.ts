@@ -55,7 +55,8 @@ const TOOLS = [
 			properties: {
 				query: {
 					type: 'string',
-					description: 'what the user needs, in their own words, e.g. "phone repair" or "handmade leather bag"',
+					description:
+						'what the user needs, in their own words, e.g. "phone repair" or "handmade leather bag"',
 					maxLength: 120
 				}
 			},
@@ -66,7 +67,12 @@ const TOOLS = [
 	}
 ];
 
-type Req = { jsonrpc?: string; id?: string | number | null; method?: string; params?: Record<string, unknown> };
+type Req = {
+	jsonrpc?: string;
+	id?: string | number | null;
+	method?: string;
+	params?: Record<string, unknown>;
+};
 
 const rpc = (id: Req['id'], result: unknown) => ({ jsonrpc: '2.0', id, result });
 const fail = (id: Req['id'], code: number, message: string) => ({
@@ -75,7 +81,11 @@ const fail = (id: Req['id'], code: number, message: string) => ({
 	error: { code, message }
 });
 
-async function call_tool(name: string, args: Record<string, unknown>, event: Parameters<RequestHandler>[0]) {
+async function call_tool(
+	name: string,
+	args: Record<string, unknown>,
+	event: Parameters<RequestHandler>[0]
+) {
 	if (name !== 'search_apexlinks')
 		return { content: [{ type: 'text', text: `unknown tool: ${name}` }], isError: true };
 	const q = norm(String(args.query ?? ''));
@@ -91,7 +101,8 @@ async function call_tool(name: string, args: Record<string, unknown>, event: Par
 				`- ${l.n} (${l.k === 'p' ? 'product' : 'service'}${l.pa !== undefined && l.cu ? `, ${l.pa} ${l.cu}` : ', ask price'}${l.pl ? `, ${l.pl}` : ''}) ${ORIGIN}${listing_path(l)} by @${l.h}\n  ${l.a.replace(/\s+/g, ' ').slice(0, 200)}`
 		),
 		...found.people.map(
-			(p) => `- @${p.n} (person${p.at ? `, ${p.at}` : ''}) ${ORIGIN}/@${p.n}\n  ${(p.a ?? '').replace(/\s+/g, ' ').slice(0, 200)}`
+			(p) =>
+				`- @${p.n} (person${p.at ? `, ${p.at}` : ''}) ${ORIGIN}/@${p.n}\n  ${(p.a ?? '').replace(/\s+/g, ' ').slice(0, 200)}`
 		)
 	];
 	const text = lines.length
