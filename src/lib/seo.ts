@@ -49,8 +49,11 @@ export const ORGANIZATION = {
 	],
 	address: ADDRESS,
 	areaServed: 'Worldwide',
-	// real public profiles only: the source repository is the one identity we can point at
-	sameAs: ['https://github.com/angelwingscomms/apexlinks']
+	// real public profiles only: the source repository and the Wikidata item
+	sameAs: [
+		'https://github.com/angelwingscomms/apexlinks',
+		'https://www.wikidata.org/wiki/Q142367364'
+	]
 };
 
 // the site node: one name, one search entry point. Pages reference it by @id.
