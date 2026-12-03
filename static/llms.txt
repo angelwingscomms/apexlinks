@@ -51,6 +51,7 @@ Reading any public page is allowed and needs no account. Creating a listing or s
 - Resources: https://apexlinks.org/.well-known/ard.json and /.well-known/ai-catalog.json
 - Structured homepage: https://apexlinks.org/?mode=agent
 - Every public page also answers `Accept: text/markdown` with a Markdown version.
+- Section indexes: https://apexlinks.org/docs/llms.txt and https://apexlinks.org/blog/llms.txt
 
 ## Contact
 

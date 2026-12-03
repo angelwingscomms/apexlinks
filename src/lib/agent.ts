@@ -24,117 +24,209 @@ export const PUBLIC_ENDPOINTS = [
 	}
 ] as const;
 
-export const openapi = () => ({
-	openapi: '3.1.0',
-	info: {
-		title: API_TITLE,
-		version: API_VERSION,
-		description: `${DESC}\n\nRead-only and public: no API key, no OAuth. Browsing needs nothing; listing a product or service and sending a message need a signed-in human account in a browser, which this API does not offer. See ${ORIGIN}/auth.md.`,
-		contact: { name: SITE, email: CONTACT_EMAIL, url: `${ORIGIN}/contact` },
-		license: { name: 'Site terms', url: `${ORIGIN}/terms` }
-	},
-	servers: [{ url: ORIGIN }],
-	tags: [{ name: 'search', description: 'find products, services and people' }],
-	paths: {
-		'/ask': {
-			get: {
-				tags: ['search'],
-				operationId: 'ask',
-				summary: 'natural-language search',
-				description: PUBLIC_ENDPOINTS[0].description,
-				parameters: [
-					{
-						name: 'q',
-						in: 'query',
-						required: true,
-						description: 'what you are looking for',
-						schema: { type: 'string', maxLength: 120 }
-					}
-				],
-				responses: {
-					'200': {
-						description: 'matches, ranked by meaning',
-						content: {
-							'application/json': {
-								schema: { $ref: '#/components/schemas/Answer' }
+export const openapi = () => {
+	const version_param = {
+		name: 'x-api-version',
+		in: 'header',
+		required: false,
+		description:
+			'Pin the API version. The current and only version is 1; an unknown value answers 400.',
+		schema: { type: 'string', enum: ['1'], default: '1' }
+	};
+	const problem = (description: string) => ({
+		description,
+		content: {
+			'application/problem+json': { schema: { $ref: '#/components/schemas/Problem' } },
+			'application/json': { schema: { $ref: '#/components/schemas/Problem' } }
+		}
+	});
+	return {
+		openapi: '3.1.0',
+		info: {
+			title: API_TITLE,
+			version: API_VERSION,
+			description: `${DESC}\n\nRead-only and public: no API key, no OAuth, no scopes. Browsing needs nothing; listing a product or service and sending a message need a signed-in human account in a browser, which this API does not offer. See ${ORIGIN}/auth.md.`,
+			contact: { name: SITE, email: CONTACT_EMAIL, url: `${ORIGIN}/contact` },
+			license: { name: 'Site terms', url: `${ORIGIN}/terms` }
+		},
+		servers: [{ url: ORIGIN }],
+		// there is nothing to authorize: reads are public
+		security: [],
+		tags: [{ name: 'search', description: 'find products, services and people' }],
+		'x-permission-model': {
+			scopes: [],
+			note: 'No OAuth scopes and no credentials exist. Every endpoint is public and read-only; account actions are browser-only and for the human.'
+		},
+		'x-versioning': {
+			strategy: 'header',
+			header: 'x-api-version',
+			current: API_VERSION,
+			deprecation: 'Deprecation and Sunset headers are announced at least 90 days ahead.'
+		},
+		'x-rate-limit': {
+			limit: 10,
+			window: '60s',
+			headers: ['RateLimit-Policy', 'RateLimit-Limit', 'RateLimit-Remaining', 'RateLimit-Reset', 'Retry-After']
+		},
+		paths: {
+			'/ask': {
+				get: {
+					tags: ['search'],
+					operationId: 'ask',
+					summary: 'natural-language search',
+					description: PUBLIC_ENDPOINTS[0].description,
+					parameters: [
+						{
+							name: 'q',
+							in: 'query',
+							required: true,
+							description: 'what you are looking for',
+							schema: { type: 'string', maxLength: 120 }
+						},
+						{
+							name: 'limit',
+							in: 'query',
+							required: false,
+							description: 'how many results to return, 1-100 (default 50)',
+							schema: { type: 'integer', minimum: 1, maximum: 100, default: 50 }
+						},
+						{
+							name: 'offset',
+							in: 'query',
+							required: false,
+							description: 'skip this many results (default 0)',
+							schema: { type: 'integer', minimum: 0, default: 0 }
+						},
+						{
+							name: 'prefer.streaming',
+							in: 'query',
+							required: false,
+							description: 'send NLWeb server-sent events (start, result, complete) instead of one JSON document',
+							schema: { type: 'boolean', default: false }
+						},
+						version_param
+					],
+					responses: {
+						'200': {
+							description: 'matches, ranked by meaning',
+							headers: {
+								'RateLimit-Limit': { schema: { type: 'string' } },
+								'RateLimit-Policy': { schema: { type: 'string' } }
+							},
+							content: {
+								'application/json': { schema: { $ref: '#/components/schemas/Answer' } },
+								'text/event-stream': {
+									schema: { type: 'string', description: 'NLWeb SSE: start, result, complete events' }
+								}
 							}
-						}
-					},
-					'429': { description: 'too many searches in a minute, retry shortly' }
+						},
+						'400': problem('unsupported x-api-version'),
+						'429': problem('too many searches in a minute; Retry-After is set'),
+						'503': problem('search is temporarily unavailable')
+					}
+				}
+			},
+			'/api/discover': {
+				get: {
+					tags: ['search'],
+					operationId: 'discover',
+					summary: 'search or browse listings',
+					description: PUBLIC_ENDPOINTS[1].description,
+					parameters: [
+						{
+							name: 'q',
+							in: 'query',
+							required: false,
+							description: 'what you are looking for; empty returns the newest listings',
+							schema: { type: 'string', maxLength: 120 }
+						},
+						version_param
+					],
+					responses: {
+						'200': {
+							description: 'listings and people',
+							headers: {
+								'RateLimit-Limit': { schema: { type: 'string' } },
+								'RateLimit-Policy': { schema: { type: 'string' } }
+							},
+							content: {
+								'application/json': { schema: { $ref: '#/components/schemas/Discover' } }
+							}
+						},
+						'400': problem('unsupported x-api-version'),
+						'429': problem('too many searches in a minute; Retry-After is set'),
+						'503': problem('search is temporarily unavailable')
+					}
 				}
 			}
 		},
-		'/api/discover': {
-			get: {
-				tags: ['search'],
-				operationId: 'discover',
-				summary: 'search or browse listings',
-				description: PUBLIC_ENDPOINTS[1].description,
-				parameters: [
-					{
-						name: 'q',
-						in: 'query',
-						required: false,
-						description: 'what you are looking for; empty returns the newest listings',
-						schema: { type: 'string', maxLength: 120 }
+		components: {
+			schemas: {
+				Result: {
+					type: 'object',
+					description: 'one listing or person',
+					properties: {
+						name: { type: 'string' },
+						url: { type: 'string', format: 'uri', description: 'the page to read or share' },
+						kind: { type: 'string', enum: ['product', 'service', 'person'] },
+						description: { type: 'string' },
+						price: { type: 'string', description: 'display price, or "ask price"' },
+						place: { type: 'string' },
+						handle: { type: 'string', description: 'the owner, messageable at /@{handle}' },
+						score: { type: 'number', description: 'closeness to the query, 0 to 1' }
 					}
-				],
-				responses: {
-					'200': {
-						description: 'listings and people',
-						content: {
-							'application/json': {
-								schema: { $ref: '#/components/schemas/Discover' }
-							}
+				},
+				Answer: {
+					type: 'object',
+					properties: {
+						query: { type: 'string' },
+						results: { type: 'array', items: { $ref: '#/components/schemas/Result' } },
+						total: { type: 'integer', description: 'matches before limit/offset' },
+						limit: { type: 'integer' },
+						offset: { type: 'integer' },
+						next: {
+							type: ['string', 'null'],
+							format: 'uri',
+							description: 'the next page, or null at the end'
+						},
+						more: { type: 'string', format: 'uri', description: 'the human search page' }
+					}
+				},
+				Discover: {
+					type: 'object',
+					description: 'the raw search answer the site itself uses',
+					properties: {
+						listings: {
+							type: 'array',
+							items: { type: 'object', additionalProperties: true }
+						},
+						people: { type: 'array', items: { type: 'object', additionalProperties: true } },
+						busy: {
+							type: 'boolean',
+							description: 'the embedder was unavailable, so these are the latest, not the closest'
 						}
-					},
-					'429': { description: 'too many searches in a minute, retry shortly' }
-				}
-			}
-		}
-	},
-	components: {
-		schemas: {
-			Result: {
-				type: 'object',
-				description: 'one listing or person',
-				properties: {
-					name: { type: 'string' },
-					url: { type: 'string', format: 'uri', description: 'the page to read or share' },
-					kind: { type: 'string', enum: ['product', 'service', 'person'] },
-					description: { type: 'string' },
-					price: { type: 'string', description: 'display price, or "ask price"' },
-					place: { type: 'string' },
-					handle: { type: 'string', description: 'the owner, messageable at /@{handle}' },
-					score: { type: 'number', description: 'closeness to the query, 0 to 1' }
-				}
-			},
-			Answer: {
-				type: 'object',
-				properties: {
-					query: { type: 'string' },
-					results: { type: 'array', items: { $ref: '#/components/schemas/Result' } },
-					more: { type: 'string', format: 'uri', description: 'the human search page' }
-				}
-			},
-			Discover: {
-				type: 'object',
-				description: 'the raw search answer the site itself uses',
-				properties: {
-					listings: {
-						type: 'array',
-						items: { type: 'object', additionalProperties: true }
-					},
-					people: { type: 'array', items: { type: 'object', additionalProperties: true } },
-					busy: {
-						type: 'boolean',
-						description: 'the embedder was unavailable, so these are the latest, not the closest'
 					}
+				},
+				Problem: {
+					type: 'object',
+					description: 'the error body, RFC 9457 style',
+					properties: {
+						type: { type: 'string', format: 'uri' },
+						title: { type: 'string' },
+						status: { type: 'integer' },
+						detail: { type: 'string' },
+						error: {
+							type: 'string',
+							description: 'machine-readable code, e.g. slow_down or unsupported_api_version'
+						},
+						instance: { type: 'string' }
+					},
+					required: ['error', 'status']
 				}
 			}
 		}
-	}
-});
+	};
+};
 
 // the homepage as an agent reads it: one JSON document with the API, the auth story and the
 // discovery files, served at /?mode=agent

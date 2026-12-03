@@ -47,7 +47,15 @@ export const handle: Handle = async ({ event, resolve }) => {
 			status: 301,
 			headers: { location: ORIGIN + (moved ?? url.pathname + url.search) }
 		});
-	const markdown = request.headers.get('accept')?.includes('text/markdown');
+	const accept = request.headers.get('accept') ?? '';
+	const ua = request.headers.get('user-agent') ?? '';
+	const markdown = accept.includes('text/markdown');
+	// an agent fetching a page for a person gets the readable version when it accepts
+	// anything; one that explicitly asks for html still gets html
+	const agent_wants_md =
+		!markdown &&
+		/\*\/\*/.test(accept) &&
+		/(ChatGPT-User|Claude-User|Perplexity-User)/i.test(ua);
 	// one structured view of the whole site for an agent that only wants the facts
 	if (
 		!building &&
@@ -205,7 +213,7 @@ export const handle: Handle = async ({ event, resolve }) => {
 	}
 	if (
 		!building &&
-		markdown &&
+		(markdown || agent_wants_md) &&
 		!is_private(url.pathname) &&
 		res.headers.get('content-type')?.includes('text/html')
 	) {
@@ -224,6 +232,35 @@ export const handle: Handle = async ({ event, resolve }) => {
 	}
 	if (!building && (is_private(url.pathname) || url.searchParams.has('q')))
 		res.headers.set('x-robots-tag', 'noindex');
+	// the API surface answers every failure as JSON, even the ones sveltekit renders as a page: an
+	// agent must never have to parse html to learn what went wrong
+	if (
+		!building &&
+		res.status >= 400 &&
+		/^(\/api\/|\/ask$|\/mcp$)/.test(url.pathname) &&
+		res.headers.get('content-type')?.includes('text/html')
+	) {
+		const body = {
+			type: 'about:blank',
+			title: res.statusText || 'request failed',
+			status: res.status,
+			detail:
+				res.status === 404
+					? `${url.pathname} is not an apexlinks API endpoint. see ${ORIGIN}/openapi.json`
+					: res.status === 405
+						? `${request.method} is not allowed on ${url.pathname}. see ${ORIGIN}/openapi.json`
+						: 'the request could not be completed. retry shortly.',
+			error: res.status === 404 ? 'not_found' : res.status === 405 ? 'method_not_allowed' : 'error',
+			instance: url.pathname
+		};
+		return new Response(JSON.stringify(body), {
+			status: res.status,
+			headers: {
+				'content-type': 'application/problem+json; charset=utf-8',
+				'cache-control': 'no-store'
+			}
+		});
+	}
 	// Tells the service worker whether this account is locked-capable. It stops caching pages
 	// and media the moment this turns on, and throws away whatever it already holds — an
 	// offline reload must never repaint a thread the pin was supposed to be hiding.

@@ -10,6 +10,40 @@ import type { RequestHandler } from './$types';
 const PROTOCOL = '2025-06-18';
 const SERVER = { name: 'apexlinks', version: '1.0.0' };
 
+const UI_URI = 'ui://apexlinks/search.html';
+const UI_HTML = `<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>apexlinks search</title>
+<style>
+body{font:14px/1.5 system-ui,sans-serif;margin:0;padding:14px;background:transparent;color:#ece7dd}
+form{display:flex;gap:8px}input{flex:1;padding:9px 11px;border-radius:9px;border:1px solid #3a3a3f;background:#151517;color:inherit}
+button{padding:9px 13px;border-radius:9px;border:0;background:#4f76d6;color:#fff;font:inherit}
+pre{white-space:pre-wrap;font:12px/1.55 ui-monospace,monospace;margin-top:12px}
+</style></head><body>
+<form id="f"><input id="q" placeholder="what do you need?" autocomplete="off"><button>search</button></form>
+<pre id="out"></pre>
+<script>
+let id = 0; const pending = new Map();
+addEventListener('message', (e) => {
+  const m = e.data;
+  if (!m || m.jsonrpc !== '2.0' || m.id == null) return;
+  const done = pending.get(m.id);
+  if (done) { pending.delete(m.id); done(m); }
+});
+const call = (method, params) => new Promise((done) => {
+  const i = ++id; pending.set(i, done);
+  parent.postMessage({ jsonrpc: '2.0', id: i, method, params }, '*');
+});
+document.getElementById('f').addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  const q = document.getElementById('q').value.trim();
+  if (!q) return;
+  document.getElementById('out').textContent = 'searching…';
+  const r = await call('tools/call', { name: 'search_apexlinks', arguments: { query: q } });
+  document.getElementById('out').textContent = r.result?.content?.[0]?.text ?? JSON.stringify(r, null, 2);
+});
+parent.postMessage({ jsonrpc: '2.0', method: 'ui/ready' }, '*');
+</script></body></html>`;
+
 const TOOLS = [
 	{
 		name: 'search_apexlinks',
@@ -27,7 +61,8 @@ const TOOLS = [
 			},
 			required: ['query']
 		},
-		annotations: { readOnlyHint: true, openWorldHint: true }
+		annotations: { readOnlyHint: true, openWorldHint: true },
+		_meta: { ui: { resourceUri: UI_URI }, 'ui/resourceUri': UI_URI }
 	}
 ];
 
@@ -88,7 +123,25 @@ export const POST: RequestHandler = async (event) => {
 				return rpc(m.id, await call_tool(String(p.name ?? ''), p.arguments ?? {}, event));
 			}
 			case 'resources/list':
-				return rpc(m.id, { resources: [] });
+				return rpc(m.id, {
+					resources: [
+						{
+							uri: UI_URI,
+							name: 'apexlinks search',
+							description: 'a small search box that calls the search_apexlinks tool',
+							mimeType: 'text/html'
+						}
+					]
+				});
+			case 'resources/templates/list':
+				return rpc(m.id, { resourceTemplates: [] });
+			case 'resources/read': {
+				const uri = ((m.params ?? {}) as { uri?: string }).uri;
+				if (uri !== UI_URI) return fail(m.id, -32602, `unknown resource: ${uri}`);
+				return rpc(m.id, {
+					contents: [{ uri: UI_URI, mimeType: 'text/html', text: UI_HTML }]
+				});
+			}
 			case 'prompts/list':
 				return rpc(m.id, { prompts: [] });
 			default:
