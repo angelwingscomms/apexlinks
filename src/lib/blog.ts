@@ -14,8 +14,12 @@ export type Post = {
 	html: string;
 };
 
+// frontmatter values may be quoted with either style (prettier rewrites markdown to single
+// quotes), so strip whichever pair wraps the whole value and unescape the inner quotes.
 function unquote(s: string): string {
-	return s.trim().replace(/^"|"$/g, '').replace(/\\"/g, '"');
+	const t = s.trim();
+	const m = t.match(/^(["'])([\s\S]*)\1$/);
+	return (m ? m[2] : t).replace(/\\"/g, '"').replace(/\\'/g, "'");
 }
 
 function parse_list(value: string | undefined): string[] {
@@ -45,14 +49,14 @@ function parse_fm(block: string): { fields: Record<string, string>; faq: Faq[] }
 			continue;
 		}
 		if (in_faq) {
-			const q = t.match(/^-\s*q:\s*"(.*)"\s*$/);
+			const q = t.match(/^-\s*q:\s*(["'])(.*)\1\s*$/);
 			if (q) {
-				curq = q[1];
+				curq = q[2];
 				continue;
 			}
-			const a = t.match(/^a:\s*"(.*)"\s*$/);
+			const a = t.match(/^a:\s*(["'])(.*)\1\s*$/);
 			if (a) {
-				if (curq) faq.push({ q: curq, a: a[1] });
+				if (curq) faq.push({ q: curq, a: a[2] });
 				curq = '';
 				continue;
 			}
