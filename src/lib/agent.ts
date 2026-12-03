@@ -36,11 +36,11 @@ export const openapi = () => {
 	const problem = (description: string) => ({
 		description,
 		content: {
-			'application/problem+json': { schema: { $ref: '#/components/schemas/Problem' } },
-			'application/json': { schema: { $ref: '#/components/schemas/Problem' } }
+			'application/problem+json': { schema: { $ref: '#/components/schemas/Error' } },
+			'application/json': { schema: { $ref: '#/components/schemas/Error' } }
 		}
 	});
-	return {
+	const doc = {
 		openapi: '3.1.0',
 		info: {
 			title: API_TITLE,
@@ -122,7 +122,8 @@ export const openapi = () => {
 						},
 						'400': problem('unsupported x-api-version'),
 						'429': problem('too many searches in a minute; Retry-After is set'),
-						'503': problem('search is temporarily unavailable')
+						'503': problem('search is temporarily unavailable'),
+						default: problem('any other error; the body is Error')
 					}
 				}
 			},
@@ -155,7 +156,8 @@ export const openapi = () => {
 						},
 						'400': problem('unsupported x-api-version'),
 						'429': problem('too many searches in a minute; Retry-After is set'),
-						'503': problem('search is temporarily unavailable')
+						'503': problem('search is temporarily unavailable'),
+						default: problem('any other error; the body is Error')
 					}
 				}
 			}
@@ -207,7 +209,7 @@ export const openapi = () => {
 						}
 					}
 				},
-				Problem: {
+				Error: {
 					type: 'object',
 					description: 'the error body, RFC 9457 style',
 					properties: {
@@ -215,17 +217,61 @@ export const openapi = () => {
 						title: { type: 'string' },
 						status: { type: 'integer' },
 						detail: { type: 'string' },
+						code: { type: 'string', description: 'machine-readable code, e.g. slow_down' },
+						message: { type: 'string', description: 'human-readable explanation' },
 						error: {
 							type: 'string',
-							description: 'machine-readable code, e.g. slow_down or unsupported_api_version'
+							description: 'alias of code, kept for the first version: e.g. unsupported_api_version'
 						},
+						hint: { type: 'string', description: 'what to do about it' },
 						instance: { type: 'string' }
 					},
-					required: ['error', 'status']
+					required: ['status'],
+					anyOf: [{ required: ['error'] }, { required: ['code'] }]
 				}
 			}
 		}
 	};
+	// the versioned addresses are the same operations, reachable at /v1/... so an agent can pin
+	const paths = doc.paths as Record<
+		string,
+		{ get: Record<string, unknown>; post?: Record<string, unknown> }
+	>;
+	paths['/ask'].post = {
+		tags: ['search'],
+		operationId: 'ask_post',
+		summary: 'NLWeb POST search',
+		description:
+			'The NLWeb JSON shape: { "query": "...", "limit"?, "offset"?, "prefer": { "streaming": true } }. Same answer as GET, including server-sent events when streaming is preferred.',
+		parameters: [version_param],
+		requestBody: {
+			required: true,
+			content: {
+				'application/json': {
+					schema: {
+						type: 'object',
+						properties: {
+							query: { type: 'string', maxLength: 120 },
+							limit: { type: 'integer', minimum: 1, maximum: 100, default: 50 },
+							offset: { type: 'integer', minimum: 0, default: 0 },
+							prefer: {
+								type: 'object',
+								properties: { streaming: { type: 'boolean', default: false } }
+							}
+						},
+						required: ['query']
+					}
+				}
+			}
+		},
+		responses: paths['/ask'].get.responses
+	};
+	paths['/v1/ask'] = {
+		get: { ...paths['/ask'].get, operationId: 'ask_v1' },
+		post: { ...(paths['/ask'].post ?? {}), operationId: 'ask_post_v1' }
+	};
+	paths['/v1/api/discover'] = { get: { ...paths['/api/discover'].get, operationId: 'discover_v1' } };
+	return doc;
 };
 
 // the homepage as an agent reads it: one JSON document with the API, the auth story and the
@@ -331,7 +377,9 @@ export const ard = () => ({
 		representativeQueries: [...a.queries],
 		capabilities: [...a.capabilities],
 		tags: [...a.tags],
-		publisher: { name: SITE, url: `${ORIGIN}/` }
+		publisher: { name: SITE, url: `${ORIGIN}/` },
+		// self-asserted identity: the domain is the authority, nothing here claims more
+		trustManifest: { identity: 'did:web:apexlinks.org' }
 	}))
 });
 

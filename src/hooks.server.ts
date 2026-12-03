@@ -237,7 +237,7 @@ export const handle: Handle = async ({ event, resolve }) => {
 	if (
 		!building &&
 		res.status >= 400 &&
-		/^(\/api\/|\/ask$|\/mcp$)/.test(url.pathname) &&
+		/^(\/api(\/|$)|\/ask(\/|$)|\/mcp(\/|$)|\/v1(\/|$)|\/graphql(\/|$))/.test(url.pathname) &&
 		res.headers.get('content-type')?.includes('text/html')
 	) {
 		const body = {

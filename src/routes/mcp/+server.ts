@@ -162,10 +162,14 @@ export const POST: RequestHandler = async (event) => {
 
 // the spec allows a server to refuse the GET stream; this one keeps no session to stream
 export const GET: RequestHandler = () =>
-	new Response('this MCP server is stateless: POST JSON-RPC to /mcp', {
-		status: 405,
-		headers: { allow: 'POST', 'content-type': 'text/plain; charset=utf-8' }
-	});
+	json(
+		{
+			jsonrpc: '2.0',
+			id: null,
+			error: { code: -32000, message: 'this MCP server is stateless: POST JSON-RPC to /mcp' }
+		},
+		{ status: 405, headers: { allow: 'POST', 'cache-control': 'no-store' } }
+	);
 
 export const OPTIONS: RequestHandler = () =>
 	new Response(null, {

@@ -4,15 +4,17 @@ import { listing_path } from '$lib/links';
 import { ORIGIN } from '$lib/seo';
 import type { RequestHandler } from './$types';
 import type { Discover } from '$lib/server/discover';
-import {
-	API_VERSION,
-	API_VERSION_HEADER,
-	bad_version,
-	rate_headers
-} from '$lib/server/api';
+import { API_VERSION, API_VERSION_HEADER, bad_version, rate_headers } from '$lib/server/api';
 
 type DiscoverPerson = Discover['people'][number];
 type DiscoverListing = Discover['listings'][number];
+
+type Caller = {
+	locals: App.Locals;
+	platform: App.Platform | undefined;
+	origin: string;
+	ip: string;
+};
 
 const problem = (status: number, error: string, message: string) =>
 	json(
@@ -27,13 +29,13 @@ const problem = (status: number, error: string, message: string) =>
 		}
 	);
 
-// NLWeb-style ask: one call, plain words in, JSON matches out. Public and read-only, so an
-// agent can use it with no key; `searched` already rate limits a cache miss per caller.
-export const GET: RequestHandler = async ({ request, url, locals, platform, getClientAddress }) => {
-	const version = request.headers.get(API_VERSION_HEADER);
-	const version_error = bad_version(version);
-	if (version_error) return problem(400, 'unsupported_api_version', version_error);
-	const q = norm(url.searchParams.get('q') ?? '');
+// one implementation for GET (query string) and POST (NLWeb JSON body). The answer is the
+// same: ranked matches, paged, optionally as server-sent events.
+async function answer(
+	c: Caller,
+	args: { q: string; limit: number; offset: number; streaming: boolean }
+) {
+	const { q } = args;
 	const headers = {
 		'cache-control': 'public, max-age=300',
 		'access-control-allow-origin': '*',
@@ -45,12 +47,10 @@ export const GET: RequestHandler = async ({ request, url, locals, platform, getC
 			{ query: '', results: [], total: 0, limit: 0, offset: 0, next: null, more: `${ORIGIN}/` },
 			{ headers }
 		);
-	const limit = Math.min(Math.max(Number(url.searchParams.get('limit') ?? 50) || 50, 1), 100);
-	const offset = Math.max(Number(url.searchParams.get('offset') ?? 0) || 0, 0);
-	const who = locals.user?.id ?? locals.device_id ?? getClientAddress();
+	const who = c.locals.user?.id ?? c.locals.device_id ?? c.ip;
 	let found: { people: DiscoverPerson[]; listings: DiscoverListing[] };
 	try {
-		found = await searched(platform, url.origin, q, who);
+		found = await searched(c.platform, c.origin, q, who);
 	} catch (e) {
 		// a JSON API answers with JSON even when it says no: the rate limit is the common case
 		const status = (e as { status?: number }).status ?? 503;
@@ -83,20 +83,25 @@ export const GET: RequestHandler = async ({ request, url, locals, platform, getC
 			score: p.s
 		}))
 	];
-	const results = all.slice(offset, offset + limit);
+	const results = all.slice(args.offset, args.offset + args.limit);
 	const next =
-		offset + limit < all.length
-			? `${ORIGIN}/ask?q=${encodeURIComponent(q)}&limit=${limit}&offset=${offset + limit}`
+		args.offset + args.limit < all.length
+			? `${ORIGIN}/ask?q=${encodeURIComponent(q)}&limit=${args.limit}&offset=${args.offset + args.limit}`
 			: null;
-	const answer = { query: q, results, total: all.length, limit, offset, next, more: `${ORIGIN}/?q=${encodeURIComponent(q)}` };
+	const answer = {
+		query: q,
+		results,
+		total: all.length,
+		limit: args.limit,
+		offset: args.offset,
+		next,
+		more: `${ORIGIN}/?q=${encodeURIComponent(q)}`
+	};
 
 	// NLWeb streaming: the same answer as server-sent events when asked for it
-	const streaming =
-		url.searchParams.get('prefer.streaming') === 'true' ||
-		url.searchParams.get('stream') === '1' ||
-		(request.headers.get('accept') ?? '').includes('text/event-stream');
-	if (streaming) {
-		const frame = (event: string, data: unknown) => `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`;
+	if (args.streaming) {
+		const frame = (event: string, data: unknown) =>
+			`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`;
 		const body = [
 			frame('start', { query: q, api_version: API_VERSION }),
 			...results.map((r) => frame('result', r)),
@@ -112,5 +117,52 @@ export const GET: RequestHandler = async ({ request, url, locals, platform, getC
 			}
 		});
 	}
-	return json(answer, { headers });
+	return json(answer, {
+		headers: {
+			...headers,
+			// RFC 8288 paging, so a client that only reads headers can still follow the list
+			...(next ? { link: `<${next}>; rel="next"` } : {})
+		}
+	});
+}
+
+const bounds = (raw_limit: unknown, raw_offset: unknown) => ({
+	limit: Math.min(Math.max(Number(raw_limit ?? 50) || 50, 1), 100),
+	offset: Math.max(Number(raw_offset ?? 0) || 0, 0)
+});
+
+export const GET: RequestHandler = async ({ request, url, locals, platform, getClientAddress }) => {
+	const version_error = bad_version(request.headers.get(API_VERSION_HEADER));
+	if (version_error) return problem(400, 'unsupported_api_version', version_error);
+	const { limit, offset } = bounds(url.searchParams.get('limit'), url.searchParams.get('offset'));
+	return answer({ locals, platform, origin: url.origin, ip: getClientAddress() }, {
+		q: norm(url.searchParams.get('q') ?? ''),
+		limit,
+		offset,
+		streaming:
+			url.searchParams.get('prefer.streaming') === 'true' ||
+			url.searchParams.get('stream') === '1' ||
+			(request.headers.get('accept') ?? '').includes('text/event-stream')
+	});
+};
+
+// NLWeb's POST shape: { query, limit?, offset?, prefer?: { streaming?: boolean } }
+export const POST: RequestHandler = async ({ request, url, locals, platform, getClientAddress }) => {
+	const version_error = bad_version(request.headers.get(API_VERSION_HEADER));
+	if (version_error) return problem(400, 'unsupported_api_version', version_error);
+	const body = (await request.json().catch(() => null)) as {
+		query?: string;
+		q?: string;
+		limit?: number;
+		offset?: number;
+		prefer?: { streaming?: boolean };
+	} | null;
+	if (!body) return problem(400, 'bad_request', 'send a JSON body: { "query": "..." }');
+	const { limit, offset } = bounds(body.limit, body.offset);
+	return answer({ locals, platform, origin: url.origin, ip: getClientAddress() }, {
+		q: norm(body.query ?? body.q ?? ''),
+		limit,
+		offset,
+		streaming: body.prefer?.streaming === true
+	});
 };
