@@ -218,6 +218,23 @@ export const openapi = () => {
 						more: { type: 'string', format: 'uri', description: 'the human search page' }
 					}
 				},
+				Job: {
+					type: 'object',
+					properties: {
+						_meta: {
+							type: 'object',
+							properties: { response_type: { type: 'string', enum: ['promise'] } }
+						},
+						job: {
+							type: 'object',
+							properties: {
+								id: { type: 'string' },
+								status: { type: 'string', enum: ['pending', 'complete', 'failed'] },
+								url: { type: 'string', format: 'uri' }
+							}
+						}
+					}
+				},
 				Discover: {
 					type: 'object',
 					description: 'the raw search answer the site itself uses',
@@ -299,6 +316,60 @@ export const openapi = () => {
 			}
 		},
 		responses: paths['/ask'].get.responses
+	};
+	paths['/ask'].post = {
+		...paths['/ask'].post,
+		parameters: [
+			...(paths['/ask'].post?.parameters as unknown[]),
+			{
+				name: 'Prefer',
+				in: 'header',
+				required: false,
+				description:
+					'respond-async asks for a 202 with a Location to poll instead of the answer now (RFC 7240).',
+				schema: { type: 'string', example: 'respond-async' }
+			}
+		],
+		responses: {
+			...(paths['/ask'].get.responses as Record<string, unknown>),
+			'202': {
+				description: 'accepted: poll the Location, which answers with the result',
+				headers: {
+					Location: { schema: { type: 'string', format: 'uri' } },
+					'Retry-After': { schema: { type: 'string' } }
+				},
+				content: {
+					'application/json': { schema: { $ref: '#/components/schemas/Job' } }
+				}
+			}
+		}
+	};
+	paths['/ask/jobs/{id}'] = {
+		get: {
+			tags: ['search'],
+			operationId: 'ask_job',
+			summary: 'poll an async search',
+			description:
+				'The result of a /ask submitted with Prefer: respond-async. The job is stateless.',
+			parameters: [
+				{
+					name: 'id',
+					in: 'path',
+					required: true,
+					schema: { type: 'string' },
+					description: 'the job id from the 202 answer'
+				}
+			],
+			responses: {
+				'200': {
+					description: 'the answer, same shape as /ask',
+					content: {
+						'application/json': { schema: { $ref: '#/components/schemas/Answer' } }
+					}
+				},
+				'404': problem('no such job')
+			}
+		}
 	};
 	paths['/v1/ask'] = {
 		get: { ...paths['/ask'].get, operationId: 'ask_v1' },

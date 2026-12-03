@@ -25,3 +25,7 @@ export const bad_version = (header: string | null): string | null =>
 	header && header !== API_VERSION
 		? `this API is version ${API_VERSION}. send ${API_VERSION_HEADER}: ${API_VERSION} or none.`
 		: null;
+
+/** a stateless job id: the query itself, packed. Any instance can answer the poll. */
+export const job_id = (o: { q: string; limit: number; offset: number }) =>
+	btoa(JSON.stringify(o)).replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_');

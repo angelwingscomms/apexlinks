@@ -4,7 +4,13 @@ import { listing_path } from '$lib/links';
 import { ORIGIN } from '$lib/seo';
 import type { RequestHandler } from './$types';
 import type { Discover } from '$lib/server/discover';
-import { API_VERSION, API_VERSION_HEADER, bad_version, rate_headers } from '$lib/server/api';
+import {
+	API_VERSION,
+	API_VERSION_HEADER,
+	bad_version,
+	job_id,
+	rate_headers
+} from '$lib/server/api';
 
 type DiscoverPerson = Discover['people'][number];
 type DiscoverListing = Discover['listings'][number];
@@ -205,18 +211,43 @@ export const POST: RequestHandler = async ({
 		limit?: number;
 		offset?: number;
 		cursor?: string;
-		prefer?: { streaming?: boolean };
+		prefer?: { streaming?: boolean; respond_async?: boolean };
 	} | null;
 	if (!body) return problem(400, 'bad_request', 'send a JSON body: { "query": "..." }');
 	const { limit, offset } = bounds(body.limit, body.offset, body.cursor);
+	const q = norm(
+		typeof body.query === 'string'
+			? body.query
+			: ((body.query as { text?: string } | undefined)?.text ?? body.q ?? '')
+	);
+	// async pattern (RFC 7240 Prefer: respond-async): hand back a promise with a url to poll.
+	// The job is stateless: its id is the query, so any instance can answer the follow-up.
+	const respond_async =
+		body.prefer?.respond_async === true ||
+		(request.headers.get('prefer') ?? '').includes('respond-async');
+	if (respond_async) {
+		const id = job_id({ q, limit, offset });
+		return json(
+			{
+				_meta: { response_type: 'promise', version: '0.55' },
+				job: { id, status: 'pending', url: `${ORIGIN}/ask/jobs/${id}` }
+			},
+			{
+				status: 202,
+				headers: {
+					location: `${ORIGIN}/ask/jobs/${id}`,
+					'retry-after': '1',
+					'cache-control': 'no-store',
+					'access-control-allow-origin': '*',
+					...rate_headers()
+				}
+			}
+		);
+	}
 	return answer(
 		{ locals, platform, origin: url.origin, ip: getClientAddress() },
 		{
-			q: norm(
-				typeof body.query === 'string'
-					? body.query
-					: ((body.query as { text?: string } | undefined)?.text ?? body.q ?? '')
-			),
+			q,
 			limit,
 			offset,
 			streaming: body.prefer?.streaming === true,
