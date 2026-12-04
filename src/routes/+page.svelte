@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onDestroy, onMount } from 'svelte';
 	import { replaceState } from '$app/navigation';
+	import { resolve } from '$app/paths';
 	import { enhance } from '$app/forms';
 	import { page } from '$app/state';
 	import { Search, X, LoaderCircle, Plus, BellRing, Check } from '@lucide/svelte';
@@ -359,6 +360,18 @@
 			</div>
 			<a class="btn btn-amber shrink-0" href="/new"><Plus size={15} /> post a listing</a>
 		</section>
+
+		<p class="text-[13px] leading-[1.7] text-mute">
+			for developers and agents: the <a
+				class="text-accent underline underline-offset-2"
+				href={resolve('/docs')}>api docs</a
+			>
+			cover the public search API, and <a
+				class="text-accent underline underline-offset-2"
+				href={resolve('/mcp')}>/mcp</a
+			>
+			is the MCP server.
+		</p>
 	</div>
 </div>
 

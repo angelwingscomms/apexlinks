@@ -10,6 +10,10 @@ export const GET = () =>
 			title: 'apexlinks',
 			description: 'Search apexlinks listings, services and people by plain words.',
 			version: '1.0.0',
+			icons: [
+				{ src: `${ORIGIN}/icons/icon-512.png`, sizes: '512x512', mimeType: 'image/png' },
+				{ src: `${ORIGIN}/icons/icon-192.png`, sizes: '192x192', mimeType: 'image/png' }
+			],
 			homepage: `${ORIGIN}/`,
 			documentation: `${ORIGIN}/docs`,
 			remotes: [{ type: 'streamable-http', url: `${ORIGIN}/mcp` }]

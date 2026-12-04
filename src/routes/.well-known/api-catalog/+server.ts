@@ -21,6 +21,16 @@ export const GET = () => {
 						type: 'application/linkset+json;profile="https://www.rfc-editor.org/info/rfc9727"'
 					}
 				],
+				item: [
+					{
+						href: `${ORIGIN}/openapi.json`,
+						type: 'application/openapi+json',
+						title: API_TITLE
+					},
+					{ href: `${ORIGIN}/docs`, type: 'text/html', title: 'apexlinks API docs' },
+					{ href: `${ORIGIN}/mcp`, type: 'application/json', title: 'apexlinks MCP server' },
+					{ href: `${ORIGIN}/llms.txt`, type: 'text/markdown', title: 'agent guide' }
+				],
 				version: [{ href: `${ORIGIN}/openapi.json`, var: API_VERSION }]
 			}
 		]

@@ -12,7 +12,7 @@ const SERVER = { name: 'apexlinks', version: '1.0.0' };
 
 const UI_URI = 'ui://apexlinks/search.html';
 const UI_HTML = `<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><title>apexlinks search</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="color-scheme" content="light dark"><title>apexlinks search</title>
 <style>
 body{font:14px/1.5 system-ui,sans-serif;margin:0;padding:14px;background:transparent;color:#ece7dd}
 form{display:flex;gap:8px}input{flex:1;padding:9px 11px;border-radius:9px;border:1px solid #3a3a3f;background:#151517;color:inherit}
@@ -64,6 +64,32 @@ const TOOLS = [
 		},
 		annotations: { readOnlyHint: true, openWorldHint: true },
 		_meta: { ui: { resourceUri: UI_URI }, 'ui/resourceUri': UI_URI }
+	},
+	{
+		name: 'search_people',
+		title: 'Search people',
+		description:
+			'Search the people on apexlinks by what they are into: a skill, a hobby, a place. Returns each person with their profile URL and a short bio.',
+		inputSchema: {
+			type: 'object',
+			properties: {
+				query: {
+					type: 'string',
+					description: 'an interest, skill or place, e.g. "chess" or "graphic design"',
+					maxLength: 120
+				}
+			},
+			required: ['query']
+		},
+		annotations: { readOnlyHint: true, openWorldHint: true }
+	},
+	{
+		name: 'latest_listings',
+		title: 'Latest listings',
+		description:
+			'List the newest products and services posted on apexlinks, with their page URLs. Use it to show what is available when you have no specific query.',
+		inputSchema: { type: 'object', properties: {} },
+		annotations: { readOnlyHint: true, openWorldHint: true }
 	}
 ];
 
@@ -86,28 +112,35 @@ async function call_tool(
 	args: Record<string, unknown>,
 	event: Parameters<RequestHandler>[0]
 ) {
-	if (name !== 'search_apexlinks')
-		return { content: [{ type: 'text', text: `unknown tool: ${name}` }], isError: true };
 	const q = norm(String(args.query ?? ''));
-	if (!q) return { content: [{ type: 'text', text: 'query is required' }], isError: true };
+	if (name !== 'latest_listings' && !q)
+		return { content: [{ type: 'text', text: 'query is required' }], isError: true };
 	const who = event.locals.user?.id ?? event.locals.device_id ?? event.getClientAddress();
 	const found = await searched(event.platform, event.url.origin, q, who).catch(() => ({
 		people: [],
 		listings: []
 	}));
-	const lines = [
-		...found.listings.map(
-			(l) =>
-				`- ${l.n} (${l.k === 'p' ? 'product' : 'service'}${l.pa !== undefined && l.cu ? `, ${l.pa} ${l.cu}` : ', ask price'}${l.pl ? `, ${l.pl}` : ''}) ${ORIGIN}${listing_path(l)} by @${l.h}\n  ${l.a.replace(/\s+/g, ' ').slice(0, 200)}`
-		),
-		...found.people.map(
-			(p) =>
-				`- @${p.n} (person${p.at ? `, ${p.at}` : ''}) ${ORIGIN}/@${p.n}\n  ${(p.a ?? '').replace(/\s+/g, ' ').slice(0, 200)}`
-		)
-	];
+	const listing_lines = found.listings.map(
+		(l) =>
+			`- ${l.n} (${l.k === 'p' ? 'product' : 'service'}${l.pa !== undefined && l.cu ? `, ${l.pa} ${l.cu}` : ', ask price'}${l.pl ? `, ${l.pl}` : ''}) ${ORIGIN}${listing_path(l)} by @${l.h}\n  ${l.a.replace(/\s+/g, ' ').slice(0, 200)}`
+	);
+	const people_lines = found.people.map(
+		(p) =>
+			`- @${p.n} (person${p.at ? `, ${p.at}` : ''}) ${ORIGIN}/@${p.n}\n  ${(p.a ?? '').replace(/\s+/g, ' ').slice(0, 200)}`
+	);
+	const lines =
+		name === 'search_people'
+			? people_lines
+			: name === 'latest_listings'
+				? listing_lines
+				: [...listing_lines, ...people_lines];
+	const what =
+		name === 'search_people' ? 'people' : name === 'latest_listings' ? 'listings' : 'matches';
 	const text = lines.length
-		? `${lines.length} match${lines.length === 1 ? '' : 'es'} for "${q}" on ${SITE}:\n\n${lines.join('\n')}\n\nThe human search page: ${ORIGIN}/?q=${encodeURIComponent(q)}`
-		: `nothing on ${SITE} matches "${q}" yet. The human search page: ${ORIGIN}/?q=${encodeURIComponent(q)}`;
+		? `${lines.length} ${what} on ${SITE}:\n\n${lines.join('\n')}\n\nThe human page: ${ORIGIN}/${q ? `?q=${encodeURIComponent(q)}` : ''}`
+		: q
+			? `nothing on ${SITE} matches "${q}" yet. The human search page: ${ORIGIN}/?q=${encodeURIComponent(q)}`
+			: `nothing is listed on ${SITE} yet.`;
 	return { content: [{ type: 'text', text }] };
 }
 
@@ -131,7 +164,9 @@ export const POST: RequestHandler = async (event) => {
 				return rpc(m.id, { tools: TOOLS });
 			case 'tools/call': {
 				const p = (m.params ?? {}) as { name?: string; arguments?: Record<string, unknown> };
-				return rpc(m.id, await call_tool(String(p.name ?? ''), p.arguments ?? {}, event));
+				const name = String(p.name ?? '');
+				if (!TOOLS.some((t) => t.name === name)) return fail(m.id, -32602, `unknown tool: ${name}`);
+				return rpc(m.id, await call_tool(name, p.arguments ?? {}, event));
 			}
 			case 'resources/list':
 				return rpc(m.id, {
@@ -140,7 +175,17 @@ export const POST: RequestHandler = async (event) => {
 							uri: UI_URI,
 							name: 'apexlinks search',
 							description: 'a small search box that calls the search_apexlinks tool',
-							mimeType: 'text/html'
+							mimeType: 'text/html;profile=mcp-app',
+							_meta: {
+								ui: {
+									csp: {
+										connectDomains: [],
+										resourceDomains: [],
+										frameDomains: [],
+										baseUriDomains: []
+									}
+								}
+							}
 						}
 					]
 				});
@@ -150,7 +195,23 @@ export const POST: RequestHandler = async (event) => {
 				const uri = ((m.params ?? {}) as { uri?: string }).uri;
 				if (uri !== UI_URI) return fail(m.id, -32602, `unknown resource: ${uri}`);
 				return rpc(m.id, {
-					contents: [{ uri: UI_URI, mimeType: 'text/html', text: UI_HTML }]
+					contents: [
+						{
+							uri: UI_URI,
+							mimeType: 'text/html;profile=mcp-app',
+							text: UI_HTML,
+							_meta: {
+								ui: {
+									csp: {
+										connectDomains: [],
+										resourceDomains: [],
+										frameDomains: [],
+										baseUriDomains: []
+									}
+								}
+							}
+						}
+					]
 				});
 			}
 			case 'prompts/list':

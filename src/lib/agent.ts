@@ -1,4 +1,5 @@
 import { CONTACT_EMAIL, DESC, ORIGIN, SITE } from './seo';
+import { SKILLS, digest } from './skills';
 
 // The machine-facing description of apexlinks: one owner for the public API surface, so the
 // OpenAPI document, the ARD/AI catalogs and the skills index can never disagree.
@@ -371,6 +372,79 @@ export const openapi = () => {
 			}
 		}
 	};
+	// post-only, so it is added through the loose record: there is no GET to batch
+	(paths as Record<string, unknown>)['/ask/batch'] = {
+		post: {
+			tags: ['search'],
+			operationId: 'ask_batch',
+			summary: 'run several searches in one request',
+			description:
+				'Batch form of /ask: send an array of queries and get one answer per query, in order. Use it when an agent acts on many items instead of looping one call at a time. Each answer has the same shape as /ask, and a failing query answers with an Error object instead of failing the whole batch.',
+			parameters: [version_param],
+			requestBody: {
+				required: true,
+				content: {
+					'application/json': {
+						schema: {
+							type: 'object',
+							properties: {
+								queries: {
+									type: 'array',
+									minItems: 1,
+									maxItems: 20,
+									description: 'plain-word queries, or objects with q, limit and offset',
+									items: {
+										oneOf: [
+											{ type: 'string', maxLength: 120 },
+											{
+												type: 'object',
+												properties: {
+													q: { type: 'string', maxLength: 120 },
+													limit: { type: 'integer', minimum: 1, maximum: 100 },
+													offset: { type: 'integer', minimum: 0 }
+												},
+												required: ['q']
+											}
+										]
+									}
+								},
+								limit: { type: 'integer', minimum: 1, maximum: 100, default: 50 },
+								streaming: { type: 'boolean', default: false }
+							},
+							required: ['queries']
+						}
+					}
+				}
+			},
+			responses: {
+				'200': {
+					description: 'one entry per query, in the same order',
+					content: {
+						'application/json': {
+							schema: {
+								type: 'object',
+								properties: {
+									results: {
+										type: 'array',
+										items: {
+											oneOf: [
+												{ $ref: '#/components/schemas/Answer' },
+												{ $ref: '#/components/schemas/Error' }
+											]
+										}
+									}
+								}
+							}
+						}
+					}
+				},
+				'400': problem('bad request or unsupported x-api-version'),
+				'429': problem('too many searches in a minute; Retry-After is set'),
+				'503': problem('search is temporarily unavailable'),
+				default: problem('any other error; the body is Error')
+			}
+		}
+	};
 	paths['/v1/ask'] = {
 		get: { ...paths['/ask'].get, operationId: 'ask_v1' },
 		post: { ...(paths['/ask'].post ?? {}), operationId: 'ask_post_v1' }
@@ -491,7 +565,17 @@ export const ard = () => ({
 		publisher: { name: SITE, url: `${ORIGIN}/` },
 		// self-asserted identity: the domain is the authority, nothing here claims more
 		trustManifest: { identity: 'did:web:apexlinks.org' },
-		trustManifests: [{ identity: 'did:web:apexlinks.org' }]
+		trustManifests: [
+			{
+				contributor: 'did:web:apexlinks.org',
+				provenance: [
+					{
+						relation: 'publishedFrom',
+						sourceId: 'https://github.com/angelwingscomms/apexlinks'
+					}
+				]
+			}
+		]
 	}))
 });
 
@@ -507,38 +591,17 @@ export const ai_catalog = () => ({
 	}))
 });
 
-// /.well-known/agent-skills/index.json: what an agent can do here, in one list.
-export const agent_skills = () => ({
-	schemaVersion: '1.0',
-	publisher: { name: SITE, url: `${ORIGIN}/` },
-	skills: [
-		{
-			name: 'search-apexlinks',
-			description:
-				'Search apexlinks for products, services or people by plain words and get JSON matches with links.',
-			url: `${ORIGIN}/ask`,
-			mcp: `${ORIGIN}/mcp`,
-			input: { q: 'what the user needs, in their own words' },
-			example: `${ORIGIN}/ask?q=phone+repair`
-		},
-		{
-			name: 'read-a-listing',
-			description:
-				'Open a listing page for its full description, price, place and the owner handle to contact.',
-			url: `${ORIGIN}/products`,
-			example: `${ORIGIN}/services`
-		},
-		{
-			name: 'contact-a-seller',
-			description:
-				'Message the person behind a listing. Needs a signed-in human account in a browser; an agent must never do this without the user present and consenting.',
-			url: `${ORIGIN}/auth.md`
-		},
-		{
-			name: 'list-something',
-			description:
-				'Post a product or service for free. Needs a signed-in human account; an agent may draft the listing but the person must submit it.',
-			url: `${ORIGIN}/new`
-		}
-	]
+// /.well-known/agent-skills/index.json: the skills this site publishes, in the discovery
+// 0.2.0 shape (each entry points at a real SKILL.md artifact and the sha256 of its bytes).
+export const agent_skills = async () => ({
+	$schema: 'https://schemas.agentskills.io/discovery/0.2.0/schema.json',
+	skills: await Promise.all(
+		SKILLS.map(async (s) => ({
+			name: s.name,
+			type: 'skill-md',
+			description: s.description,
+			url: `${ORIGIN}/.well-known/agent-skills/${s.name}/SKILL.md`,
+			digest: await digest(s.md)
+		}))
+	)
 });

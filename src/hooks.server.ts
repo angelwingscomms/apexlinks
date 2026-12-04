@@ -12,6 +12,7 @@ import { env } from '$env/dynamic/private';
 import { building } from '$app/environment';
 import { HOST, MOVED, ORIGIN, is_private } from '$lib/seo';
 import { html_to_markdown } from '$lib/htmlmd';
+import { home_markdown } from '$lib/home_md';
 import { agent_view } from '$lib/agent';
 
 function devFetcher(): Fetcher {
@@ -104,12 +105,9 @@ export const handle: Handle = async ({ event, resolve }) => {
 			}
 		});
 	if (request.method === 'GET' && markdown && url.pathname === '/') {
-		return new Response(
-			'# apexlinks\n\nfind products and services from real people, and message them directly. list what you make or offer for free.\n\nbrowse [products](/products), [services](/services), [people](/find) and [rooms](/rooms).\n',
-			{
-				headers: { 'content-type': 'text/markdown; charset=utf-8', vary: 'Accept' }
-			}
-		);
+		return new Response(home_markdown(), {
+			headers: { 'content-type': 'text/markdown; charset=utf-8', vary: 'Accept' }
+		});
 	}
 	if (request.method === 'GET' && markdown && event.route?.id === null) {
 		return new Response(
@@ -119,6 +117,37 @@ export const handle: Handle = async ({ event, resolve }) => {
 				headers: { 'content-type': 'text/markdown; charset=utf-8', vary: 'Accept' }
 			}
 		);
+	}
+	// Every public page has a markdown twin: /about.md is /about as markdown. A nested page
+	// (/blog/post.md, /products/<id>.md) matches its page route first, so the twin is served
+	// here, by the same HTML-to-markdown pass the Accept: text/markdown negotiation uses.
+	if (
+		request.method === 'GET' &&
+		url.pathname.endsWith('.md') &&
+		!url.pathname.startsWith('/.well-known/') &&
+		event.route?.id !== url.pathname
+	) {
+		const path = url.pathname.slice(0, -3) || '/';
+		const md_headers = { 'content-type': 'text/markdown; charset=utf-8', vary: 'Accept' };
+		const not_found = () =>
+			new Response(
+				`# page not found\n\n${path} does not exist. visit [apexlinks](${ORIGIN}/) or the [sitemap](${ORIGIN}/sitemap.xml).\n`,
+				{ status: 404, headers: { ...md_headers, 'cache-control': 'no-store' } }
+			);
+		if (path.endsWith('.md') || is_private(path) || /^\/(api|ask|mcp|v1)(\/|$)/.test(path))
+			return not_found();
+		const res = await event.fetch(path + url.search, { headers: { accept: 'text/html' } });
+		const type = res.headers.get('content-type') ?? '';
+		if (!res.ok || !type.includes('text/html')) return not_found();
+		const md = html_to_markdown(await res.text(), url.origin);
+		if (!md) return not_found();
+		return new Response(md.startsWith('#') ? md : `# ${path}\n\n${md}`, {
+			headers: {
+				...md_headers,
+				'cache-control': 'public, max-age=300',
+				'access-control-allow-origin': '*'
+			}
+		});
 	}
 	if (
 		MUTATING.has(request?.method ?? 'GET') &&

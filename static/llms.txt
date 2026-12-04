@@ -48,7 +48,7 @@ Reading any public page is allowed and needs no account. Creating a listing or s
 - Machine contract: https://apexlinks.org/openapi.json (OpenAPI 3.1)
 - API catalog: https://apexlinks.org/.well-known/api-catalog (RFC 9727)
 - Auth: https://apexlinks.org/auth.md (reads are public; account actions are for a human)
-- Resources: https://apexlinks.org/.well-known/ard.json and /.well-known/ai-catalog.json
+- Resources: https://apexlinks.org/.well-known/ard.json, /.well-known/ai-catalog.json and /.well-known/agent-skills/index.json
 - Structured homepage: https://apexlinks.org/?mode=agent
 - Every public page also answers `Accept: text/markdown` with a Markdown version.
 - Section indexes: https://apexlinks.org/docs/llms.txt and https://apexlinks.org/blog/llms.txt

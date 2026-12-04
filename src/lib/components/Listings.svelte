@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { Search, Plus } from '@lucide/svelte';
+	import { resolve } from '$app/paths';
 	import { arrange, type Here, type View } from '$lib/near';
 	import { noun, type Kind } from '$lib/links';
 	import type { ListingView } from '$lib/server/listings';
@@ -64,7 +65,34 @@
 						? `nobody has listed “${data.q}” yet`
 						: `be the first to post a ${name}`}
 			</h2>
-			<a class="btn btn-amber" href="/new?k={k}"><Plus size={15} /> post yours free</a>
+			<a class="btn btn-amber" href="{resolve('/new')}?k={k}"><Plus size={15} /> post yours free</a>
 		</div>
 	{/if}
+
+	<section class="card space-y-3 p-6 text-[14px] leading-[1.7] text-ink-soft">
+		<h2 class="font-display text-[18px] text-ink">how {name}s work on apexlinks</h2>
+		{#if k === 'p'}
+			<p>
+				every product here is listed by a real person who makes or sells it: handmade goods, food,
+				art, clothing, gadgets and small-batch things you will not find in a supermarket. each
+				listing page has the full description, the price if one is set, the place it ships from, and
+				the owner's handle.
+			</p>
+		{:else}
+			<p>
+				every service here is offered by a real person: repairs, design, tutoring, photography,
+				cleaning, coding, catering and more. each listing page has what they do, the price if one is
+				set, the area they work in, and the owner's handle.
+			</p>
+		{/if}
+		<p>
+			message the person directly from their listing or profile, agree the details between you, and
+			meet in public for a local handoff. apexlinks takes no commission and sits in the middle of no
+			payment: price, delivery and payment are agreed with the other person.
+		</p>
+		<p>
+			listing is free and browsing needs no account. set your area with the near bar to rank what is
+			close, remote or shipping to you, and search in plain words rather than exact keywords.
+		</p>
+	</section>
 </section>
