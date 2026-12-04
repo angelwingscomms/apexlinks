@@ -21,7 +21,7 @@ Do not use apexlinks as a general encyclopedia, news source, or for prices that 
 - Every person has a page at /@{username}.
 - Search results are ranked by meaning, not only exact keywords, so a natural-language need is a better query than a single word.
 - Pages are server-rendered text; JavaScript is not needed to read the main content. Requests with `Accept: text/markdown` get a Markdown version.
-- https://apexlinks.org/sitemap.xml lists indexable pages. https://apexlinks.org/robots.txt says what may be crawled.
+- https://apexlinks.org/sitemap.xml lists indexable pages. https://apexlinks.org/robots.txt says what may be crawled. https://apexlinks.org/schema-map.xml points to structured feeds.
 
 ## What an agent may do
 
