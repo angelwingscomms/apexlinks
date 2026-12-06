@@ -1,6 +1,7 @@
 import { f, eq, scroll, type QEnv } from './qdrant';
+import { USERNAME_MAX } from '../limits';
 
-const USERNAME = /^[a-z0-9_]{1,20}$/;
+const USERNAME = new RegExp(`^[a-z0-9_]{1,${USERNAME_MAX}}$`);
 
 /** email local-part (or any string) → a legal username. Never throws. */
 export function normalize_username(value: string): string {
@@ -9,7 +10,7 @@ export function normalize_username(value: string): string {
 		.split('@')[0]
 		.replace(/[^a-z0-9_]+/g, '_')
 		.replace(/^_+|_+$/g, '');
-	return (cleaned || 'user').slice(0, 20);
+	return (cleaned || 'user').slice(0, USERNAME_MAX);
 }
 
 export function validate_username(value: string): string | null {
@@ -29,7 +30,7 @@ export async function username_free(env: QEnv, name: string, self?: string): Pro
 export async function available_username(env: QEnv, base: string, self?: string): Promise<string> {
 	const b = normalize_username(base);
 	for (let n = 1; n < 500; n++) {
-		const candidate = n === 1 ? b : `${b.slice(0, 20 - String(n).length)}${n}`;
+		const candidate = n === 1 ? b : `${b.slice(0, USERNAME_MAX - String(n).length)}${n}`;
 		if (validate_username(candidate) && (await username_free(env, candidate, self)))
 			return candidate;
 	}

@@ -12,6 +12,7 @@
 	import { phone_length_error } from '$lib/phone';
 	import { detect_location } from '$lib/geo-client';
 	import Tags from '$lib/components/Tags.svelte';
+	import { USERNAME_MAX } from '$lib/limits';
 	let { data } = $props();
 	let p = $state(data.p as User);
 
@@ -206,7 +207,7 @@
 
 	<form onsubmit={(e) => e.preventDefault()} class="flex flex-col gap-2">
 		<label class="eyebrow mt-4" for="p-username">username</label>
-		<input id="p-username" bind:value={username} placeholder="display handle" />
+		<input id="p-username" bind:value={username} placeholder="display handle" maxlength={USERNAME_MAX} />
 
 		<label class="eyebrow mt-4" for="p-tags">tags</label>
 		<Tags id="p-tags" value={p.i ?? []} />
