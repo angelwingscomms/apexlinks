@@ -1,4 +1,4 @@
-const USERNAME = /^[a-z0-9_]{3,20}$/;
+const USERNAME = /^[a-z0-9_]{1,20}$/;
 export const has_username = (username: string | undefined): boolean =>
 	!!username && USERNAME.test(username);
 

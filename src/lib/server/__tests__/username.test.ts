@@ -33,10 +33,15 @@ describe('normalize_username', () => {
 });
 
 describe('validate_username', () => {
-	it('rejects hyphens, spaces, capitals and short names', () => {
-		for (const bad of ['new-handle', 'has space', 'Caps', 'ab', 'a'.repeat(21)])
+	it('rejects hyphens, spaces, capitals and long names', () => {
+		for (const bad of ['new-handle', 'has space', 'Caps', 'a'.repeat(21)])
 			expect(validate_username(bad)).toBeNull();
 		expect(validate_username('ada_lovelace9')).toBe('ada_lovelace9');
+	});
+
+	it('accepts one and two character names', () => {
+		expect(validate_username('a')).toBe('a');
+		expect(validate_username('ed')).toBe('ed');
 	});
 });
 

@@ -16,6 +16,6 @@ describe('profile_url', () => {
 		// get_user_names hands back the raw uid for anyone it cannot find
 		expect(profile_url('3dfcae71-f891-4e65-a', 'u1')).toBe('/user/u1');
 		expect(profile_url('Bob', 'u1')).toBe('/user/u1');
-		expect(profile_url('ab', 'u1')).toBe('/user/u1');
+		expect(profile_url('bob!', 'u1')).toBe('/user/u1');
 	});
 });

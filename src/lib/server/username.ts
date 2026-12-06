@@ -1,6 +1,6 @@
 import { f, eq, scroll, type QEnv } from './qdrant';
 
-const USERNAME = /^[a-z0-9_]{3,20}$/;
+const USERNAME = /^[a-z0-9_]{1,20}$/;
 
 /** email local-part (or any string) → a legal username. Never throws. */
 export function normalize_username(value: string): string {
@@ -9,7 +9,7 @@ export function normalize_username(value: string): string {
 		.split('@')[0]
 		.replace(/[^a-z0-9_]+/g, '_')
 		.replace(/^_+|_+$/g, '');
-	return (cleaned || 'user').slice(0, 20).padEnd(3, '0');
+	return (cleaned || 'user').slice(0, 20);
 }
 
 export function validate_username(value: string): string | null {
