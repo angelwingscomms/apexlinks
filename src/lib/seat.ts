@@ -1,4 +1,8 @@
-import { normalize_tod_answer, normalize_tod_id, type TodColor } from './tod.ts';
+export type SeatColor = 'b' | 'r';
+export const color_dot: Record<SeatColor, string> = { b: '🔵', r: '🔴' };
+export const answer_max = 1800;
+export const seat_headers = { 'cache-control': 'private, no-store' };
+const seat_uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export const seat_min = 3;
 export const seat_open_ms = 90_000;
@@ -11,7 +15,7 @@ export type SeatKind = 't' | 'd' | 'p'; // truth, dare, paranoia
 export type SeatCard = Readonly<{
 	i: string; // card id: level, color, kind, number, e.g. 2bp07
 	l: number; // level 1-3
-	c: TodColor; // blue real or red spicy
+	c: SeatColor; // blue real or red spicy
 	k: SeatKind; // truth, dare or paranoia
 	x: string; // card text
 }>;
@@ -19,7 +23,7 @@ export type SeatCard = Readonly<{
 export type SeatTurn = Readonly<{
 	t: string; // holder, the circle member in the seat
 	f: string; // dealer, the circle member who dealt
-	c: TodColor; // color dealt
+	c: SeatColor; // color dealt
 	n: number; // seat number this session
 	k: SeatKind | null; // kind taken, null while choosing
 	q: SeatCard | null; // card, null until drawn; hidden from others while paranoia is open
@@ -43,7 +47,7 @@ export type SeatAction = Readonly<
 	} & (
 		| { k: 'j' } // join the circle
 		| { k: 'l' } // leave the circle
-		| { k: 'd'; c: TodColor } // deal a card of this color
+		| { k: 'd'; c: SeatColor } // deal a card of this color
 		| { k: 'k'; o: SeatKind } // take truth, dare or paranoia
 		| { k: 'a'; x: string } // answer the open card
 		| { k: 'n'; m: string } // name a circle member for paranoia
@@ -68,7 +72,7 @@ export type SeatView = Readonly<{
 
 export type SeatContext = Readonly<{
 	m: readonly string[]; // room member uids
-	draw: (l: number, c: TodColor, k: SeatKind) => SeatCard; // card for a level, color and kind
+	draw: (l: number, c: SeatColor, k: SeatKind) => SeatCard; // card for a level, color and kind
 	pick: (uids: readonly string[]) => string; // one of them
 	flip: () => 'h' | 't'; // coin flip
 }>;
@@ -114,14 +118,10 @@ function is_int(value: unknown, min = 0): value is number {
 }
 
 function is_id(value: unknown): value is string {
-	try {
-		return normalize_tod_id(value) === value;
-	} catch {
-		return false;
-	}
+	return typeof value === 'string' && seat_uuid.test(value) && value === value.toLowerCase();
 }
 
-function is_color(value: unknown): value is TodColor {
+function is_color(value: unknown): value is SeatColor {
 	return value === 'b' || value === 'r';
 }
 
@@ -134,19 +134,15 @@ function is_kind(value: unknown): value is SeatKind {
 }
 
 function seat_text(value: unknown): string {
-	try {
-		return normalize_tod_answer(value);
-	} catch {
-		throw new SeatError('text');
-	}
+	require_seat(typeof value === 'string', 'text');
+	const trimmed = value.trim();
+	require_seat(trimmed.length > 0 && trimmed.length <= answer_max, 'text');
+	return trimmed;
 }
 
 function seat_id(value: unknown): string {
-	try {
-		return normalize_tod_id(value);
-	} catch {
-		throw new SeatError('input');
-	}
+	require_seat(typeof value === 'string' && seat_uuid.test(value), 'input');
+	return value.toLowerCase();
 }
 
 export function seat_level(n: number): 1 | 2 | 3 {

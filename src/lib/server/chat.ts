@@ -39,7 +39,6 @@ export type Draft = {
 	forwarded?: boolean;
 	view_once?: boolean;
 	sg?: Message['sg'];
-	gc?: Message['gc'];
 	id?: string;
 };
 
@@ -56,7 +55,6 @@ async function store(env: QEnv, base: Pick<Message, 'c' | 'f' | 't' | 'gr'>, d: 
 		...(d.sticker ? { sk: d.sticker } : {}),
 		...(d.forwarded ? { fw: true } : {}),
 		...(d.sg ? { sg: d.sg } : {}),
-		...(d.gc ? { gc: d.gc } : {}),
 		d: Date.now()
 	};
 	// the kind is recorded up front because it is the one thing a view-once message still has
@@ -77,14 +75,6 @@ async function store(env: QEnv, base: Pick<Message, 'c' | 'f' | 't' | 'gr'>, d: 
 
 export async function send_msg(env: QEnv, from: string, to: string, d: Draft): Promise<Message> {
 	return store(env, { c: conv_id(from, to), f: from, t: to }, d);
-}
-
-export async function archive_tod_msg(env: QEnv, message: Message): Promise<void> {
-	if (await retrieve_one(env, message.id, false, true)) return;
-	await ensure(env);
-	await upsert(env, [
-		{ id: message.id, vector: {}, payload: message as unknown as Record<string, unknown> }
-	]);
 }
 
 // group messages reuse the message record and its `c` index: one conversation per group
@@ -201,7 +191,7 @@ export async function edit_msg(
 	if (!pt || pt.payload?.s !== 'm') throw new Error('not found');
 	const m = pt.payload as unknown as Message;
 	if (m.f !== uid) throw new Error('not author');
-	if (m.dx || m.gd) throw new Error('not editable');
+	if (m.dx) throw new Error('not editable');
 	const next = { ...m, x: new_text, e: Date.now() };
 	await upsert(env, [
 		{

@@ -8,7 +8,6 @@ vi.mock('$app/stores', () => ({
 }));
 vi.mock('$app/navigation', () => ({ goto: vi.fn() }));
 vi.mock('$lib/LocationPicker.svelte', () => ({ default: () => {} }));
-vi.mock('$lib/components/Select.svelte', () => ({ default: () => {} }));
 
 import Page from '../+page.svelte';
 
@@ -40,6 +39,9 @@ describe('search page filters modal', () => {
 	it('closes the modal and runs the search on apply', async () => {
 		render(Page);
 		await fireEvent.click(screen.getByTitle('filters'));
+		expect(screen.queryByLabelText('gender')).not.toBeInTheDocument();
+		expect(screen.queryByLabelText('minimum age')).not.toBeInTheDocument();
+		expect(screen.queryByLabelText('maximum age')).not.toBeInTheDocument();
 		await fireEvent.click(screen.getByText('apply'));
 		const modal = screen.queryByRole('dialog');
 		expect(modal).not.toBeInTheDocument();

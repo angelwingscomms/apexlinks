@@ -102,8 +102,20 @@ export const MOVED: Record<string, string> = {
 	'/board': '/',
 	'/whatsapp': '/rooms',
 	'/blog/someone-to-talk-to-online': '/blog',
-	'/blog/meet-people-by-what-they-are-into': '/blog'
+	'/blog/meet-people-by-what-they-are-into': '/blog',
+	'/blog/how-to-make-friends-online-as-an-adult': '/blog',
+	'/blog/find-people-with-the-same-interests': '/blog'
 };
+
+// search results cut titles and descriptions at fixed lengths, so keep them inside the
+// limit on purpose: whole words, an ellipsis, never a half word.
+export function clip(s: string, max: number): string {
+	const t = s.replace(/\s+/g, ' ').trim();
+	if (t.length <= max) return t;
+	const cut = t.slice(0, max - 1);
+	const at = cut.lastIndexOf(' ');
+	return (at > max * 0.5 ? cut.slice(0, at) : cut).trimEnd() + '…';
+}
 
 export const ld = (o: unknown) =>
 	`<script type="application/ld+json">${JSON.stringify(o).replace(/</g, '\\u003c')}</script>`;

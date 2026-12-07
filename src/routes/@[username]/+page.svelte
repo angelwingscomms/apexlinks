@@ -3,8 +3,9 @@
 	import { page } from '$app/stores';
 	import ListingCard from '$lib/components/ListingCard.svelte';
 	import MuteButton from '$lib/components/MuteButton.svelte';
+	import Seo from '$lib/components/Seo.svelte';
+	import { clip } from '$lib/seo';
 	import { local_time } from '$lib/tz';
-	import { nerve_line } from '$lib/tod';
 	let { data } = $props();
 	let u = $state(data.u);
 	let muted = $state(data.muted as boolean);
@@ -47,6 +48,18 @@
 		}
 	}
 
+	// profiles stay noindex (see seo.ts), but a page still needs its own title and
+	// description: link previews and search engines read them even when they do not index.
+	const seo_title = $derived(`@${username} on apexlinks`);
+	const seo_desc = $derived.by(() => {
+		const place = [u.ci, u.st, u.co].filter(Boolean).join(', ');
+		const about = (u.a ?? '').replace(/\s+/g, ' ').trim();
+		let d = about || `the apexlinks profile of @${username}`;
+		if (place) d += ` · ${place}`;
+		if (d.length < 70) d += ' find their listings and message them on apexlinks.';
+		return clip(d, 160);
+	});
+
 	let commonText = $state<string | null>(null);
 	let commonLoading = $state(false);
 	let commonError = $state<'busy' | 'blank_profiles' | null>(null);
@@ -62,11 +75,10 @@
 	}
 </script>
 
+<Seo title={seo_title} description={seo_desc} path={`/@${data.u.u}`} noindex />
+
 <section class="prof reveal mx-auto max-w-[560px]">
 	<h1 class="display mb-6 text-[clamp(24px,4vw,34px)]">{username}</h1>
-	{#if data.nerve && data.nerve.n > 0}<p class="-mt-4 mb-6 text-xs text-mute">
-			{nerve_line(data.nerve)}
-		</p>{/if}
 
 	<div class="card mb-6 flex flex-col gap-3 [&:not(:has(*))]:hidden">
 		{#if u.co}

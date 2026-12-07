@@ -1,7 +1,6 @@
 import { isHttpError } from '@sveltejs/kit';
 import type { Message } from '../types';
-import { parse_seat_action, SeatError, type SeatEffect, type SeatKind } from '../seat';
-import { tod_headers } from '../tod';
+import { parse_seat_action, SeatError, seat_headers, type SeatEffect, type SeatKind } from '../seat';
 import { get_user_names, group_conv_id, send_group_msg } from './chat';
 import { get_group, is_member, type GroupView } from './group';
 import { assert_session_current, seat_call } from './hub_client';
@@ -10,7 +9,7 @@ import { relay_to } from './msg_relay';
 import { guard } from './rl';
 
 function seat_http(status: number, e: string): Response {
-	return Response.json({ e }, { status, headers: tod_headers });
+	return Response.json({ e }, { status, headers: seat_headers });
 }
 
 function failed_seat(cause: unknown): Response {
@@ -128,7 +127,7 @@ async function run_seat(
 	const { x, ...rest } = body as { x?: SeatEffect[] };
 	await post_effects(env, ws, g, x ?? []);
 	// effects carry the paranoia question in full; clients only ever get the redacted view
-	return Response.json(rest, { status: res.status, headers: tod_headers });
+	return Response.json(rest, { status: res.status, headers: seat_headers });
 }
 
 export async function get_seat(

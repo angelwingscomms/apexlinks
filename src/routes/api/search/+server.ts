@@ -7,7 +7,6 @@ import {
 	scroll,
 	f,
 	eq,
-	range,
 	get_secret,
 	ZV,
 	type Cond
@@ -46,15 +45,10 @@ export const GET: RequestHandler = async ({ url, locals, platform }) => {
 	const q = url.searchParams.get('q')?.trim() ?? '';
 	await ensure(env);
 	const conds: Cond[] = [eq('s', 'u')];
-	const gender = url.searchParams.get('gender')?.trim();
-	if (gender) conds.push(eq('r', gender));
 	const country = url.searchParams.get('country')?.trim();
 	if (country) conds.push(eq('co', country));
 	const state = url.searchParams.get('state')?.trim();
 	if (state) conds.push(eq('st', state));
-	const age_min = Number(url.searchParams.get('age_min'));
-	const age_max = Number(url.searchParams.get('age_max'));
-	if (age_min || age_max) conds.push(range('ag', age_min || undefined, age_max || undefined));
 	const only_online = url.searchParams.get('online') === '1';
 
 	const has_query = !!q;

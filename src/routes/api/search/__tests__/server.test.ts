@@ -54,7 +54,7 @@ describe('GET /api/search', () => {
 
 	it('scrolls the filters when no query is given', async () => {
 		scrollMock.mockResolvedValue([{ id: 'u1', payload: { s: 'u', o: 'google', n: 'U1' } }]);
-		const res = await GET(make_event('gender=f'));
+		const res = await GET(make_event('country=US'));
 		const body = await res.json();
 		expect(body.r).toHaveLength(1);
 		expect(scrollMock).toHaveBeenCalled();
@@ -88,12 +88,6 @@ describe('GET /api/search', () => {
 		expect(filter.must).toContainEqual({ key: 's', match: { value: 'u' } });
 	});
 
-	it('adds a gender condition when provided', async () => {
-		await GET(make_event('q=hiking&gender=f'));
-		const filter = searchMock.mock.calls[0][2];
-		expect(filter.must).toContainEqual({ key: 'r', match: { value: 'f' } });
-	});
-
 	it('adds country/state conditions when provided', async () => {
 		await GET(make_event('q=hiking&country=US&state=CA'));
 		const filter = searchMock.mock.calls[0][2];
@@ -101,22 +95,10 @@ describe('GET /api/search', () => {
 		expect(filter.must).toContainEqual({ key: 'st', match: { value: 'CA' } });
 	});
 
-	it('adds an age range condition when either bound is provided', async () => {
-		await GET(make_event('q=hiking&age_min=21&age_max=35'));
+	it('ignores gender and age query params', async () => {
+		await GET(make_event('q=hiking&gender=f&age_min=21&age_max=35'));
 		const filter = searchMock.mock.calls[0][2];
-		expect(filter.must).toContainEqual({ key: 'ag', range: { gte: 21, lte: 35 } });
-	});
-
-	it('supports an open-ended age range (min only)', async () => {
-		await GET(make_event('q=hiking&age_min=21'));
-		const filter = searchMock.mock.calls[0][2];
-		expect(filter.must).toContainEqual({ key: 'ag', range: { gte: 21 } });
-	});
-
-	it('omits the age condition entirely when neither bound is provided', async () => {
-		await GET(make_event('q=hiking'));
-		const filter = searchMock.mock.calls[0][2];
-		expect(filter.must.some((c: { key: string }) => c.key === 'ag')).toBe(false);
+		expect(filter.must).toEqual([{ key: 's', match: { value: 'u' } }]);
 	});
 
 	it('filters the caller out of their own search results', async () => {
@@ -340,7 +322,7 @@ describe('GET /api/search', () => {
 
 	it('omits the score for scroll results', async () => {
 		scrollMock.mockResolvedValue([{ id: 'u1', payload: { s: 'u', o: 'google', n: 'U1' } }]);
-		const res = await GET(make_event('gender=m'));
+		const res = await GET(make_event('country=US'));
 		const body = await res.json();
 		expect(body.r[0].s).toBeUndefined();
 	});

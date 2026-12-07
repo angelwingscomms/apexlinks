@@ -129,17 +129,6 @@ describe('send_msg', () => {
 		expect(m).not.toHaveProperty('sk');
 	});
 
-	it('stores a game card as gc on the message', async () => {
-		const m = await send_msg(ENV, 'alice', 'bob', {
-			text: 'never have i ever',
-			gc: { g: 'n', n: 3 }
-		});
-		expect(m.gc).toEqual({ g: 'n', n: 3 });
-		expect(upsertMock).toHaveBeenCalledWith(ENV, [
-			{ id: m.id, vector: {}, payload: { ...m, x: 'enc:never have i ever' } }
-		]);
-	});
-
 	it('stores the id it is given instead of minting one', async () => {
 		const m = await send_msg(ENV, 'alice', 'bob', { text: 'hi', id: 'card-1' });
 		expect(m.id).toBe('card-1');

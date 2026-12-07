@@ -52,32 +52,16 @@ export interface Message {
 	d: number; // ts
 	e?: number; // edited ts
 	lk?: string; // a record's id: until it exists, this message cannot be unsent
-	gd?: {
-		i: string; // game id
-		n: number; // turn, 19 for the forfeit, 0 for the result
-		k: 'a' | 's' | 't' | 'x' | 'y' | 'o' | 'h' | 'f' | 'e'; // answered, skipped, out of time, expired unopened, why asked, dodge called, why answered, result, reaction emoji
-		q?: import('./tod').TodCard | null; // the card, on turn records
-		c?: import('./tod').TodColor; // colour picked, on turn records
-		d?: number; // ms to answer, on answers
-		z?: number; // rewrites, on answers
-		b?: 0 | 1; // broke the card rule, on answers
-		l?: readonly [number, number]; // lives after, by sorted player index
-		r?: 'z' | 'n' | 'e'; // how it ended, on the result
-		w?: string | null; // winner uid, on the result
-		e?: 1 | 2 | 3; // reaction emoji, on reaction rows
-		u?: 0 | 1; // the other player wrote the card
-	}; // immutable truth or dare history
 	sg?: {
 		k: 'd' | 'k' | 'a' | 'n' | 's' | 'o' | 'x'; // dealt, took, answered, named, passed, out of time, wasn't around
 		t?: string; // holder uid, on d
 		n?: number; // seat number, on d
-		c?: import('./tod').TodColor; // colour, on d, k, a, n
+		c?: import('./seat').SeatColor; // colour, on d, k, a, n
 		o?: import('./seat').SeatKind; // kind, on k
 		q?: import('./seat').SeatCard | null; // card, on k, a, n (null for paranoia unless heads)
 		m?: string; // named uid, on n
 		f?: 'h' | 't'; // coin flip, on n
 	}; // immutable group seat move, circle history
-	gc?: { g: import('./games').GameId; n: number }; // game card: game id and card number
 	// view once — see src/lib/server/viewonce.ts. Content never rides in a thread payload:
 	// it is handed out once per recipient by /api/messages/[id]/view and then destroyed.
 	vo?: 1; // this message is view once

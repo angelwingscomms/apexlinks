@@ -5,7 +5,6 @@ import { ensure, retrieve_one, V } from '$lib/server/qdrant';
 import { uid_by_username } from '$lib/server/username';
 import { shared_groups } from '$lib/server/group';
 import { is_muted } from '$lib/server/mute';
-import { get_nerve } from '$lib/server/hub_client';
 import { resolve_tz } from '$lib/tz';
 import type { User } from '$lib/types';
 import { listings as store } from '$lib/server/listings';
@@ -25,7 +24,6 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 		w && u.co ? `https://wa.me/${Country.getCountryByCode(u.co)?.phonecode ?? ''}${w}` : undefined;
 	const shared = me && me !== id ? await shared_groups(env, id, me) : [];
 	const muted = me ? await is_muted(env, locals.x2_ws, me, id) : false;
-	const nerve = await get_nerve(env, locals.x2_ws, id);
 	const tz = await resolve_tz({ tz: u.tz, co: u.co });
 	const listings = await store.list(env, { by: id }).catch(() => []);
 	const alike = me && me !== id ? await alike_of(id, me).catch(() => null) : null;
@@ -38,7 +36,6 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 		wu,
 		shared,
 		muted,
-		nerve,
 		tz,
 		listings,
 		alike

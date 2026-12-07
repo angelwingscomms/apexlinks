@@ -1,10 +1,10 @@
-import type { TodColor } from './tod';
 import {
 	seat_grace_ms,
 	seat_min,
 	seat_open_ms,
 	seat_pick_ms,
 	type SeatAction,
+	type SeatColor,
 	type SeatKind,
 	type SeatView
 } from './seat';
@@ -155,7 +155,7 @@ export class SeatClient {
 	async leave(): Promise<void> {
 		await this.send({ k: 'l' });
 	}
-	async deal(c: TodColor): Promise<void> {
+	async deal(c: SeatColor): Promise<void> {
 		await this.send({ k: 'd', c });
 	}
 	async take(o: SeatKind): Promise<void> {

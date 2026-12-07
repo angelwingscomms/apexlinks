@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const m = vi.hoisted(() => ({ retrieve_one: vi.fn(), delete_msg: vi.fn() }));
-const card = { s: 'm', id: 'c', f: 'me', t: 'you', lk: 'game', gd: { i: 'g', n: 1, k: 't' } };
+const card = { s: 'm', id: 'c', f: 'me', t: 'you', lk: 'game' };
 
 vi.mock('$env/dynamic/private', () => ({ env: {} }));
 vi.mock('$lib/server/qdrant', async (original) => ({

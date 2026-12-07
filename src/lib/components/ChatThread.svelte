@@ -2,14 +2,11 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/stores';
-	import TodPanel from '$lib/components/TodPanel.svelte';
 	import { onMount, onDestroy, tick, untrack } from 'svelte';
-	import { TodClient } from '$lib/tod_client.svelte';
-	import { answer_max } from '$lib/tod';
 	import { ws_on, ws_send, ws_drop } from '$lib/ws';
-	import { has_username, chat_url } from '$lib/links';
+	import { has_username } from '$lib/links';
 	import { confirm_sent, mark_failed } from '$lib/chat_optimistic';
-	import { upload, image_from_event, media_src } from '$lib/attach';
+	import { upload, image_from_event } from '$lib/attach';
 	import MessageRow from '$lib/components/MessageRow.svelte';
 	import MediaViewer from '$lib/components/MediaViewer.svelte';
 	import { failed, openable, pending, type Row, type Up } from '$lib/msg';
@@ -25,21 +22,16 @@
 	import { day_label } from '$lib/time';
 	import Modal from '$lib/components/Modal.svelte';
 	import AiThread from '$lib/components/AiThread.svelte';
-	import GameCard from '$lib/components/GameCard.svelte';
-	import TicTacToe from '$lib/components/TicTacToe.svelte';
-	import { GAMES, type GameId } from '$lib/games';
 	import {
 		ArrowLeft,
 		Phone,
 		Video,
 		Paperclip,
-		Image as ImageIcon,
 		Clock,
 		Send as SendIcon,
 		Sticker,
 		Eye,
-		Smile,
-		Dices
+		Smile
 	} from '@lucide/svelte';
 
 	type FileAttach = { key: string; name: string; size: number; type: string };
@@ -207,57 +199,6 @@
 	let online = $state(false);
 	let unsub: (() => void) | null = null;
 	let me = $derived($page.data.user?.id);
-	let tod_mode = $derived($page.url.searchParams.has('tod'));
-	const tod = untrack(
-		() => new TodClient(data.peer, $page.data.user!.id, $page.data.user!.username, reload_history)
-	);
-	async function toggle_tod() {
-		const url = new URL($page.url);
-		if (url.searchParams.has('tod')) url.searchParams.delete('tod');
-		else url.searchParams.set('tod', '');
-		await goto(`${resolve(chat_url(data.peer_name, data.peer))}${url.search}`, {
-			keepFocus: true,
-			noScroll: true
-		});
-	}
-	function read_quiet_at(peer: string): number {
-		try {
-			return Number(localStorage.getItem(`tod-quiet:${peer}`)) || 0;
-		} catch {
-			return 0;
-		}
-	}
-	let quiet_at = $state(read_quiet_at(data.peer));
-	function hide_quiet() {
-		const at = Date.now();
-		try {
-			localStorage.setItem(`tod-quiet:${data.peer}`, String(at));
-		} catch {
-			// storage blocked: the row still hides for this view
-		}
-		quiet_at = at;
-	}
-	let quiet_row = $derived.by(() => {
-		if (tod_mode || !tod.loaded || tod.notice) return false;
-		if (tod.game && tod.game.s !== 'x' && tod.game.s !== 'f') return false;
-		const last = messages.at(-1);
-		if (!last || !messages.some((m) => m.f === me) || !messages.some((m) => m.f === data.peer))
-			return false;
-		const now = Date.now();
-		return now - last.d > 3_600_000 && now - quiet_at > 604_800_000;
-	});
-	async function reload_history() {
-		const response = await fetch(`/api/messages?u=${encodeURIComponent(data.peer)}`, {
-			cache: 'no-store'
-		}).catch(() => null);
-		if (!response?.ok) return;
-		const recent = (await response.json()).r as Msg[];
-		if (!recent.length) return;
-		messages = [
-			...messages.filter((message) => !message.id || message.d < recent[0].d),
-			...recent
-		].sort((first, second) => first.d - second.d);
-	}
 	let mesh: CallMesh | null = null;
 	let localStream = $state<MediaStream | null>(null);
 	let remoteStream = $state<MediaStream | null>(null);
@@ -343,7 +284,6 @@
 	}
 
 	async function send(retry?: Msg) {
-		if (tod_mode) return tod.submit();
 		if (retry?.up || retry?.cid) {
 			const f = files[retry.cid!];
 			if (f) return send_file(f, !!retry.up?.vo || !!retry.vo, retry.cid);
@@ -413,55 +353,6 @@
 			messages = confirm_sent(messages, row.cid, { id: m.id, d: m.ts, rp: m.rp, fw: m.fw });
 	}
 
-	let games_open = $state(false);
-	let ttt_open = $state(false);
-
-	function next_n(g: GameId): number {
-		const ns = messages.filter((x) => x.gc?.g === g).map((x) => x.gc!.n);
-		return ns.length ? Math.max(...ns) + 1 : 0;
-	}
-
-	/** id of the newest card of each game in the thread: only it offers the next one */
-	let latest_cards = $derived(
-		new Set(
-			(['n', 'q'] as GameId[])
-				.map((g) =>
-					messages
-						.filter((x) => x.gc?.g === g)
-						.reduce<Msg | null>((a, x) => (!a || x.gc!.n > a.gc!.n ? x : a), null)
-				)
-				.filter((x): x is Msg => !!x)
-				.map((x) => x.id)
-		)
-	);
-
-	const answers_to = (card: Msg) =>
-		messages.filter((x) => x.rp === card.id && !x.dx).map((x) => ({ mine: x.f === me, text: x.x }));
-
-	async function deal(g: GameId) {
-		games_open = false;
-		const res = await fetch(`/api/games/${data.peer}`, {
-			method: 'POST',
-			headers: { 'content-type': 'application/json' },
-			body: JSON.stringify({ g, n: next_n(g) })
-		}).catch(() => null);
-		if (!res?.ok) return;
-		const { m } = await res.json();
-		if (m.dup || messages.some((x) => x.id === m.id)) return;
-		add_msg({ s: 'm', id: m.id, c: '', f: me!, t: data.peer, x: m.x, gc: m.gc, d: m.ts });
-	}
-
-	async function answer_card(card: Msg, t: string) {
-		replyTo = card;
-		text = t;
-		await send();
-	}
-
-	function reply_card(card: Msg) {
-		replyTo = card;
-		composerInput?.focus();
-	}
-
 	async function do_delete(m: Msg, scope: 'me' | 'all') {
 		const res = await fetch(`/api/messages/${m.id}/delete`, {
 			method: 'POST',
@@ -486,9 +377,7 @@
 		if (!m.vo) out.push('forward');
 		if (m.x) out.push('copy');
 		out.push('delete_me');
-		const live =
-			!!m.gd && !!tod.game && m.gd.i === tod.game.i && ['i', 'p', 'o'].includes(tod.game.s);
-		if (m.f === me && !live) out.push('delete_all');
+		if (m.f === me) out.push('delete_all');
 		return out;
 	}
 
@@ -567,7 +456,6 @@
 					fw: m.fw as boolean | undefined,
 					vo: m.vo as 1 | undefined,
 					vk: m.vk as Msg['vk'],
-					gc: m.gc as Msg['gc'],
 					d: m.ts as number
 				});
 				// the thread is open, so nothing here is unread — keep the badge honest
@@ -669,7 +557,6 @@
 	}
 
 	onDestroy(() => {
-		tod.stop();
 		for (const abort of uploads.values()) abort();
 		ws_drop(watch);
 		ws_drop(check);
@@ -679,7 +566,6 @@
 	});
 
 	onMount(async () => {
-		tod.start();
 		const replyId = $page.url.searchParams.get('reply');
 		if (replyId) {
 			const local = messages.find((e) => e.id === replyId);
@@ -728,15 +614,6 @@
 			</span>
 		</a>
 		<div class="flex shrink-0 items-center gap-1.5">
-			<button
-				class="btn btn-icon"
-				aria-label="games"
-				aria-pressed={tod_mode}
-				title="games"
-				onclick={() => (games_open = true)}
-			>
-				<Dices size={15} />
-			</button>
 			<AiThread conv={data.conv} peerName={data.peer_name} />
 			<MuteButton target={data.peer} kind="u" bind:muted label="notifications from this person" />
 			{#if callState === 'idle'}
@@ -764,74 +641,42 @@
 		<p class="shrink-0 border-b border-line py-1.5 text-[11.5px] text-danger">{callError}</p>
 	{/if}
 
-	{#if tod_mode}
-		<TodPanel c={tod} n={data.peer_name} peer={data.peer} />
-	{:else}
-		{#if tod.notice}<button
-				class="flex shrink-0 items-center justify-between gap-3 border-b border-line py-2 text-left text-sm text-ink-soft"
-				onclick={toggle_tod}
-				><span>{tod.notice}</span><span class="text-accent">open game</span></button
-			>{/if}
-		{#if quiet_row}<div
-				class="flex shrink-0 items-center gap-3 border-b border-line py-2 text-sm text-ink-soft"
+	<div
+		class="thread flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto py-4"
+		bind:this={threadEl}
+	>
+		{#if !no_more && messages.length}
+			<button
+				class="btn btn-ghost mx-auto mb-2 text-[11px] text-mute"
+				onclick={load_older}
+				disabled={loading_older}
 			>
-				<button
-					class="flex min-w-0 flex-1 items-center justify-between gap-3 text-left"
-					onclick={toggle_tod}
-					><span>quiet in here. dare {data.peer_name}?</span><span class="text-accent">play</span
-					></button
+				{loading_older ? 'loading…' : 'load older messages'}
+			</button>
+		{/if}
+		{#each messages as m, i (m.cid ?? m.id)}
+			{@const first_of_day = i === 0 || day_label(messages[i - 1].d) !== day_label(m.d)}
+			{@const mine = m.f === me}
+			{#if first_of_day}
+				<div
+					class="my-2 self-center rounded-full bg-panel-solid px-2.5 py-1 text-[10px] text-mute"
 				>
-				<button class="btn btn-ghost text-mute" aria-label="hide" onclick={hide_quiet}>×</button>
-			</div>{/if}
-		<div
-			class="thread flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto py-4"
-			bind:this={threadEl}
-		>
-			{#if !no_more && messages.length}
-				<button
-					class="btn btn-ghost mx-auto mb-2 text-[11px] text-mute"
-					onclick={load_older}
-					disabled={loading_older}
-				>
-					{loading_older ? 'loading…' : 'load older messages'}
-				</button>
+					{day_label(m.d)}
+				</div>
 			{/if}
-			{#each messages as m, i (m.cid ?? m.id)}
-				{@const first_of_day = i === 0 || day_label(messages[i - 1].d) !== day_label(m.d)}
-				{@const mine = m.f === me}
-				{#if first_of_day}
-					<div
-						class="my-2 self-center rounded-full bg-panel-solid px-2.5 py-1 text-[10px] text-mute"
-					>
-						{day_label(m.d)}
-					</div>
-				{/if}
-				{#if m.gc}
-					<GameCard
-						m={m as Msg & { gc: NonNullable<Msg['gc']> }}
-						peer_name={data.peer_name}
-						answers={answers_to(m)}
-						latest={latest_cards.has(m.id)}
-						onanswer={(t) => answer_card(m, t)}
-						onreply={() => reply_card(m)}
-						onnext={() => deal(m.gc!.g)}
-					/>
-				{:else}
-					<MessageRow
-						{m}
-						me={me!}
-						{mine}
-						quoted={m.rp ? quoted[m.rp] : null}
-						quoted_name={m.rp ? (quoted[m.rp]?.f === me ? 'you' : data.peer_name) : undefined}
-						actions={actions_for(m)}
-						onaction={on_action}
-					/>
-				{/if}
-			{/each}
-		</div>
-	{/if}
+			<MessageRow
+				{m}
+				me={me!}
+				{mine}
+				quoted={m.rp ? quoted[m.rp] : null}
+				quoted_name={m.rp ? (quoted[m.rp]?.f === me ? 'you' : data.peer_name) : undefined}
+				actions={actions_for(m)}
+				onaction={on_action}
+			/>
+		{/each}
+	</div>
 
-	{#if replyTo && !tod_mode}
+	{#if replyTo}
 		<div
 			class="flex shrink-0 items-center gap-2 border-t border-line px-1 py-1.5 text-[11.5px] text-ink-soft"
 		>
@@ -848,7 +693,7 @@
 		</div>
 	{/if}
 
-	{#if showSchedule && !tod_mode}
+	{#if showSchedule}
 		<div
 			class="flex shrink-0 items-center gap-2 border-t border-line pt-2.5 text-[12px] text-ink-soft"
 		>
@@ -857,7 +702,7 @@
 		</div>
 	{/if}
 
-	{#if pendingFiles.length && !tod_mode}
+	{#if pendingFiles.length}
 		<div class="flex shrink-0 flex-wrap items-center gap-1.5 border-t border-line py-1.5">
 			{#each pendingFiles as f, i (f.name + i)}
 				<span
@@ -878,22 +723,6 @@
 		</div>
 	{/if}
 
-	{#if tod_mode && tod.can_type}<div
-			class="flex shrink-0 items-center gap-2 border-t border-line pt-2 text-xs text-mute"
-			role="status"
-		>
-			<span class="flex-1">no edits. what you send is final.</span>
-			{#if tod.uploading}<span>uploading image…</span>{/if}
-			{#if tod.image}<img
-					src={media_src(tod.image)}
-					alt="your answer"
-					class="h-10 w-10 rounded-md object-cover"
-				/><button
-					type="button"
-					class="text-mute hover:text-danger"
-					onclick={() => (tod.image = null)}>remove</button
-				>{/if}
-		</div>{/if}
 	<form
 		class="flex shrink-0 items-end gap-1.5 border-t border-line py-2.5"
 		use:ctrlEnter={() => send()}
@@ -903,12 +732,6 @@
 		}}
 		ondragover={(e) => e.preventDefault()}
 		ondrop={(e) => {
-			if (tod_mode) {
-				e.preventDefault();
-				const f = e.dataTransfer?.files?.[0];
-				if (f) void tod.attach(f);
-				return;
-			}
 			const f = e.dataTransfer?.files?.[0];
 			if (f) {
 				e.preventDefault();
@@ -916,126 +739,78 @@
 			}
 		}}
 	>
-		{#if !tod_mode}
-			<label
-				class="btn btn-icon cursor-pointer {pendingFiles.length ? 'border-accent text-accent' : ''}"
-				aria-label="attach file"
-				title={pendingFiles.length ? pendingFiles.map((f) => f.name).join(', ') : 'attach file'}
-			>
-				<Paperclip size={15} />
-				<input
-					type="file"
-					multiple
-					class="hidden"
-					onchange={(e) => {
-						const el = e.currentTarget as HTMLInputElement;
-						pendingFiles = [...pendingFiles, ...(el.files ?? [])];
-						el.value = '';
-					}}
-				/>
-			</label>
-			<button
-				type="button"
-				class="btn btn-icon {view_once ? 'border-accent text-accent' : ''}"
-				aria-label="view once"
-				title={view_once ? 'view once is on for the next send' : 'send the next one as view once'}
-				aria-pressed={view_once}
-				onclick={() => (view_once = !view_once)}
-			>
-				<Eye size={15} />
-			</button>
-			<button
-				type="button"
-				class="btn btn-icon max-sm:hidden"
-				aria-label="sticker"
-				title="send a sticker"
-				onclick={() => (stickerOpen = true)}
-			>
-				<Sticker size={15} />
-			</button>
-			<button
-				type="button"
-				class="btn btn-icon"
-				aria-label="emoji"
-				title="insert an emoji"
-				onclick={openEmoji}
-			>
-				<Smile size={15} />
-			</button>
-		{/if}
-		{#if tod_mode && tod.can_type && tod.step === 'a' && tod.play?.x === null}
-			<label class="btn btn-icon cursor-pointer" aria-label="add image" title="add image">
-				<ImageIcon size={15} />
-				<input
-					type="file"
-					accept="image/png,image/jpeg,image/webp,image/gif"
-					class="hidden"
-					onchange={(e) => {
-						const f = e.currentTarget.files?.[0];
-						if (f) void tod.attach(f);
-						e.currentTarget.value = '';
-					}}
-				/>
-			</label>
-		{/if}
-		{#if tod_mode}
-			<textarea
-				onpaste={(e) => {
-					const f = image_from_event(e);
-					if (f) {
-						e.preventDefault();
-						void tod.attach(f);
-					}
+		<label
+			class="btn btn-icon cursor-pointer {pendingFiles.length ? 'border-accent text-accent' : ''}"
+			aria-label="attach file"
+			title={pendingFiles.length ? pendingFiles.map((f) => f.name).join(', ') : 'attach file'}
+		>
+			<Paperclip size={15} />
+			<input
+				type="file"
+				multiple
+				class="hidden"
+				onchange={(e) => {
+					const el = e.currentTarget as HTMLInputElement;
+					pendingFiles = [...pendingFiles, ...(el.files ?? [])];
+					el.value = '';
 				}}
-				class="max-h-[132px] min-w-0 flex-1 resize-none overflow-y-hidden py-2 leading-[1.4]"
-				rows="1"
-				bind:value={tod.draft}
-				oninput={(e) => {
-					grow(e);
-					tod.typed();
-				}}
-				maxlength={answer_max}
-				disabled={!tod.can_type}
-				placeholder={tod.my_move && tod.step === 'a'
-					? 'type it. no edits.'
-					: tod.my_move && tod.step === 'h'
-						? 'answer why, or pass'
-						: 'wait for your move'}
-				aria-label="game answer"
-				autocomplete="off"></textarea>
-		{:else}
-			<textarea
-				class="max-h-[132px] min-w-0 flex-1 resize-none overflow-y-hidden py-2 leading-[1.4]"
-				rows="1"
-				bind:this={composerInput}
-				bind:value={text}
-				oninput={grow}
-				placeholder="write something considered…"
-				autocomplete="off"
-				onpaste={(e) => {
-					const f = image_from_event(e);
-					if (f) pendingFiles = [...pendingFiles, f];
-				}}></textarea>
-		{/if}
-		{#if !tod_mode}
-			<button
-				type="button"
-				class="btn btn-icon max-sm:hidden"
-				class:btn-amber={showSchedule || scheduleAt}
-				aria-label="schedule send"
-				title="schedule send"
-				onclick={() => (showSchedule = !showSchedule)}
-			>
-				<Clock size={15} />
-			</button>
-		{/if}
+			/>
+		</label>
+		<button
+			type="button"
+			class="btn btn-icon {view_once ? 'border-accent text-accent' : ''}"
+			aria-label="view once"
+			title={view_once ? 'view once is on for the next send' : 'send the next one as view once'}
+			aria-pressed={view_once}
+			onclick={() => (view_once = !view_once)}
+		>
+			<Eye size={15} />
+		</button>
+		<button
+			type="button"
+			class="btn btn-icon max-sm:hidden"
+			aria-label="sticker"
+			title="send a sticker"
+			onclick={() => (stickerOpen = true)}
+		>
+			<Sticker size={15} />
+		</button>
+		<button
+			type="button"
+			class="btn btn-icon"
+			aria-label="emoji"
+			title="insert an emoji"
+			onclick={openEmoji}
+		>
+			<Smile size={15} />
+		</button>
+		<textarea
+			class="max-h-[132px] min-w-0 flex-1 resize-none overflow-y-hidden py-2 leading-[1.4]"
+			rows="1"
+			bind:this={composerInput}
+			bind:value={text}
+			oninput={grow}
+			placeholder="write something considered…"
+			autocomplete="off"
+			onpaste={(e) => {
+				const f = image_from_event(e);
+				if (f) pendingFiles = [...pendingFiles, f];
+			}}></textarea>
+		<button
+			type="button"
+			class="btn btn-icon max-sm:hidden"
+			class:btn-amber={showSchedule || scheduleAt}
+			aria-label="schedule send"
+			title="schedule send"
+			onclick={() => (showSchedule = !showSchedule)}
+		>
+			<Clock size={15} />
+		</button>
 		<button
 			class="btn btn-amber btn-icon"
 			type="submit"
-			disabled={tod_mode
-				? !tod.can_type || tod.uploading || (!tod.draft.trim() && !tod.image)
-				: busy}
-			aria-label={tod_mode ? 'send answer' : 'send message'}
+			disabled={busy}
+			aria-label="send message"
 			title="send"
 		>
 			<SendIcon size={15} />
@@ -1058,45 +833,6 @@
 		ontogglemic={toggleMic}
 		ontogglevideo={toggleVideo}
 	/>
-{/if}
-
-<Modal bind:open={games_open} title="games">
-	<div class="flex flex-col gap-2">
-		<button
-			class="card text-left"
-			onclick={() => {
-				games_open = false;
-				if (!tod_mode) toggle_tod();
-			}}
-		>
-			<span class="font-display text-[16px]">truth or dare</span>
-			<p class="text-[12.5px] text-ink-soft">
-				nine rounds from warm to wild, with lives, dares and rules.
-			</p>
-		</button>
-		{#each ['n', 'q'] as GameId[] as g (g)}
-			<button class="card text-left" onclick={() => deal(g)}>
-				<span class="font-display text-[16px]">{GAMES[g].name}</span>
-				<p class="text-[12.5px] text-ink-soft">{GAMES[g].blurb}</p>
-			</button>
-		{/each}
-		<button
-			class="card text-left"
-			onclick={() => {
-				games_open = false;
-				ttt_open = true;
-			}}
-		>
-			<span class="font-display text-[16px]">tic-tac-toe</span>
-			<p class="text-[12.5px] text-ink-soft">take turns. get three in a row.</p>
-		</button>
-	</div>
-</Modal>
-
-{#if ttt_open && me}
-	<Modal open={ttt_open} title="tic-tac-toe" onclose={() => (ttt_open = false)}>
-		<TicTacToe peer={data.peer} {me} peer_name={data.peer_name} />
-	</Modal>
 {/if}
 
 {#if reactingTo}

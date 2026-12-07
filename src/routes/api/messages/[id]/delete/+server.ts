@@ -27,7 +27,6 @@ export const POST: RequestHandler = async ({ params, request, locals, platform }
 
 	if (scope === 'me') {
 		await delete_msg_for_me(env, uid, m);
-		if (m.gd) locals.bg(relay_to(env, locals.x2_ws, [uid], { type: 'hide', id: params.id }));
 		return json({ ok: true, scope: 'me' });
 	}
 

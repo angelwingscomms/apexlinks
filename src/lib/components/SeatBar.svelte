@@ -1,6 +1,5 @@
 <script lang="ts">
-	import { answer_max, color_dot } from '$lib/tod';
-	import { seat_min } from '$lib/seat';
+	import { answer_max, color_dot, seat_min } from '$lib/seat';
 	import type { SeatClient } from '$lib/seat_client.svelte';
 
 	let { s, names, spicy }: { s: SeatClient; names: Record<string, string>; spicy: boolean } =

@@ -9,7 +9,7 @@
 			'@id': `${ORIGIN}/find#page`,
 			name: 'people on apexlinks',
 			url: `${ORIGIN}/find`,
-			description: 'find people by what they are into, their age, or where they live.',
+			description: 'find people by what they are into or where they live.',
 			isPartOf: { '@id': `${ORIGIN}/#site` }
 		},
 		breadcrumbs([
@@ -19,16 +19,12 @@
 	];
 	import LocationPicker from '$lib/LocationPicker.svelte';
 	import Checkbox from '$lib/components/Checkbox.svelte';
-	import Select from '$lib/components/Select.svelte';
 	import Modal from '$lib/components/Modal.svelte';
 	import { Search, MessageCircle, SlidersHorizontal } from '@lucide/svelte';
 	import { chat_url } from '$lib/links';
 	import { onMount } from 'svelte';
 
 	let q = $state('');
-	let gender = $state('');
-	let age_min = $state('');
-	let age_max = $state('');
 	let country = $state('');
 	let region = $state('');
 	let results = $state<
@@ -53,17 +49,12 @@
 	let filtersOpen = $state(false);
 
 	// the online toggle sits outside the modal, so it is not part of the modal's badge count
-	let activeFilterCount = $derived(
-		[gender, age_min, age_max, country, region].filter(Boolean).length
-	);
+	let activeFilterCount = $derived([country, region].filter(Boolean).length);
 
 	async function search() {
 		searching = true;
 		const p = new URLSearchParams();
 		if (q.trim()) p.set('q', q.trim());
-		if (gender) p.set('gender', gender);
-		if (age_min) p.set('age_min', age_min);
-		if (age_max) p.set('age_max', age_max);
 		if (country) p.set('country', country);
 		if (region) p.set('state', region);
 		if (onlineOnly) p.set('online', '1');
@@ -84,9 +75,6 @@
 	});
 
 	function clearFilters() {
-		gender = '';
-		age_min = '';
-		age_max = '';
 		country = '';
 		region = '';
 	}
@@ -97,7 +85,7 @@
 	}
 </script>
 
-<Seo title="find people · apexlinks" description="find people by what they're into, their age, or where they live. no account needed to browse." {ld} />
+<Seo title="find people · apexlinks" description="find people by what they're into or where they live. no account needed to browse." {ld} />
 
 <section>
 	<div class="eyebrow">find people</div>
@@ -170,34 +158,6 @@
 
 	<Modal bind:open={filtersOpen} title="filters">
 		<div class="filters flex flex-col gap-4">
-			<Select
-				bind:value={gender}
-				aria-label="gender"
-				placeholder="any gender"
-				options={[
-					{ value: 'm', label: 'male' },
-					{ value: 'f', label: 'female' },
-					{ value: 'o', label: 'other' }
-				]}
-			/>
-			<div class="flex gap-3">
-				<input
-					class="w-full"
-					type="number"
-					placeholder="age min"
-					min="0"
-					bind:value={age_min}
-					aria-label="minimum age"
-				/>
-				<input
-					class="w-full"
-					type="number"
-					placeholder="age max"
-					min="0"
-					bind:value={age_max}
-					aria-label="maximum age"
-				/>
-			</div>
 			<LocationPicker bind:country bind:region showCity={false} anyLabel="any country" />
 		</div>
 		<div class="mt-6 flex items-center gap-3 border-t border-line pt-5">

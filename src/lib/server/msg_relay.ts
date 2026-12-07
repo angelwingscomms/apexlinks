@@ -30,7 +30,7 @@ export async function relay_to(
 /**
  * Everything after a 1:1 message is stored, best effort since the message is already durable:
  * the recipient's ChatHub gets the live frame and decides unread and push, and the sender's own
- * inbox gets its row. `frame` is what the message says (text, media, gc, reply_msg...).
+ * inbox gets its row. `frame` is what the message says (text, media, reply_msg...).
  */
 export async function deliver_dm(
 	env: QEnv,

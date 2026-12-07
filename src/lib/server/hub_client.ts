@@ -3,7 +3,6 @@
 // and push subscriptions for its uid — see plan/scale.plan.json -> hub_owns_delivery.
 import { get_secret, type QEnv } from './qdrant';
 import { error } from '@sveltejs/kit';
-import { is_nerve, type TodNerve } from '../tod';
 
 // Typed failure for hub reads so a dead/mismatched/older ws worker is distinguishable
 // from "genuinely no conversations" — reason: 'network' | 'http_<status>' | 'bad_shape'.
@@ -305,15 +304,4 @@ export async function hub_unsub(
 	endpoint: string
 ): Promise<void> {
 	await call(env, ws, uid, '/unsub', { method: 'POST', body: JSON.stringify({ ep: endpoint }) });
-}
-
-export async function get_nerve(env: QEnv, ws: Fetcher, uid: string): Promise<TodNerve | null> {
-	try {
-		const res = await call(env, ws, uid, '/nerve');
-		if (!res.ok) return null;
-		const body: unknown = await res.json();
-		return is_nerve(body) ? body : null;
-	} catch {
-		return null;
-	}
 }

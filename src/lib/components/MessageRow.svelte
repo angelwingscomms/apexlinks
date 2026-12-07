@@ -14,7 +14,7 @@
 	import MessageMenu from './MessageMenu.svelte';
 	import { sticker_src } from '$lib/stickers';
 	import { clock } from '$lib/time';
-	import { color_dot, emoji_label, tod_forfeit, tod_round } from '$lib/tod';
+	import { color_dot } from '$lib/seat';
 	import { failed, pending, has_attachment, openable, burnt, type Item, type Row } from '$lib/msg';
 
 	let {
@@ -59,19 +59,6 @@
 		actions.filter((id) => LABELS[id]).map((id) => ({ id, ...LABELS[id] }) as Item)
 	);
 
-	function skip_cost(g: NonNullable<Row['gd']>): string {
-		if (g.n === tod_forfeit || !g.c || g.u === 1) return '';
-		return ' · −1 life';
-	}
-
-	function result_line(g: NonNullable<Row['gd']>): string {
-		const mine_index = m.c.split('|').indexOf(me);
-		const outcome =
-			g.r === 'e' ? 'game ended' : g.w === null ? 'draw' : g.w === me ? 'you won' : 'they won';
-		const lives = g.l ? ` · ${g.l[mine_index]}–${g.l[1 - mine_index]} lives` : '';
-		return `truth or dare · ${outcome}${lives}`;
-	}
-
 	function open_menu(e: MouseEvent) {
 		// a drag to select text must not also pop a menu over the words being selected
 		if (!getSelection()?.isCollapsed) return;
@@ -107,35 +94,6 @@
 				: ''}"
 			onclick={open_menu}
 		>
-			{#if m.gd}
-				{@const g = m.gd}
-				{@const dot = g.c ? color_dot[g.c] : ''}
-				{@const kind = g.q?.k === 't' ? 'truth' : 'dare'}
-				{@const written = g.u === 1 ? ` · written by ${m.t === me ? 'you' : 'them'}` : ''}
-				<div class="mb-2 text-[11px] opacity-70">
-					{#if g.k === 'a'}
-						{dot}
-						{kind} · {g.n === tod_forfeit ? 'forfeit' : `round ${tod_round(g.n)}`}{written}
-						{#if g.q}<p class="mt-0.5 whitespace-pre-wrap">{g.q.x}</p>{/if}
-					{:else if g.k === 's' || g.k === 't' || g.k === 'x'}
-						{g.k === 's' ? 'skipped' : g.k === 't' ? 'out of time' : 'expired unopened'}{dot
-							? ` ${dot}`
-							: ''}{g.q ? ` ${kind}` : ''}{skip_cost(g)}{written}
-						{#if g.q}<p class="mt-0.5 whitespace-pre-wrap">{g.q.x}</p>{/if}
-					{:else if g.k === 'y'}
-						why?
-					{:else if g.k === 'o'}
-						dodge · −1 life
-					{:else if g.k === 'h'}
-						why
-						{#if !m.x}<p class="mt-0.5 italic">passed on why</p>{/if}
-					{:else if g.k === 'e'}
-						{g.e ? emoji_label[g.e] : ''}
-					{:else}
-						{result_line(g)}
-					{/if}
-				</div>
-			{/if}
 			{#if m.sg}
 				{@const s = m.sg}
 				{@const kind = s.o ?? s.q?.k}
@@ -179,13 +137,6 @@
 				{/if}
 
 				{#if m.x}<span class="whitespace-pre-wrap break-words">{m.x}</span>{/if}
-				{#if m.gd?.k === 'a'}
-					<div class="mt-1 text-[10.5px] opacity-70">
-						answered in {Math.round((m.gd.d ?? 0) / 1000)}s · {m.gd.z
-							? `rewrote ${m.gd.z}×`
-							: 'no rewrites'}{m.gd.b === 1 ? ' · broke the rule · −1 life' : ''}
-					</div>
-				{/if}
 			{/if}
 		</button>
 	{/if}
