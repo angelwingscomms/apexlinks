@@ -15,8 +15,19 @@ const bucket = () => ({
 	delete: vi.fn().mockResolvedValue(undefined)
 });
 
-// Blob.size is real; type drives the extension
-const img = (type: string, bytes = 10) => new Blob([new Uint8Array(bytes)], { type });
+// Blob.size is real; magic bytes drive image sniffing
+const MAGIC: Record<string, number[]> = {
+	'image/jpeg': [0xff, 0xd8, 0xff, 0xe0],
+	'image/png': [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a],
+	'image/gif': [0x47, 0x49, 0x46, 0x38, 0x39, 0x61],
+	'image/webp': [0x52, 0x49, 0x46, 0x46, 0, 0, 0, 0, 0x57, 0x45, 0x42, 0x50]
+};
+const img = (type: string, bytes = 16) => {
+	const buf = new Uint8Array(bytes);
+	const m = MAGIC[type];
+	if (m && bytes >= m.length) buf.set(m, 0);
+	return new Blob([buf], { type });
+};
 
 describe('sign_key', () => {
 	it('is stable for the same key + exp + secret', async () => {

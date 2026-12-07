@@ -9,6 +9,7 @@ import { noun, type Kind } from '$lib/links';
 import { intl } from '$lib/phone';
 import { MAX_PHOTOS } from '$lib/photo';
 import { valid_photo, drop_photos } from './photos';
+import { assert_session_current } from './hub_client';
 
 // Every product and service is one point in one collection: buyers think in needs, not in
 // which shelf a thing sits on, so one search, one form and one ranking serve both.
@@ -297,6 +298,7 @@ export function listing_actions(env: AiEnv) {
 		save: async ({ locals, platform, request }: RequestEvent) => {
 			if (!locals.user || locals.user.is_device)
 				return fail(401, { e: 'sign in to list something' });
+			await assert_session_current(env, locals.x2_ws, locals.user, locals.session_v ?? 0);
 			await guard(platform, 'RL_POST', locals.user.id);
 			const f = Object.fromEntries(await request.formData());
 			let id: string;
@@ -315,6 +317,7 @@ export function listing_actions(env: AiEnv) {
 		/** the owner sends this listing to everyone who asked for it */
 		tell: async ({ locals, platform, request }: RequestEvent) => {
 			if (!locals.user || locals.user.is_device) return fail(401, { e: 'sign in first' });
+			await assert_session_current(env, locals.x2_ws, locals.user, locals.session_v ?? 0);
 			await guard(platform, 'RL_POST', locals.user.id);
 			const l = await listings
 				.get(env, String((await request.formData()).get('i') ?? ''))
@@ -325,6 +328,7 @@ export function listing_actions(env: AiEnv) {
 		},
 		remove: async ({ locals, platform, request }: RequestEvent) => {
 			if (!locals.user) return fail(401, { e: 'sign in to manage your listings' });
+			await assert_session_current(env, locals.x2_ws, locals.user, locals.session_v ?? 0);
 			await guard(platform, 'RL_POST', locals.user.id);
 			try {
 				await listings.remove(

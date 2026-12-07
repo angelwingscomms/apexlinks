@@ -14,7 +14,7 @@
 	import { photo_src } from '$lib/photo';
 	import ListingCard from '$lib/components/ListingCard.svelte';
 	import Seo from '$lib/components/Seo.svelte';
-	import { ORIGIN, SITE } from '$lib/seo';
+	import { ORIGIN, SITE, clip } from '$lib/seo';
 	import { listing_path, noun } from '$lib/links';
 	import { money } from '$lib/money';
 	import type { ListingView } from '$lib/server/listings';
@@ -38,6 +38,14 @@
 	const url = $derived(ORIGIN + listing_path(l));
 	const price = $derived(l.pa !== undefined && l.cu ? money(l.pa, l.cu) : '');
 	const desc = $derived(l.a.replace(/\s+/g, ' ').slice(0, 155));
+	// the name is the only part that can be long: keep the price and place, and cut the
+	// name so the whole title stays inside the ~60 characters search results show.
+	const seo_title = $derived.by(() => {
+		const tail = ` · ${SITE}`;
+		const extra = [price, l.pl].filter(Boolean).join(' · ');
+		const room = 60 - tail.length - (extra ? extra.length + 3 : 0);
+		return clip(l.n, Math.max(room, 16)) + (extra ? ` · ${extra}` : '') + tail;
+	});
 	const offer = $derived(
 		l.pa !== undefined && l.cu
 			? { '@type': 'Offer', price: String(l.pa), priceCurrency: l.cu, url }
@@ -46,11 +54,30 @@
 	const seller = $derived({ '@type': 'Person', name: `@${l.h}`, url: `${ORIGIN}/@${l.h}` });
 	const listed = $derived(new Date(l.d).toISOString().slice(0, 10));
 	const mine = $derived(user?.id === l.u);
-	const chat = $derived(
-		user
-			? resolve('/@chat/[username]', { username: l.h })
-			: `/login?next=${encodeURIComponent(listing_path(l))}`
-	);
+	const chatPath = $derived(resolve('/@chat/[username]', { username: l.h }));
+	const chat = $derived(user ? chatPath : `/login?next=${encodeURIComponent(chatPath)}`);
+
+	function linkify(text: string): { text: string; href?: string }[] {
+		const parts: { text: string; href?: string }[] = [];
+		const re = /https?:\/\/[^\s<>"']+/g;
+		let last = 0;
+		for (const m of text.matchAll(re)) {
+			const idx = m.index ?? 0;
+			if (idx > last) parts.push({ text: text.slice(last, idx) });
+			let url = m[0];
+			let trail = '';
+			while (/[.,;:!?)]$/.test(url)) {
+				trail = url.slice(-1) + trail;
+				url = url.slice(0, -1);
+			}
+			parts.push({ text: url, href: url });
+			if (trail) parts.push({ text: trail });
+			last = idx + m[0].length;
+		}
+		if (last < text.length) parts.push({ text: text.slice(last) });
+		return parts;
+	}
+	const descParts = $derived(linkify(l.a));
 
 	const photos = $derived((l.ph ?? []).map((id) => ORIGIN + photo_src(id)));
 	const wa = $derived(
@@ -73,7 +100,7 @@
 </script>
 
 <Seo
-	title="{l.n}{price ? ` · ${price}` : ''}{l.pl ? ` · ${l.pl}` : ''} · {SITE}"
+	title={seo_title}
 	description={desc}
 	type={l.k === 'p' ? 'product' : 'website'}
 	image={photos[0]}
@@ -168,10 +195,34 @@
 					><Globe size={14} />{l.k === 'p' ? 'ships, or online' : 'works remotely'}</span
 				>{/if}
 		</p>
+		{#if !mine}
+			<div class="flex flex-wrap gap-2 pt-2">
+				{#if wa}
+					<a
+						class="btn btn-amber min-h-11"
+						href={wa}
+						target="_blank"
+						rel="noopener noreferrer"><MessageCircle size={16} /> whatsapp</a
+					>
+				{/if}
+				<a class="btn min-h-11 {wa ? '' : 'btn-amber'}" href={chat}
+					>message @{l.h} <ArrowRight size={16} /></a
+				>
+			</div>
+		{/if}
 	</header>
 
 	<p class="max-w-prose whitespace-pre-wrap break-words text-base leading-relaxed text-ink-soft">
-		{l.a}
+		{#each descParts as part}
+			{#if part.href}
+				<a
+					href={part.href}
+					target="_blank"
+					rel="noopener noreferrer"
+					class="text-accent underline underline-offset-2">{part.text}</a
+				>
+			{:else}{part.text}{/if}
+		{/each}
 	</p>
 
 	{#if mine && (!price || !photos.length)}

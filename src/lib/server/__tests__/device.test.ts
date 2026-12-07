@@ -72,20 +72,18 @@ describe('ensure_device_session', () => {
 		);
 		expect(guardMock).toHaveBeenCalledWith(undefined, 'RL_DEVICE_CREATE', '9.9.9.9');
 	});
-	it('marks the session is_device:false when the found record already has a password (session-expired-but-device-cookie-survived case)', async () => {
+	it('refuses to mint a session when the found record already has a password (upgraded account)', async () => {
 		const locals = { user: null, device_id: 'dev-4' } as never;
 		getUserMock.mockResolvedValue({ u: 'linked', h: 'somehash', o: 'local' });
 		const cookies = { set: vi.fn() } as never;
-		await ensure_device_session(
+		const r = await ensure_device_session(
 			{ SECRET: 's' } as never,
 			undefined,
 			{ ...locals, x2_ws: { fetch: vi.fn() } } as never,
 			cookies,
 			() => '1.1.1.1'
 		);
-		expect(encodeSessionMock).toHaveBeenCalledWith(
-			's',
-			expect.objectContaining({ is_device: false })
-		);
+		expect(r).toBeNull();
+		expect(encodeSessionMock).not.toHaveBeenCalled();
 	});
 });

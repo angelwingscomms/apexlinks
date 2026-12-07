@@ -2,6 +2,7 @@ import { json, error } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { env } from '$env/dynamic/private';
 import { save_folder, list_folders } from '$lib/server/folders';
+import { assert_session_current } from '$lib/server/hub_client';
 
 export const GET: RequestHandler = async ({ url, locals }) => {
 	if (!locals.user) throw error(401, 'auth');
@@ -12,6 +13,7 @@ export const GET: RequestHandler = async ({ url, locals }) => {
 
 export const POST: RequestHandler = async ({ request, locals }) => {
 	if (!locals.user) throw error(401, 'auth');
+	await assert_session_current(env, locals.x2_ws, locals.user, locals.session_v ?? 0);
 	const b = (await request.json().catch(() => null)) as { name?: string; kind?: string } | null;
 	const name = b?.name?.trim();
 	if (!name) throw error(400, 'name required');

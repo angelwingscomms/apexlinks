@@ -1,4 +1,5 @@
 import { b64u, unb64u } from './qdrant';
+import { ct_eq } from './crypto';
 
 // Cloudflare Workers' crypto.subtle caps PBKDF2 at 100,000 iterations (Node's WebCrypto has
 // no such cap, so this only breaks under the real Workers runtime, e.g. `NotSupportedError`
@@ -38,5 +39,5 @@ export async function verify_pw(pw: string, stored: string): Promise<boolean> {
 		key,
 		256
 	);
-	return b64u(bits) === h;
+	return ct_eq(b64u(bits), h);
 }

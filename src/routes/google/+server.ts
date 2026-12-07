@@ -72,15 +72,21 @@ export const GET: RequestHandler = async ({ url, cookies, locals }) => {
 		let id: string;
 		let username: string;
 		if (locals.user?.is_device) {
-			const updated = await patch_user(env, locals.user.id, {
-				gl: gu.sub,
-				p: gu.picture,
-				m: gu.email,
-				o: 'google'
-			});
-			if (!updated) throw error(404, 'account not found');
-			id = locals.user.id;
-			username = updated.u;
+			const existing = await find_user_by_google_sub(env, gu.sub);
+			if (existing) {
+				id = existing.id;
+				username = existing.u;
+			} else {
+				const updated = await patch_user(env, locals.user.id, {
+					gl: gu.sub,
+					p: gu.picture,
+					m: gu.email,
+					o: 'google'
+				});
+				if (!updated) throw error(404, 'account not found');
+				id = locals.user.id;
+				username = updated.u;
+			}
 		} else {
 			const linked = await find_user_by_google_sub(env, gu.sub);
 			const id_preview = linked ? linked.id : await uuid_from(gu.sub);

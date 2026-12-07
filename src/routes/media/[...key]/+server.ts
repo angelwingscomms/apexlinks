@@ -3,6 +3,7 @@ import type { RequestHandler } from './$types';
 import { env } from '$env/dynamic/private';
 import { get_image, sign_key, is_vo_key, owns_key } from '$lib/server/media';
 import { get_secret } from '$lib/server/qdrant';
+import { ct_eq } from '$lib/server/crypto';
 import { get_group } from '$lib/server/group';
 import { dm_history_exists } from '$lib/server/chat';
 
@@ -16,7 +17,7 @@ export const GET: RequestHandler = async ({ params, url, locals, platform }) => 
 	if (exp && sig) {
 		if (exp < Date.now()) throw error(403, 'expired');
 		const secret = await get_secret(env.SECRET);
-		if (!secret || sig !== (await sign_key(secret, params.key, exp))) throw error(403, 'bad_sig');
+		if (!secret || !ct_eq(sig, await sign_key(secret, params.key, exp))) throw error(403, 'bad_sig');
 	} else {
 		// A view-once object is never readable on a session alone. The only way in is the
 		// two-minute signature that /api/messages/[id]/view mints, once, per recipient.
@@ -32,6 +33,9 @@ export const GET: RequestHandler = async ({ params, url, locals, platform }) => 
 	const h = new Headers();
 	obj.writeHttpMetadata(h);
 	h.set('etag', obj.httpEtag);
+	const filename = (params.key.split('/').pop() ?? 'file').replace(/[^a-zA-Z0-9._-]/g, '_');
+	h.set('content-disposition', `inline; filename="${filename}"`);
+	h.set('x-content-type-options', 'nosniff');
 	// view-once bytes must not survive in a disk cache after the object itself is destroyed
 	h.set('cache-control', vo ? 'no-store, private' : 'private, max-age=86400');
 	return new Response(obj.body, { headers: h });

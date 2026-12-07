@@ -338,7 +338,18 @@
 			</section>
 		{/if}
 
-		<section class="mt-4">
+		<section class="cta card mt-4 flex flex-col gap-5 p-6 sm:flex-row sm:items-center sm:p-8">
+			<div class="flex-1">
+				<h2 class="font-display text-[22px] tracking-[-0.01em]">got something to sell or offer?</h2>
+				<p class="mt-1.5 max-w-[48ch] text-[14px] leading-[1.6] text-ink-soft">
+					post it in a minute and get your own link to share. people nearby can find you — or anyone,
+					if you ship or work online. completely free.
+				</p>
+			</div>
+			<a class="btn btn-amber shrink-0" href="/new"><Plus size={15} /> post a listing</a>
+		</section>
+
+		<section>
 			<div class="shelf"><h2>common questions</h2></div>
 			<div class="grid gap-2">
 				{#each faq as f (f.q)}
@@ -350,17 +361,6 @@
 			</div>
 		</section>
 
-		<section class="cta card flex flex-col gap-5 p-6 sm:flex-row sm:items-center sm:p-8">
-			<div class="flex-1">
-				<h2 class="font-display text-[22px] tracking-[-0.01em]">got something to sell or offer?</h2>
-				<p class="mt-1.5 max-w-[48ch] text-[14px] leading-[1.6] text-ink-soft">
-					post it in a minute and get your own link to share. people nearby can find you — or anyone,
-					if you ship or work online. completely free.
-				</p>
-			</div>
-			<a class="btn btn-amber shrink-0" href="/new"><Plus size={15} /> post a listing</a>
-		</section>
-
 		<p class="text-[13px] leading-[1.7] text-mute">
 			for developers and agents: the <a
 				class="text-accent underline underline-offset-2"
@@ -368,7 +368,7 @@
 			>
 			cover the public search API, and <a
 				class="text-accent underline underline-offset-2"
-				href={resolve('/mcp')}>/mcp</a
+				href="{resolve('/docs')}#mcp"><code>/mcp</code></a
 			>
 			is the MCP server.
 		</p>

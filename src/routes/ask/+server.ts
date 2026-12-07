@@ -68,7 +68,7 @@ async function answer(
 			{ query: '', results: [], total: 0, limit: 0, offset: 0, next: null, more: `${ORIGIN}/` },
 			{ headers }
 		);
-	const who = c.locals.user?.id ?? c.locals.device_id ?? c.ip;
+	const who = c.locals.user?.id ?? c.ip;
 	let found: { people: DiscoverPerson[]; listings: DiscoverListing[] };
 	try {
 		found = await searched(c.platform, c.origin, q, who);

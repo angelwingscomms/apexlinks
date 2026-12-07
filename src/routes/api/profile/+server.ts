@@ -6,6 +6,8 @@ import { get_user, patch_user } from '$lib/server/user';
 import { ensure } from '$lib/server/qdrant';
 import { phone_length_error } from '$lib/phone';
 import { ensure_device_session } from '$lib/server/device';
+import { assert_session_current } from '$lib/server/hub_client';
+import { guard } from '$lib/server/rl';
 
 export const GET: RequestHandler = async ({ locals }) => {
 	if (!locals.user) throw error(401, 'auth');
@@ -25,9 +27,13 @@ export const POST: RequestHandler = async ({
 	getClientAddress
 }) => {
 	// a visitor typing who they are on the homepage gets their guest account here, as a send does
+	if (locals.user) {
+		await assert_session_current(env, locals.x2_ws, locals.user, locals.session_v ?? 0);
+	}
 	const me =
 		locals.user ?? (await ensure_device_session(env, platform, locals, cookies, getClientAddress));
 	if (!me) throw error(401, 'auth');
+	await guard(platform, 'RL_POST', me.id);
 	const b = (await request.json().catch(() => null)) as {
 		username?: string;
 		about?: string;
@@ -40,13 +46,18 @@ export const POST: RequestHandler = async ({
 		whatsapp?: string;
 		previews?: boolean;
 		picture?: string;
-	};
-	if (typeof b.previews === 'boolean') {
+	} | null;
+	if (!b || typeof b !== 'object') throw error(400, 'invalid body');
+	if (typeof b?.previews === 'boolean') {
 		await patch_user(env, me.id, b.previews ? { mp: 1 } : { mp: undefined });
 		return json({ ok: true });
 	}
-	if (typeof b.picture === 'string' && b.picture.trim()) {
-		await patch_user(env, me.id, { p: b.picture.trim() });
+	if (typeof b?.picture === 'string' && b.picture.trim()) {
+		const pic = b.picture.trim();
+		if (!/^https:\/\/.+/.test(pic) && !/^\/(?!\/)/.test(pic)) {
+			throw error(400, 'invalid picture url');
+		}
+		await patch_user(env, me.id, { p: pic });
 		return json({ ok: true });
 	}
 

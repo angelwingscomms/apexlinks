@@ -6,7 +6,14 @@ import { list_folders } from '$lib/server/folders';
 export const load: PageServerLoad = async ({ locals }) => {
 	const uid = locals.user?.id;
 	// rooms are readable signed out — only the per-user lists are empty for a guest
-	if (!uid) return { mine: [], folders: [] };
-	const [mine, folders] = await Promise.all([list_groups(env, uid), list_folders(env, uid, 'r')]);
-	return { mine, folders };
+	if (!uid) {
+		const rooms = await list_groups(env).catch(() => []);
+		return { mine: [], folders: [], rooms };
+	}
+	const [mine, folders, rooms] = await Promise.all([
+		list_groups(env, uid),
+		list_folders(env, uid, 'r'),
+		list_groups(env).catch(() => [])
+	]);
+	return { mine, folders, rooms };
 };

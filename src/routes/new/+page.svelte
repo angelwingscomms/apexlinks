@@ -16,6 +16,8 @@
 	let finding = $state(false);
 	let denied = $state(false);
 	let n = $state(l?.n ?? '');
+	let a = $state(l?.a ?? '');
+	let place = $state(l?.pl ?? data.here?.pl ?? '');
 
 	// a tile is a saved photo (id) or one still shrinking and uploading (local preview only)
 	type Tile = { id?: string; src: string; e?: string };
@@ -68,6 +70,7 @@
 		denied = !h;
 		if (!h) return;
 		spot = h;
+		if (h.pl) place = h.pl;
 		remember(h);
 	}
 </script>
@@ -167,7 +170,10 @@
 		</div>
 
 		<div class="space-y-2">
-			<label for="n" class="block text-sm text-ink-soft">title</label>
+			<div class="flex items-baseline justify-between">
+				<label for="n" class="block text-sm text-ink-soft">title</label>
+				<span class="text-[11px] tabular-nums text-mute">{n.length}/80</span>
+			</div>
 			<input
 				id="n"
 				name="n"
@@ -180,16 +186,19 @@
 		</div>
 
 		<div class="space-y-2">
-			<label for="a" class="block text-sm text-ink-soft">description</label>
+			<div class="flex items-baseline justify-between">
+				<label for="a" class="block text-sm text-ink-soft">description</label>
+				<span class="text-[11px] tabular-nums text-mute">{a.length}/2000</span>
+			</div>
 			<textarea
 				id="a"
 				name="a"
+				bind:value={a}
 				required
 				maxlength="2000"
 				rows="5"
 				placeholder="tell people what it is, what’s included, and how it works"
-				class="text-base leading-relaxed">{l?.a ?? ''}</textarea
-			>
+				class="text-base leading-relaxed"></textarea>
 		</div>
 
 		<div class="space-y-2">
@@ -207,34 +216,41 @@
 					name="pa"
 					inputmode="decimal"
 					value={l?.pa ?? ''}
-					placeholder="0"
+					placeholder="optional"
 					class="min-h-11 min-w-0 flex-1 text-base tabular-nums"
 				/>
 			</div>
 		</div>
 
 		<div class="space-y-2">
-			<span class="block text-sm text-ink-soft">where</span>
+			<label for="pl" class="block text-sm text-ink-soft">where</label>
 			<div class="card flex flex-wrap items-center justify-between gap-3 p-4">
 				<span class="inline-flex items-center gap-2 text-base">
 					<MapPin size={16} class="text-accent" />
-					{spot ? spot.pl || 'location set' : 'not set'}
-					{#if spot?.ip}<span class="text-[12px] text-mute">approximate</span>{/if}
+					{place || (spot ? 'location set' : 'not set')}
+					{#if spot?.ip && place === spot.pl}<span class="text-[12px] text-mute">approximate</span>{/if}
 				</span>
 				<button type="button" class="btn min-h-10" onclick={find} disabled={finding}>
 					{#if finding}<LoaderCircle size={14} class="spin" />{/if}
 					{spot && !spot.ip ? 'update' : 'use my exact location'}
 				</button>
 			</div>
+			<input
+				id="pl"
+				name="pl"
+				bind:value={place}
+				maxlength="80"
+				placeholder="city or area (optional)"
+				class="min-h-11 text-base"
+			/>
 			<p class="text-[12px] text-mute">
 				{denied
-					? 'location is off — enable it in your browser, or turn on remote below.'
+					? 'location is off — type your city above, or turn on remote below.'
 					: 'people only see your general area and distance, never your exact address.'}
 			</p>
 			{#if spot}
 				<input type="hidden" name="lat" value={spot.lat} />
 				<input type="hidden" name="lon" value={spot.lon} />
-				<input type="hidden" name="pl" value={spot.pl} />
 			{/if}
 		</div>
 
@@ -342,11 +358,17 @@
 		display: flex;
 		align-items: center;
 		justify-content: center;
-		width: 28px;
-		height: 28px;
+		width: 32px;
+		height: 32px;
 		border-radius: 50%;
 		background: rgb(0 0 0 / 0.6);
 		color: white;
+	}
+	@media (max-width: 640px) {
+		.x {
+			width: 40px;
+			height: 40px;
+		}
 	}
 	.ask {
 		min-height: 36px;

@@ -146,6 +146,8 @@
 						>
 							<LogOut size={12} /> sign out
 						</button>
+					{:else}
+						<a href="/login" class="btn btn-amber min-h-9 px-3.5 text-[12px]">sign in</a>
 					{/if}
 				</div>
 			</nav>

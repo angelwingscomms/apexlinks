@@ -41,7 +41,7 @@
 	);
 
 	let q = $state('');
-	let results = $state<GroupView[]>([]);
+	let results = $state<GroupView[]>((data.rooms ?? []) as GroupView[]);
 	let searching = $state(false);
 
 	let name = $state('');
@@ -216,15 +216,20 @@
 				</li>
 			{/each}
 		</ul>
-	{:else if searching === false && q}
-		<p class="mt-6 text-[13px] text-faint">no rooms matched — want to start one?</p>
+	{:else if !searching}
+		<p class="mt-6 text-[13px] text-faint">
+			{q || activeFilterCount
+				? 'no rooms matched — want to start one?'
+				: 'no public rooms yet — want to start the first one?'}
+		</p>
 	{/if}
 </section>
 
 <section class="mb-8">
 	<button
 		class="btn btn-amber flex items-center gap-1.5"
-		onclick={() => pushState('', { modal: 'create-room' })}
+		onclick={() =>
+			data.user ? pushState('', { modal: 'create-room' }) : goto('/login?next=/rooms')}
 	>
 		<Plus size={15} /> start a room
 	</button>

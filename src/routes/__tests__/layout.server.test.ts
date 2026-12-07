@@ -28,7 +28,7 @@ describe('root layout redirect', () => {
 		});
 	});
 	it('lets a logged-out visitor browse rooms, read one, and look at a profile', async () => {
-		for (const path of ['/rooms', '/~abc123', '/@ada', '/find', '/services']) {
+		for (const path of ['/rooms', '/~abc123', '/@ada', '/products', '/services']) {
 			expect(await load(event(path))).toEqual({ user: null });
 		}
 	});

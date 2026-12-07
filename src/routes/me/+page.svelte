@@ -16,48 +16,11 @@
 	let { data } = $props();
 	let p = $state(data.p as User);
 
-	let previews = $state(p.mp === 1);
-	let saving_previews = $state(false);
-
-	async function toggle_previews() {
-		const next = !previews;
-		saving_previews = true;
-		const res = await fetch('/api/profile', {
-			method: 'POST',
-			headers: { 'content-type': 'application/json' },
-			body: JSON.stringify({ previews: next })
-		});
-		saving_previews = false;
-		if (res.ok) previews = next;
-	}
-
-	let credit_balance = $state<number | null>(null);
-	let buying = $state(false);
 	let pushState = $state<'on' | 'off' | 'blocked' | 'unsupported'>('off');
 	let pushLoaded = $state(false);
 	let key = $state('');
 
-	async function load_credits() {
-		const res = await fetch('/api/credits');
-		if (res.ok) credit_balance = (await res.json()).balance;
-	}
-
-	async function buy_credits(amount_kobo: number) {
-		buying = true;
-		const res = await fetch('/api/credits/purchase', {
-			method: 'POST',
-			headers: { 'content-type': 'application/json' },
-			body: JSON.stringify({ amount_kobo })
-		});
-		buying = false;
-		if (res.ok) {
-			const { authorization_url } = await res.json();
-			window.location.href = authorization_url;
-		}
-	}
-
 	onMount(async () => {
-		load_credits();
 		const [state, keyRes] = await Promise.all([
 			push_state(),
 			fetch('/api/push')
@@ -87,7 +50,8 @@
 	}
 
 	let whatsapp = $state(p.w ?? '');
-	let saved = $state(false);
+	let saveStatus = $state<'idle' | 'pending' | 'saving' | 'saved' | 'error'>('idle');
+	let pendingTimer: ReturnType<typeof setTimeout> | null = null;
 	let locating = $state(false);
 	let locationWarning = $state<string | null>(null);
 
@@ -159,6 +123,18 @@
 
 	let phone_error = $state<string | null>(null);
 
+	function profilePayload() {
+		return JSON.stringify({
+			username,
+			age: age ? Number(age) : undefined,
+			gender,
+			country,
+			state: region,
+			city,
+			whatsapp
+		});
+	}
+
 	// typing saves itself, but only once the typing stops — a tag is one deliberate act and
 	// saves at once, so it is left out of this
 	let started = false;
@@ -168,28 +144,59 @@
 			started = true;
 			return;
 		}
-		const t = setTimeout(save, 2160);
-		return () => clearTimeout(t);
+		saveStatus = 'pending';
+		pendingTimer = setTimeout(save, 2160);
+		return () => {
+			if (pendingTimer) {
+				clearTimeout(pendingTimer);
+				pendingTimer = null;
+			}
+		};
+	});
+
+	function flushPendingSave() {
+		if (saveStatus !== 'pending') return;
+		if (pendingTimer) {
+			clearTimeout(pendingTimer);
+			pendingTimer = null;
+		}
+		phone_error = whatsapp ? phone_length_error(whatsapp, country || null) : null;
+		if (phone_error) return;
+		fetch('/api/profile', {
+			method: 'POST',
+			headers: { 'content-type': 'application/json' },
+			body: profilePayload(),
+			keepalive: true
+		}).catch(() => {});
+	}
+
+	onMount(() => {
+		window.addEventListener('beforeunload', flushPendingSave);
+		window.addEventListener('pagehide', flushPendingSave);
+		return () => {
+			window.removeEventListener('beforeunload', flushPendingSave);
+			window.removeEventListener('pagehide', flushPendingSave);
+		};
 	});
 
 	async function save() {
-		saved = false;
+		pendingTimer = null;
 		phone_error = whatsapp ? phone_length_error(whatsapp, country || null) : null;
-		if (phone_error) return;
-		const res = await fetch('/api/profile', {
-			method: 'POST',
-			headers: { 'content-type': 'application/json' },
-			body: JSON.stringify({
-				username,
-				age: age ? Number(age) : undefined,
-				gender,
-				country,
-				state: region,
-				city,
-				whatsapp
-			})
-		});
-		saved = res.ok;
+		if (phone_error) {
+			saveStatus = 'error';
+			return;
+		}
+		saveStatus = 'saving';
+		try {
+			const res = await fetch('/api/profile', {
+				method: 'POST',
+				headers: { 'content-type': 'application/json' },
+				body: profilePayload()
+			});
+			saveStatus = res.ok ? 'saved' : 'error';
+		} catch {
+			saveStatus = 'error';
+		}
 	}
 </script>
 
@@ -250,26 +257,19 @@
 		<label class="eyebrow mt-4" for="p-whatsapp">whatsapp number (optional)</label>
 		<PhoneInput value={whatsapp} defaultCountry={country} onChange={(v) => (whatsapp = v)} />
 		{#if phone_error}
-			<p class="mt-1 text-[12pxpx] text-accent">{phone_error}</p>
+			<p class="mt-1 text-xs text-danger">{phone_error}</p>
 		{/if}
 
-		{#if saved}<p class="mt-5 text-[13px] tracking-[0.04em] text-accent">saved</p>{/if}
+		{#if saveStatus === 'saving' || saveStatus === 'pending'}
+			<p class="mt-5 text-[13px] tracking-[0.04em] text-mute">saving…</p>
+		{:else if saveStatus === 'saved'}
+			<p class="mt-5 text-[13px] tracking-[0.04em] text-accent">saved</p>
+		{:else if saveStatus === 'error'}
+			<p class="mt-5 text-[13px] tracking-[0.04em] text-danger">could not save changes</p>
+		{/if}
 	</form>
 
-	<div class="card mt-4">
-		<div class="eyebrow mb-3">credits</div>
-		<p class="text-[13px] text-ink">
-			{credit_balance === null ? '—' : `₦${(credit_balance / 100).toFixed(2)}`}
-			<span class="text-[12px] text-mute">(5400 free every day)</span>
-		</p>
-		<div class="mt-3 flex flex-wrap gap-2">
-			{#each [10000, 50000, 100000] as amount}
-				<button class="btn text-[13px]" disabled={buying} onclick={() => buy_credits(amount)}>
-					+ ₦{amount / 100}
-				</button>
-			{/each}
-		</div>
-	</div>
+	<!-- Paystack credits UI hidden while platform is free -->
 
 	<div class="card mt-4">
 		<div class="eyebrow mb-3">notifications</div>

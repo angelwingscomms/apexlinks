@@ -2,6 +2,7 @@ import { json, error } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { env } from '$env/dynamic/private';
 import { get_secret } from '$lib/server/qdrant';
+import { ct_eq } from '$lib/server/crypto';
 import { snapshot_api, snapshot_key } from '../../../../../scripts/snapshot-qdrant.mjs';
 
 // Daily Qdrant snapshot shipped to R2. The Qdrant-side snapshot is created, downloaded,
@@ -11,7 +12,7 @@ import { snapshot_api, snapshot_key } from '../../../../../scripts/snapshot-qdra
 export const POST: RequestHandler = async ({ request, platform }) => {
 	const auth = request.headers.get('authorization');
 	const expected = await get_secret(env.SECRET);
-	if (!expected || auth !== `Bearer ${expected}`) throw error(401, 'unauthorized');
+	if (!expected || !auth || !ct_eq(auth, `Bearer ${expected}`)) throw error(401, 'unauthorized');
 
 	const bucket = platform?.env?.SNAPSHOTS ?? platform?.env?.MEDIA;
 	if (!bucket) throw error(500, 'no snapshot binding');

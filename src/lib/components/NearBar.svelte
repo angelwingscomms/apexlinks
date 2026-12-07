@@ -66,7 +66,7 @@
 		display: inline-flex;
 		align-items: center;
 		gap: 6px;
-		min-height: 36px;
+		min-height: 40px;
 		padding: 0 14px;
 		border-radius: 999px;
 		border: 1px solid var(--color-line-2);
@@ -89,7 +89,7 @@
 		border: 1px solid var(--color-line);
 	}
 	.seg button {
-		min-height: 30px;
+		min-height: 36px;
 		padding: 0 12px;
 		border-radius: 999px;
 		font-size: 12.5px;
@@ -97,6 +97,12 @@
 		transition:
 			background 0.2s,
 			color 0.2s;
+	}
+	@media (max-width: 640px) {
+		.chip,
+		.seg button {
+			min-height: 40px;
+		}
 	}
 	.seg button.on {
 		background: var(--color-panel-solid);

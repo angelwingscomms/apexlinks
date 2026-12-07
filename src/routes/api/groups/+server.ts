@@ -4,6 +4,7 @@ import { env } from '$env/dynamic/private';
 import { save_group, search_groups, list_groups } from '$lib/server/group';
 import { guard } from '$lib/server/rl';
 import { ensure_device_session } from '$lib/server/device';
+import { assert_session_current } from '$lib/server/hub_client';
 
 // GET /api/groups?q=…  — semantic search over name + description
 // GET /api/groups?mine=1 — groups you belong to
@@ -28,6 +29,9 @@ export const POST: RequestHandler = async ({
 	cookies,
 	getClientAddress
 }) => {
+	if (locals.user) {
+		await assert_session_current(env, locals.x2_ws, locals.user, locals.session_v ?? 0);
+	}
 	const me =
 		locals.user ?? (await ensure_device_session(env, platform, locals, cookies, getClientAddress));
 	if (!me) throw error(401, 'auth');

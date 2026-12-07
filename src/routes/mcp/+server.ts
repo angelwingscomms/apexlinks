@@ -115,7 +115,7 @@ async function call_tool(
 	const q = norm(String(args.query ?? ''));
 	if (name !== 'latest_listings' && !q)
 		return { content: [{ type: 'text', text: 'query is required' }], isError: true };
-	const who = event.locals.user?.id ?? event.locals.device_id ?? event.getClientAddress();
+	const who = event.locals.user?.id ?? event.getClientAddress();
 	const found = await searched(event.platform, event.url.origin, q, who).catch(() => ({
 		people: [],
 		listings: []
@@ -147,6 +147,9 @@ async function call_tool(
 export const POST: RequestHandler = async (event) => {
 	const body = (await event.request.json().catch(() => null)) as Req | Req[] | null;
 	if (!body) return json(fail(null, -32700, 'parse error'), { status: 400 });
+	if (Array.isArray(body) && body.length > 10) {
+		return json(fail(null, -32600, 'batch too large (max 10)'), { status: 400 });
+	}
 	// a batch is answered one by one; a single request is the common case
 	const one = async (m: Req): Promise<unknown> => {
 		switch (m.method) {

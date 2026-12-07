@@ -10,7 +10,7 @@ export const DESC =
 export const OG_IMAGE = `${ORIGIN}/og.png`;
 // the one public mailbox, also the push (VAPID) contact. Prefer the feedback button for
 // anything about a page; this is for people, press and agents that need an address.
-export const CONTACT_EMAIL = 'hi@x2.studio';
+export const CONTACT_EMAIL = 'hi@apexlinks.org';
 
 // where the business is. No street line: the work happens online, and inventing one would be
 // worse than saying only what is true.
@@ -92,7 +92,9 @@ export const is_private = (path: string) => PRIVATE.test(path);
 
 // the old app lived under /~/ and google still holds a few of those urls
 export const MOVED: Record<string, string> = {
-	'/~/find': '/find',
+	'/~/find': '/services',
+	'/find': '/services',
+	'/chatbot': '/',
 	'/~/posts': '/',
 	'/~/zones': '/rooms',
 	'/~/chats': '/chats',

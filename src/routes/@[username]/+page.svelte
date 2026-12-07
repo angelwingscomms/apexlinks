@@ -27,7 +27,7 @@
 		const there = offset(data.tz, now);
 		const diff = (there - here) / 60;
 		if (diff === 0) return t;
-		const dir = diff > 0 ? 'behind' : 'ahead';
+		const dir = diff > 0 ? 'ahead' : 'behind';
 		return `${t} · ${Math.abs(diff)}h ${dir} you`;
 	});
 
@@ -188,7 +188,7 @@
 				</button>
 				{#if commonError === 'blank_profiles'}
 					<p class="mt-2 text-[12px] text-mute">
-						one of you has an empty profile. <a class="text-accent" href="/chatbot">write yours</a>.
+						one of you has an empty profile. <a class="text-accent" href="/me">write yours</a>.
 					</p>
 				{:else if commonError === 'busy'}
 					<p class="mt-2 text-[12px] text-mute">try again in a minute.</p>

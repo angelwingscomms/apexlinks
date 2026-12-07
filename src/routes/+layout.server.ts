@@ -13,10 +13,8 @@ export const load: LayoutServerLoad = async ({ locals, url, route }): Promise<Da
 	const open =
 		[
 			'/',
-			'/chatbot',
 			'/login',
 			'/rooms',
-			'/find',
 			'/offline',
 			'/services',
 			'/products',

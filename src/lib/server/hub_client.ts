@@ -292,7 +292,7 @@ export async function assert_session_current(
 		const sv = await hub_sv_get(env, ws, user.id, strict);
 		if (sv > v) throw error(401, 'revoked');
 	} catch (e) {
-		if (e instanceof ChatHubError) return;
+		if (e instanceof ChatHubError) throw error(503, 'hub_unavailable');
 		throw e;
 	}
 }

@@ -2,6 +2,7 @@ import { json, error } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { env } from '$env/dynamic/private';
 import { list_scheduled, cancel_scheduled } from '$lib/server/scheduled';
+import { assert_session_current } from '$lib/server/hub_client';
 
 export const GET: RequestHandler = async ({ locals }) => {
 	if (!locals.user) throw error(401, 'auth');
@@ -10,6 +11,7 @@ export const GET: RequestHandler = async ({ locals }) => {
 
 export const DELETE: RequestHandler = async ({ locals, url }) => {
 	if (!locals.user) throw error(401, 'auth');
+	await assert_session_current(env, locals.x2_ws, locals.user, locals.session_v ?? 0);
 	const id = url.searchParams.get('id');
 	if (!id) throw error(400, 'id required');
 	const ok = await cancel_scheduled(env, locals.user.id, id);

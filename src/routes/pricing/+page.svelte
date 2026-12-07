@@ -11,24 +11,9 @@
 			name: 'pricing · apexlinks',
 			url,
 			description:
-				'apexlinks is free for browsing, listing and messaging, and takes no commission. credits, for the AI features, cost what the model costs and can be topped up from ₦100.',
+				'apexlinks is free for browsing, listing and messaging, with zero commission and no subscriptions.',
 			isPartOf: { '@id': `${ORIGIN}/#site` },
 			about: { '@id': `${ORIGIN}/#org` }
-		},
-		{
-			'@context': 'https://schema.org',
-			'@type': 'Product',
-			name: 'apexlinks credits',
-			description: 'prepaid credits for the AI features on apexlinks, priced at cost',
-			brand: { '@id': `${ORIGIN}/#org` },
-			offers: {
-				'@type': 'AggregateOffer',
-				lowPrice: '100',
-				highPrice: '1000',
-				priceCurrency: 'NGN',
-				url,
-				availability: 'https://schema.org/InStock'
-			}
 		},
 		breadcrumbs([
 			['apexlinks', '/'],
@@ -39,7 +24,7 @@
 
 <Seo
 	title="pricing · apexlinks is free, with no commission"
-	description="browsing, listing and messaging on apexlinks are free and there is no commission on a sale. credits, only for the AI features, are charged at cost and can be topped up from ₦100."
+	description="browsing, listing and messaging on apexlinks are free, with zero commission and no subscriptions."
 	{ld}
 />
 
@@ -64,33 +49,19 @@
 		</p>
 	</section>
 
+	<!--
 	<section class="space-y-3">
 		<h2 class="text-xl text-ink">credits, only for the AI features</h2>
 		<p>
-			the AI chat (the bot tab, and the voice options) runs on paid models, so it uses credits.
-			you get <strong class="text-ink">₦5,400 of credits free every day</strong>, which is plenty
-			for normal use. credits are charged at cost: a short answer is a fraction of a naira, and
-			the balance shown in your account is the running total.
-		</p>
-		<p>
-			if you run out, top up from your profile page in amounts of
-			<strong class="text-ink">₦100, ₦500 or ₦1,000</strong>, paid by card through Paystack.
-			credits don't expire. prices are in Nigerian naira (NGN).
+			the AI chat runs on paid models, so it uses credits.
 		</p>
 	</section>
-
-	<section class="space-y-3">
-		<h2 class="text-xl text-ink">referrals</h2>
-		<p>
-			if someone you invite signs up and buys credits, you get 54% of what they bought back as
-			credits.
-		</p>
-	</section>
+	-->
 
 	<section class="space-y-3">
 		<h2 class="text-xl text-ink">questions</h2>
 		<p>
-			a charge that looks wrong? use the feedback button on any page, or write to
+			have a question? use the feedback button on any page, or write to
 			<a class="text-accent underline underline-offset-2" href="/contact">contact</a>. the
 			<a class="text-accent underline underline-offset-2" href="/terms">terms</a> and
 			<a class="text-accent underline underline-offset-2" href="/privacy">privacy</a> pages cover

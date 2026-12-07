@@ -39,8 +39,8 @@ describe('search', () => {
 	});
 
 	it('finds a page by what it does, not only by its name', () => {
-		expect(search('stickers').map((i) => i.href)).toContain('/chats');
-		expect(search('gemini').map((i) => i.href)).toContain('/chatbot');
+		expect(search('direct messages').map((i) => i.href)).toContain('/chats');
+		expect(search('hire').map((i) => i.href)).toContain('/services');
 		expect(search('profile').map((i) => i.href)).toContain('/me');
 	});
 
@@ -52,7 +52,7 @@ describe('search', () => {
 		const chats = NAV.find((i) => i.href === '/chats')!;
 		expect(rank(chats, 'chat')).toBe(0);
 		expect(rank(chats, 'inbox')).toBe(1);
-		expect(rank(chats, 'view-once')).toBe(4);
+		expect(rank(chats, 'direct')).toBe(4);
 		expect(rank(chats, 'nope')).toBeNull();
 	});
 });

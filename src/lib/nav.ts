@@ -1,5 +1,4 @@
 import {
-	Bot,
 	BriefcaseBusiness,
 	House,
 	MessageCircle,
@@ -10,7 +9,6 @@ import {
 	ScrollText,
 	MessagesSquare,
 	UserRound,
-	UsersRound,
 	Info,
 	BadgeDollarSign
 } from '@lucide/svelte';
@@ -60,18 +58,10 @@ export const NAV: NavItem[] = [
 		keys: ['sell', 'offer', 'add', 'post', 'listing', 'new']
 	},
 	{
-		href: '/chatbot',
-		label: 'ai',
-		icon: Bot,
-		line: 'talk, and it writes your profile.',
-		group: 'you',
-		keys: ['voice', 'companion', 'gemini', 'grok', 'chatbot', 'card']
-	},
-	{
 		href: '/chats',
 		label: 'chats',
 		icon: MessageCircle,
-		line: 'calls, stickers and view-once media.',
+		line: 'direct messages and calls.',
 		group: 'you',
 		auth: true,
 		keys: ['messages', 'dm', 'inbox', 'photos', 'calls']
@@ -91,14 +81,6 @@ export const NAV: NavItem[] = [
 		line: 'buy what people make and sell.',
 		group: 'talk',
 		keys: ['product', 'shop', 'sell', 'buy', 'store', 'make']
-	},
-	{
-		href: '/find',
-		label: 'people',
-		icon: UsersRound,
-		line: 'find someone by what they are into.',
-		group: 'talk',
-		keys: ['find', 'friends', 'tags', 'interests']
 	},
 	{
 		href: '/rooms',
@@ -138,9 +120,9 @@ export const NAV: NavItem[] = [
 		href: '/pricing',
 		label: 'pricing',
 		icon: BadgeDollarSign,
-		line: 'free to use. what costs money, and how much.',
+		line: 'free to use, zero commission.',
 		group: 'read',
-		keys: ['price', 'cost', 'credits', 'free', 'commission', 'pay']
+		keys: ['price', 'cost', 'free', 'commission']
 	},
 	{
 		href: '/terms',
@@ -162,7 +144,7 @@ export const NAV: NavItem[] = [
 
 // the handful that fit across the top on desktop and along the bottom on a phone; everything
 // else lives one tap away in the sidebar
-export const BAR = ['/', '/new', '/chats', '/me'];
+export const BAR = ['/', '/services', '/products', '/new', '/chats', '/me'];
 
 export const bar_items = (): NavItem[] =>
 	BAR.map((h) => NAV.find((i) => i.href === h)).filter((i): i is NavItem => !!i);

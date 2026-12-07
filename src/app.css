@@ -237,6 +237,9 @@ body {
 		.wrap {
 			@apply px-3.5;
 		}
+		.btn-icon {
+			@apply h-[40px] w-[40px];
+		}
 		input,
 		textarea {
 			/* 16px keeps iOS from zooming the viewport on focus */

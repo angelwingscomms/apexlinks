@@ -23,6 +23,7 @@
 		"@ai-sdk/openai-compatible": "^3.0.18",
 		"@ai-sdk/svelte": "^5.0.43",
 		"@fontsource-variable/space-grotesk": "^5.2.10",
+		"@libsql/client": "^0.18.0",
 		"@lucide/svelte": "^1.27.0",
 		"@qdrant/js-client-rest": "^1.18.0",
 		"ai": "^7.0.43",

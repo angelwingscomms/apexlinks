@@ -20,7 +20,7 @@ export const GET: RequestHandler = async ({ request, url, locals, platform, getC
 			}
 		);
 	const q = norm(url.searchParams.get('q') ?? '');
-	const who = locals.user?.id ?? locals.device_id ?? getClientAddress();
+	const who = locals.user?.id ?? getClientAddress();
 	let body: Discover;
 	try {
 		body = q ? await searched(platform, url.origin, q, who) : await discover(env, q);

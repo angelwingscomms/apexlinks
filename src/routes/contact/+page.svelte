@@ -21,7 +21,7 @@
 
 <Seo
 	title="contact · apexlinks"
-	description="send feedback, report a bug or a person, ask for help, or delete your account on apexlinks. feedback button on every page, or hi@x2.studio."
+	description="send feedback, report a bug or a person, ask for help, or delete your account on apexlinks. feedback button on every page, or hi@apexlinks.org."
 	{ld}
 />
 

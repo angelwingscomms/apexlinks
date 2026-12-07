@@ -4,9 +4,11 @@ import { env } from '$env/dynamic/private';
 import { put_image, put_file, MAX_BYTES, MAX_FILE_BYTES } from '$lib/server/media';
 import { get_secret } from '$lib/server/qdrant';
 import { guard } from '$lib/server/rl';
+import { assert_session_current } from '$lib/server/hub_client';
 
 export const POST: RequestHandler = async ({ request, url, locals, platform }) => {
 	if (!locals.user) throw error(401, 'auth');
+	await assert_session_current(env, locals.x2_ws, locals.user, locals.session_v ?? 0);
 	await guard(platform, 'RL_UPLOAD', locals.user.id);
 	const bucket = platform?.env?.MEDIA;
 	if (!bucket) throw error(503, 'media_unconfigured');

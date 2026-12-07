@@ -1,5 +1,6 @@
 // Server-only. All amounts are in kobo (integer, ×100 of naira).
 import { get_secret, type SecretVal } from './qdrant';
+import { ct_eq } from './crypto';
 
 export type PaystackEnv = {
 	PAYSTACK_SECRET_KEY_TEST?: SecretVal;
@@ -94,5 +95,5 @@ export async function verify_webhook_sig(
 	);
 	const sig = new Uint8Array(await crypto.subtle.sign('HMAC', crypto_key, enc.encode(raw_body)));
 	const hex = [...sig].map((b) => b.toString(16).padStart(2, '0')).join('');
-	return hex === signature;
+	return ct_eq(hex, signature);
 }

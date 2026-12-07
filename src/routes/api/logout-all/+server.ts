@@ -17,5 +17,6 @@ export const POST: RequestHandler = async ({ locals, platform, cookies }) => {
 	}
 	drop_session_state(locals.user.id);
 	cookies.delete('session', { path: '/' });
+	cookies.delete('device_id', { path: '/', httpOnly: true, sameSite: 'lax', secure: true });
 	return json({ ok: true });
 };
