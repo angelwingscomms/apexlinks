@@ -19,14 +19,14 @@ beforeEach(() => {
 
 describe('/rooms page server', () => {
 	it('renders empty signed out', async () => {
-		const data = await load({ locals: { user: null } } as any);
+		const data = (await load({ locals: { user: null } } as any))!;
 		expect(data.mine).toEqual([]);
 		expect(data.folders).toEqual([]);
 		expect(listGroupsMock).not.toHaveBeenCalled();
 	});
 
 	it('returns the rooms the user belongs to', async () => {
-		const data = await load({ locals: { user: { id: 'ada', username: 'ada' } } } as any);
+		const data = (await load({ locals: { user: { id: 'ada', username: 'ada' } } } as any))!;
 		expect(data.mine).toHaveLength(1);
 		expect(data.mine[0].id).toBe('g1');
 	});

@@ -12,14 +12,14 @@ import { thread_cost_kobo } from '../pricing';
 import type { Message } from '../../types';
 
 describe('thread_model', () => {
-	it('points at openrouter with the pinned model', async () => {
-		const m = (await thread_model({ OPENROUTER: 'k' } as never)) as unknown as {
+	it('points at SubQ Savant with the pinned model', async () => {
+		const m = (await thread_model({ SUBQ_API_KEY: 'k' } as never)) as unknown as {
 			id: string;
 			baseURL: string;
 			apiKey: string;
 		};
-		expect(m.id).toBe('deepseek/deepseek-v4-flash-0731');
-		expect(m.baseURL).toBe('https://openrouter.ai/api/v1');
+		expect(m.id).toBe('subq-savant-latest');
+		expect(m.baseURL).toBe('https://api.subq.ai/v1');
 		expect(m.apiKey).toBe('k');
 	});
 
@@ -30,7 +30,7 @@ describe('thread_model', () => {
 
 describe('thread_cost_kobo', () => {
 	it('prices the model the endpoint actually calls', () => {
-		expect(THREAD_MODEL).toBe('deepseek/deepseek-v4-flash-0731');
+		expect(THREAD_MODEL).toBe('subq-savant-latest');
 		// 1M in + 1M out = $0.14 + $0.28 = $0.42, at 1440 NGN/USD
 		expect(thread_cost_kobo(1_000_000, 1_000_000)).toBe(Math.round(0.42 * 1440 * 100));
 	});

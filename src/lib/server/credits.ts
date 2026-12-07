@@ -1,14 +1,5 @@
-import {
-	ensure,
-	upsert,
-	scroll,
-	retrieve_one,
-	new_id,
-	uuid_from,
-	f,
-	eq,
-	type QEnv
-} from './qdrant';
+import { ensure, upsert, scroll, new_id, f, eq, type QEnv } from './qdrant';
+import { claim_unique } from './turso';
 
 export type CreditEvent = {
 	s: 'ce';
@@ -39,12 +30,12 @@ export async function credit_history(env: QEnv, uid: string, limit = 100): Promi
 	return pts.map((p) => p.payload as unknown as CreditEvent).sort((a, b) => b.ts - a.ts);
 }
 
-/** true the first time a Paystack reference is seen — guards against webhook/callback double-credit */
-export async function mark_paystack_ref_processed(env: QEnv, ref: string): Promise<boolean> {
+/** true the first time a Paystack reference is seen — atomic guard against webhook/callback double-credit */
+export async function mark_paystack_ref_processed(
+	env: QEnv,
+	ref: string,
+	uid = 'paystack'
+): Promise<boolean> {
 	await ensure(env);
-	const id = await uuid_from(`paystack:${ref}`);
-	const existing = await retrieve_one(env, id);
-	if (existing) return false;
-	await upsert(env, [{ id, vector: {}, payload: { s: 'pr', ref } }]);
-	return true;
+	return claim_unique(env, 'paystack_ref', ref, uid);
 }

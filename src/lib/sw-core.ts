@@ -105,7 +105,7 @@ export function notification_from(data: NotifyPayload): {
 		icon: string;
 		badge: string;
 		image?: string;
-		data: { url: string; conv?: string; id?: string };
+		data: { url: string; conv?: string; id?: string; kind?: string; reply_to?: string };
 		timestamp?: number;
 		actions: { action: string; title: string; type?: string; placeholder?: string }[];
 		requireInteraction: boolean;

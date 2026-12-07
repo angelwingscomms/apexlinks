@@ -1,0 +1,55 @@
+{
+	"$schema": "../node_modules/wrangler/config-schema.json",
+	"name": "apexlinks-ws",
+	"main": "src/index.ts",
+	"compatibility_date": "2026-07-18",
+	"compatibility_flags": ["nodejs_compat_v2"],
+	"durable_objects": {
+		"bindings": [
+			{ "name": "CHAT_HUB", "class_name": "ChatHub" },
+			{ "name": "CREDIT_ACCOUNT", "class_name": "CreditAccount" },
+			{ "name": "ROOM", "class_name": "Room" }
+		]
+	},
+	"migrations": [
+		{ "tag": "v1", "new_sqlite_classes": ["ChatHub", "CreditAccount", "Room"] }
+	],
+	"dev": { "port": 8787 },
+	"triggers": { "crons": ["*/1 * * * *"] },
+	// Public origin of the apexlinks-app worker for the cron callback.
+	"vars": {
+		"X2_ORIGIN": "https://apexlinks.org"
+	},
+	// SECRET must match apexlinks-app's wrangler.jsonc — signs/verifies ws tokens across the two workers.
+	"secrets_store_secrets": [
+		{
+			"binding": "MESSAGE_ENC_KEY",
+			"store_id": "45748cb1c67946df943075fa14cb8815",
+			"secret_name": "MESSAGE_ENC_KEY"
+		},
+		{
+			"binding": "SECRET",
+			"store_id": "45748cb1c67946df943075fa14cb8815",
+			"secret_name": "SECRET"
+		},
+		// ChatHub sends web push itself, using the same VAPID keys as apexlinks-app.
+		{
+			"binding": "VAPID_PUBLIC",
+			"store_id": "45748cb1c67946df943075fa14cb8815",
+			"secret_name": "VAPID_PUBLIC"
+		},
+		{
+			"binding": "VAPID_PRIVATE",
+			"store_id": "45748cb1c67946df943075fa14cb8815",
+			"secret_name": "VAPID_PRIVATE"
+		},
+		{
+			"binding": "VAPID_SUBJECT",
+			"store_id": "45748cb1c67946df943075fa14cb8815",
+			"secret_name": "VAPID_SUBJECT"
+		}
+	],
+	"workers_dev": true,
+	"preview_urls": true,
+	"observability": { "enabled": true, "head_sampling_rate": 1 }
+}

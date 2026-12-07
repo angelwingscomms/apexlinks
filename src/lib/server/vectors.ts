@@ -1,10 +1,17 @@
-import { C, L, V, W, qc, range, type QEnv } from './qdrant';
+import { C, L, W, range, type Filter, type QEnv } from './qdrant';
+import {
+	delete_vectors_col,
+	retrieve_many_col,
+	scroll_col,
+	set_payload_col,
+	update_vectors_col
+} from './turso';
 import { embed_many, type AiEnv, type EmbedKind } from './or';
 import { EM } from './model';
 
 // Every stored vector is made here, from the point's own text. Writers never wait for the model:
-// they stamp `es` with stale() and sweep() catches up, so saving cannot fail because the free
-// tier is spent. Each shelf has its own rows in every batch, so one never queues behind another.
+// they stamp `es` with stale() and sweep() catches up. Each shelf has its own rows in every batch,
+// so one never queues behind another.
 
 export const user_text = (a?: string, i?: string[]): string => {
 	const about = (a ?? '').trim();
@@ -22,17 +29,12 @@ export const group_text = (name: string, description: string, tags?: string[]): 
 		tags?.length ? ` | room_tags: ${tags.join(', ')}` : ''
 	}`;
 
-export const wa_text = (n: string, a: string, l: string[]): string =>
-	`whatsapp_group: ${n}${a ? ` | about: ${a}` : ''}${l.length ? ` | tags: ${l.join(', ')}` : ''}`;
-
 export const listing_text = (l: { n?: unknown; a?: unknown }): string => `${l.n}. ${l.a}`;
 
 /** the text a point of the main collection is embedded from; '' when it has none */
 export function doc_text(p: Record<string, unknown>): string {
 	if (p.s === 'u') return user_text(p.a as string, p.i as string[]);
 	if (p.s === 'g') return group_text(String(p.nm ?? ''), String(p.ds ?? ''), p.tgs as string[]);
-	if (p.s === 'w') return wa_text(String(p.n ?? ''), String(p.a ?? ''), (p.l as string[]) ?? []);
-	if (p.s === 'po') return String(p.x ?? '').trim();
 	return '';
 }
 
@@ -42,19 +44,17 @@ export const stale = (): { es: number } => ({ es: Date.now() });
 type Shelf = {
 	c: string;
 	kind: EmbedKind;
-	filter: Record<string, unknown>;
+	filter: Filter;
 	text: (p: Record<string, unknown>) => string;
 };
 
 const SHELVES: Shelf[] = [
 	{
-		// messages, credit events and the like share this collection and carry no `em` either, so
-		// the types that have text are named or they would crowd profiles out of the batch
+		// Only sweep apexlinks users and groups (no legacy whisper posts or WhatsApp groups)
 		c: C,
 		kind: 'p',
 		filter: {
-			must: [{ key: 's', match: { any: ['u', 'g', 'w', 'po'] } }],
-			// stale text, or a vector from an older model
+			must: [{ key: 's', match: { any: ['u', 'g'] } }],
 			should: [range('es', 1), { must_not: [{ key: 'em', match: { value: EM } }] }]
 		},
 		text: doc_text
@@ -74,31 +74,33 @@ async function settle(env: QEnv, shelf: Shelf, rows: Row[]): Promise<number> {
 	const emptied = rows.filter((r) => !r.text);
 	const done = [...embedded, ...emptied];
 	if (!done.length) return 0;
-	const c = await qc(env);
-	if (embedded.length)
-		await c.updateVectors(shelf.c, {
-			wait: true,
-			points: embedded.map((r) => ({ id: r.id, vector: { [V]: r.v } }))
-		});
-	if (emptied.length)
-		await c
-			.deleteVectors(shelf.c, { wait: true, points: emptied.map((r) => r.id), vector: [V] })
-			.catch(() => {});
-	const now = new Map(
-		(
-			await c.retrieve(shelf.c, {
-				ids: done.map((r) => r.id),
-				with_payload: ['es'],
-				with_vector: false
-			})
-		).map((p) => [String(p.id), es_of(p)])
+	if (embedded.length) {
+		await update_vectors_col(
+			env,
+			shelf.c,
+			embedded.map((r) => ({ id: r.id, vector: r.v }))
+		);
+	}
+	if (emptied.length) {
+		await delete_vectors_col(
+			env,
+			shelf.c,
+			emptied.map((r) => r.id)
+		).catch(() => {});
+	}
+	const current = await retrieve_many_col(
+		env,
+		shelf.c,
+		done.map((r) => r.id)
 	);
+	const now = new Map(current.map((p) => [String(p.id), es_of(p)]));
 	// a newer save re-stamps es while its older text is embedding; it stays for the next pass
 	const same = done.filter((r) => now.get(r.id) === r.es).map((r) => r.id);
 	const moved = done.filter((r) => now.has(r.id) && now.get(r.id) !== r.es).map((r) => r.id);
-	if (same.length)
-		await c.setPayload(shelf.c, { wait: true, points: same, payload: { es: 0, em: EM } });
-	if (moved.length) await c.setPayload(shelf.c, { wait: true, points: moved, payload: { em: EM } });
+	await Promise.all([
+		...same.map((id) => set_payload_col(env, shelf.c, id, { es: 0, em: EM })),
+		...moved.map((id) => set_payload_col(env, shelf.c, id, { em: EM }))
+	]);
 	return embedded.length;
 }
 
@@ -107,21 +109,12 @@ async function settle(env: QEnv, shelf: Shelf, rows: Row[]): Promise<number> {
  * Never throws for one shelf's sake: whatever is not stored stays stale for the next run.
  */
 export async function sweep(env: AiEnv, k = 8): Promise<number> {
-	const c = await qc(env);
 	const batches = await Promise.all(
 		SHELVES.map(async (shelf) => {
-			const found = await c
-				.scroll(shelf.c, {
-					filter: shelf.filter,
-					limit: k,
-					with_payload: true,
-					with_vector: false
-				})
-				// a collection nobody has written to yet does not exist
-				.catch(() => ({ points: [] }));
+			const found = await scroll_col(env, shelf.c, shelf.filter, k).catch(() => []);
 			return {
 				shelf,
-				rows: found.points.map((p) => ({
+				rows: found.map((p) => ({
 					id: String(p.id),
 					es: es_of(p),
 					text: shelf.text(p.payload ?? {}),

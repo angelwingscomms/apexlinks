@@ -10,6 +10,10 @@ interface RateLimit {
 	limit(options: { key: string }): Promise<{ success: boolean }>;
 }
 
+interface Ai {
+	run(model: string, inputs: Record<string, unknown>): Promise<unknown>;
+}
+
 // Minimal shape of the bits of R2 we use — hand-rolled like the rest of this file so the
 // worker types don't collide with the DOM lib SvelteKit builds against.
 interface MediaObject {
@@ -32,11 +36,12 @@ interface MediaBucket {
 }
 
 interface Env {
+	AI: Ai;
 	MEDIA: MediaBucket;
 	SNAPSHOTS?: MediaBucket;
-	QDRANT_URL: string | SecretVal;
-	QDRANT_KEY: string | SecretVal;
-	VOXELL_KEY?: string | SecretVal;
+	TURSO_URL?: string | SecretVal;
+	TURSO_AUTH_TOKEN?: string | SecretVal;
+	SUBQ_API_KEY?: string | SecretVal;
 	SECRET: string | SecretVal;
 	GOOGLE_ID: string | SecretVal;
 	GOOGLE_SECRET: string | SecretVal;
@@ -46,14 +51,12 @@ interface Env {
 	PAYSTACK_SECRET_KEY_LIVE?: string | SecretVal;
 	PAYSTACK_TEST?: string | SecretVal;
 	PAYSTACK_BASE_URL?: string | SecretVal;
-	GROQ?: string | SecretVal;
-	OPENROUTER?: string | SecretVal;
 	RL_SEND?: RateLimit;
 	RL_UPLOAD?: RateLimit;
 	RL_SEARCH?: RateLimit;
 	RL_AI?: RateLimit;
+	RL_DEVICE_CREATE?: RateLimit;
+	RL_PIN?: RateLimit;
+	RL_POST?: RateLimit;
 	RL_AUTH?: RateLimit;
-	RL_OR_P?: RateLimit;
-	RL_OR_Q?: RateLimit;
-	RL_OR_QUICK?: RateLimit;
 }

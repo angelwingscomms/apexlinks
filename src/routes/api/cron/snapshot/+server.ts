@@ -1,14 +1,15 @@
 import { json, error } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { env } from '$env/dynamic/private';
-import { get_secret } from '$lib/server/qdrant';
+import { C, L, W, get_secret } from '$lib/server/qdrant';
+import { turso_client } from '$lib/server/turso';
 import { ct_eq } from '$lib/server/crypto';
-import { snapshot_api, snapshot_key } from '../../../../../scripts/snapshot-qdrant.mjs';
 
-// Daily Qdrant snapshot shipped to R2. The Qdrant-side snapshot is created, downloaded,
-// uploaded via the MEDIA R2 binding under qdrant/<collection>/<utc-date>.snapshot, then
-// deleted from the cluster so its disk does not fill. Guarded by the same SECRET bearer
-// check as dispatch-scheduled; the ws worker's cron calls it once a day (00:00 UTC).
+const COLLECTIONS = [C, L, W] as const;
+const PAGE_SIZE = 500;
+
+// Daily Turso snapshot shipped to R2 as chunked NDJSON (one file per collection per UTC day),
+// covering x2live, x2_listing, and x2_want without holding the entire DB in Worker memory.
 export const POST: RequestHandler = async ({ request, platform }) => {
 	const auth = request.headers.get('authorization');
 	const expected = await get_secret(env.SECRET);
@@ -17,27 +18,40 @@ export const POST: RequestHandler = async ({ request, platform }) => {
 	const bucket = platform?.env?.SNAPSHOTS ?? platform?.env?.MEDIA;
 	if (!bucket) throw error(500, 'no snapshot binding');
 
-	const qurl = await get_secret(env.QDRANT_URL, env.DEV_QDRANT_URL);
-	const qkey = await get_secret(env.QDRANT_KEY, env.DEV_QDRANT_KEY);
-	if (!qurl || !qkey) throw error(500, 'no qdrant credentials');
+	const db = await turso_client(env);
+	const day = new Date().toISOString().slice(0, 10);
+	const summary: Record<string, number> = {};
 
-	const api = snapshot_api(qurl, env.QDRANT_COLLECTION ?? 'x2live', qkey);
-	const c = await fetch(api.create.url, { method: 'POST', headers: api.create.headers });
-	if (!c.ok) throw error(502, `snapshot create failed ${c.status}`);
-	const name = (await c.json()).result?.name;
-	if (!name) throw error(502, 'snapshot create returned no name');
+	for (const collection of COLLECTIONS) {
+		let lastRowid = 0;
+		let part = 0;
+		let total = 0;
 
-	try {
-		const d = await fetch(api.download(name).url, { headers: api.download(name).headers });
-		if (!d.ok) throw error(502, `snapshot download failed ${d.status}`);
-		const body = await d.arrayBuffer();
-		const key = snapshot_key(env.QDRANT_COLLECTION ?? 'x2live', new Date());
-		await bucket.put(key, body);
-	} finally {
-		await fetch(api.remove(name).url, {
-			method: 'DELETE',
-			headers: api.remove(name).headers
-		}).catch(() => {});
+		while (true) {
+			const res = await db.execute({
+				sql: `SELECT rowid, id, payload FROM records WHERE collection = ? AND rowid > ? ORDER BY rowid ASC LIMIT ?`,
+				args: [collection, lastRowid, PAGE_SIZE]
+			});
+			if (!res.rows.length) break;
+
+			const lines = res.rows.map((r) =>
+				JSON.stringify({
+					id: String(r.id),
+					payload: typeof r.payload === 'string' ? JSON.parse(r.payload) : r.payload
+				})
+			);
+			const key = `turso/${collection}/${day}.part-${String(part).padStart(4, '0')}.ndjson`;
+			await bucket.put(key, new TextEncoder().encode(lines.join('\n') + '\n').buffer, {
+				httpMetadata: { contentType: 'application/x-ndjson' }
+			});
+
+			lastRowid = Number(res.rows[res.rows.length - 1].rowid);
+			total += res.rows.length;
+			part += 1;
+			if (res.rows.length < PAGE_SIZE) break;
+		}
+		summary[collection] = total;
 	}
-	return json({ ok: true });
+
+	return json({ ok: true, day, counts: summary });
 };

@@ -20,7 +20,8 @@ const base: PageData = {
 	convs: [],
 	folders: [],
 	unread: {},
-	hub_error: null
+	hub_error: null,
+	previews: false
 };
 
 beforeEach(() => {
@@ -46,7 +47,9 @@ describe('GET /chats page render states', () => {
 			props: {
 				data: {
 					...base,
-					convs: [{ peer: 'bob', last: 1, preview: 'hey', name: 'Bobby', muted: false, unread: 0 }]
+					convs: [
+						{ peer: 'bob', last: 1, preview: 'hey', name: 'Bobby', muted: false, unread: 0, href: '/chat/bob' }
+					]
 				}
 			}
 		});

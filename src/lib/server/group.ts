@@ -183,8 +183,8 @@ export async function delete_group(env: QEnv, id: string, uid: string): Promise<
 	await ensure(env);
 	const cur = await raw_group(env, id);
 	if (!cur || cur.ow !== uid) return false;
-	const { qc, C } = await import('./qdrant');
-	await (await qc(env)).delete(C, { points: [await point_id(id)] }).catch(() => {});
+	const { remove } = await import('./qdrant');
+	await remove(env, [await point_id(id)]).catch(() => {});
 	return true;
 }
 

@@ -24,7 +24,7 @@ export const POST: RequestHandler = async ({
 	const rec = await find_user_by_email(env, e);
 	const now = Date.now();
 	if (rec?.pl && rec.pl > now) throw error(429, 'locked');
-	const ok = rec?.pw ? await verify_pw(p, rec.pw) : false;
+	const ok = rec?.h ? await verify_pw(p, rec.h) : false;
 	if (!rec || !ok) {
 		if (rec) {
 			const fails = (rec.pf ?? 0) + 1;

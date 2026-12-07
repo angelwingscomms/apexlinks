@@ -25,7 +25,7 @@ import {
 	attribute_referral
 } from '../partner';
 
-const ctx = { env: {}, ws: {} } as never;
+const ctx = { env: {}, ws: {} } as unknown as Parameters<typeof pay_referral_bonus>[0];
 const ENV = { QDRANT_URL: 'u', QDRANT_KEY: 'k' };
 
 beforeEach(() => {

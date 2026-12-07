@@ -7,6 +7,7 @@ export type PaystackEnv = {
 	PAYSTACK_SECRET_KEY_LIVE?: SecretVal;
 	PAYSTACK_TEST?: SecretVal; // truthy ('.') => use the test key
 	PAYSTACK_BASE_URL?: SecretVal;
+	[key: string]: unknown;
 };
 
 export interface PaystackInitResult {

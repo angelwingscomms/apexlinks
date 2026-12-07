@@ -1,5 +1,13 @@
 import { fail, redirect, type RequestEvent } from '@sveltejs/kit';
-import { C, DIM, L, V, new_id, qc, type QEnv } from './qdrant';
+import { C, L, V, ensure, eq, f, new_id, type QEnv } from './qdrant';
+import {
+	hybrid_search,
+	remove_col,
+	retrieve_many_col,
+	retrieve_one_col,
+	scroll_col,
+	upsert_col
+} from './turso';
 import { embed, type AiEnv } from './or';
 import { catch_up, listing_text, stale } from './vectors';
 import { guard } from './rl';
@@ -33,7 +41,7 @@ export type Listing = {
 export type ListingView = Listing & {
 	i: string; // listing id
 	h: string; // owner's current handle
-	sc: number | null; // cosine similarity to the search; null in the newest-first list
+	sc: number | null; // similarity/RRF score to the search; null in the newest-first list
 };
 
 export class ListingError extends Error {
@@ -50,39 +58,9 @@ const valid_id = (id: string) => /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/
 const embedded = (v: number[]) => v.some((x) => x !== 0);
 const str = (v: unknown) => (typeof v === 'string' ? v.trim() : '');
 
-// created on first use; a failed attempt is retried by the next request
-let ready: Promise<void> | undefined;
-
-function provision(env: QEnv): Promise<void> {
-	ready ??= (async () => {
-		const c = await qc(env);
-		if (!(await c.collectionExists(L)).exists) {
-			await c
-				.createCollection(L, { vectors: { [V]: { size: DIM, distance: 'Cosine' } } })
-				.catch(() => {});
-		}
-		await Promise.all([
-			c.createPayloadIndex(L, { field_name: 'd', field_schema: 'integer' }).catch(() => {}),
-			c.createPayloadIndex(L, { field_name: 'k', field_schema: 'keyword' }).catch(() => {}),
-			c.createPayloadIndex(L, { field_name: 'u', field_schema: 'keyword' }).catch(() => {}),
-			c.createPayloadIndex(L, { field_name: 'em', field_schema: 'keyword' }).catch(() => {}),
-			c.createPayloadIndex(L, { field_name: 'es', field_schema: 'integer' }).catch(() => {})
-		]);
-	})();
-	ready.catch(() => (ready = undefined));
-	return ready;
-}
-
-async function client(env: QEnv) {
-	await provision(env);
-	return qc(env);
-}
-
 async function handles(env: QEnv, uids: string[]): Promise<Map<string, string>> {
 	if (!uids.length) return new Map();
-	const users = await (
-		await qc(env)
-	).retrieve(C, { ids: uids, with_payload: true, with_vector: false });
+	const users = await retrieve_many_col(env, C, uids);
 	return new Map(
 		users
 			.filter((p) => p.payload?.s === 'u' && typeof p.payload.u === 'string')
@@ -92,9 +70,8 @@ async function handles(env: QEnv, uids: string[]): Promise<Map<string, string>> 
 
 async function owned(env: QEnv, uid: string, id: string): Promise<Listing> {
 	if (!valid_id(id)) throw new ListingError(404, 'listing not found');
-	const [point] = await (
-		await client(env)
-	).retrieve(L, { ids: [id], with_payload: true, with_vector: false });
+	await ensure(env);
+	const point = await retrieve_one_col(env, L, id);
 	const p = point?.payload as Listing | undefined;
 	if (!p) throw new ListingError(404, 'listing not found');
 	if (p.u !== uid) throw new ListingError(403, 'only the owner can change this listing');
@@ -163,7 +140,7 @@ export function parse(
 }
 
 export const listings = {
-	/** newest first, or closest in meaning to q; `vec` skips the embedding when the caller has one */
+	/** newest first, or hybrid vector+FTS5 closest in meaning to q; `vec` skips the embedding when the caller has one */
 	async list(
 		env: AiEnv,
 		{
@@ -171,67 +148,71 @@ export const listings = {
 			vec,
 			k,
 			by,
+			min_price,
+			max_price,
+			geo,
 			limit = LIMIT
-		}: { q?: string; vec?: number[]; k?: Kind; by?: string; limit?: number } = {}
+		}: {
+			q?: string;
+			vec?: number[];
+			k?: Kind;
+			by?: string;
+			min_price?: number;
+			max_price?: number;
+			geo?: { lat: number; lng: number; radius_km: number };
+			limit?: number;
+		} = {}
 	) {
 		if (q.length > 200) throw new ListingError(400, 'search must be 200 characters or less');
-		const c = await client(env);
+		await ensure(env);
 		const must = [
-			...(k ? [{ key: 'k', match: { value: k } }] : []),
-			...(by ? [{ key: 'u', match: { value: by } }] : [])
+			...(k ? [eq('k', k)] : []),
+			...(by ? [eq('u', by)] : [])
 		];
-		const filter = must.length ? { must } : undefined;
-		if (!q)
-			return views(
-				env,
-				(
-					await c.scroll(L, {
-						filter,
-						order_by: { key: 'd', direction: 'desc' },
-						limit,
-						with_payload: true,
-						with_vector: false
-					})
-				).points
-			);
+		const filter = must.length ? f(...must) : undefined;
+		if (!q) {
+			const points = await scroll_col(env, L, filter, limit, undefined, {
+				key: 'd',
+				direction: 'desc'
+			});
+			return views(env, points);
+		}
 		const vector = vec ?? (await embed(env, q, 'q'));
-		if (!embedded(vector))
-			throw new ListingError(503, 'search is unavailable right now. try again shortly.');
-		return views(
-			env,
-			await c.search(L, { vector: { name: V, vector }, filter, limit, with_payload: true })
-		);
+		const hits = await hybrid_search(env, {
+			collection: L,
+			query_text: q,
+			query_vector: embedded(vector) ? vector : undefined,
+			kind: k,
+			by,
+			min_price,
+			max_price,
+			geo,
+			limit
+		});
+		return views(env, hits);
 	},
 
 	/** one listing with its owner's handle, or null when it is gone or its owner is */
 	async get(env: QEnv, id: string): Promise<ListingView | null> {
 		if (!valid_id(id)) return null;
-		const point = (
-			await (await client(env)).retrieve(L, { ids: [id], with_payload: true, with_vector: false })
-		)[0];
+		await ensure(env);
+		const point = await retrieve_one_col(env, L, id);
 		return point ? ((await views(env, [point], true))[0] ?? null) : null;
 	},
 
 	/** the stored embedding of a listing, for matching it against what people asked for */
 	async vector(env: QEnv, id: string): Promise<number[] | null> {
 		if (!valid_id(id)) return null;
-		const [p] = await (
-			await client(env)
-		).retrieve(L, { ids: [id], with_payload: false, with_vector: [V] });
+		await ensure(env);
+		const p = await retrieve_one_col(env, L, id, true);
 		const v = (p?.vector as Record<string, number[]> | undefined)?.[V];
 		return v && embedded(v) ? v : null;
 	},
 
 	/** the WhatsApp number on someone's newest listing, to fill in their next one */
 	async last_wa(env: QEnv, uid: string): Promise<string> {
-		const { points } = await (
-			await client(env)
-		).scroll(L, {
-			filter: { must: [{ key: 'u', match: { value: uid } }] },
-			limit: 20,
-			with_payload: ['wa', 'd'],
-			with_vector: false
-		});
+		await ensure(env);
+		const points = await scroll_col(env, L, f(eq('u', uid)), 20);
 		const rows = points.map((p) => p.payload as Pick<Listing, 'wa' | 'd'>);
 		return rows.filter((p) => p.wa).sort((a, b) => b.d - a.d)[0]?.wa ?? '';
 	},
@@ -240,11 +221,11 @@ export const listings = {
 	async save(
 		env: AiEnv,
 		uid: string,
-		f: Record<string, unknown>,
+		form: Record<string, unknown>,
 		{ country, bucket }: { country?: string | null; bucket?: MediaBucket } = {}
 	): Promise<string> {
-		const l = parse(uid, f, country);
-		const id = str(f.i);
+		const l = parse(uid, form, country);
+		const id = str(form.i);
 		const current = id ? await owned(env, uid, id) : null;
 		const point = id || new_id();
 		const changed = !current || listing_text(current) !== listing_text(l);
@@ -253,10 +234,9 @@ export const listings = {
 			d: current?.d ?? Date.now(),
 			...(changed ? stale() : { es: current.es ?? 0, em: current.em })
 		};
-		const c = await client(env);
+		await ensure(env);
 		// an edit leaves the old vector searchable until the new text is embedded
-		if (current) await c.overwritePayload(L, { wait: true, points: [point], payload });
-		else await c.upsert(L, { wait: true, points: [{ id: point, vector: {}, payload }] });
+		await upsert_col(env, L, [{ id: point, payload }]);
 		const gone = (current?.ph ?? []).filter((p) => !l.ph?.includes(p));
 		if (gone.length) await drop_photos(bucket, uid, gone);
 		return point;
@@ -264,7 +244,7 @@ export const listings = {
 
 	async remove(env: AiEnv, uid: string, id: string, bucket?: MediaBucket): Promise<void> {
 		const l = await owned(env, uid, id);
-		await (await client(env)).delete(L, { wait: true, points: [id] });
+		await remove_col(env, L, [id]);
 		await drop_photos(bucket, uid, l.ph ?? []);
 	}
 };
@@ -300,10 +280,10 @@ export function listing_actions(env: AiEnv) {
 				return fail(401, { e: 'sign in to list something' });
 			await assert_session_current(env, locals.x2_ws, locals.user, locals.session_v ?? 0);
 			await guard(platform, 'RL_POST', locals.user.id);
-			const f = Object.fromEntries(await request.formData());
+			const form = Object.fromEntries(await request.formData());
 			let id: string;
 			try {
-				id = await listings.save(env, locals.user.id, f, {
+				id = await listings.save(env, locals.user.id, form, {
 					country: locals.geo?.country,
 					bucket: platform?.env?.MEDIA
 				});
@@ -312,7 +292,7 @@ export function listing_actions(env: AiEnv) {
 			}
 			// makes it searchable now when the model has room; the listing is saved either way
 			await catch_up(env);
-			throw redirect(303, `/${noun(f.k as Kind)}s/${id}`);
+			throw redirect(303, `/${noun(form.k as Kind)}s/${id}`);
 		},
 		/** the owner sends this listing to everyone who asked for it */
 		tell: async ({ locals, platform, request }: RequestEvent) => {

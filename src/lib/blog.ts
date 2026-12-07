@@ -115,7 +115,7 @@ export const posts: Post[] = Object.entries(
 			tags: parse_list(fields.tags),
 			keywords: parse_list(fields.secondary_keywords),
 			faq,
-			html: marked.parse(body)
+			html: marked.parse(body, { async: false }) as string
 		};
 	})
 	.sort((a, b) => b.published.localeCompare(a.published));

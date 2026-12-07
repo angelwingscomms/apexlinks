@@ -1,5 +1,5 @@
 import { env } from '$env/dynamic/private';
-import { C, eq, f, get_secret, qc } from '$lib/server/qdrant';
+import { eq, f, get_secret, scroll } from '$lib/server/qdrant';
 import type { RequestHandler } from './$types';
 
 const headers = { 'cache-control': 'no-store', 'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; frame-ancestors 'none'", 'x-content-type-options': 'nosniff' };
@@ -27,7 +27,7 @@ export const GET: RequestHandler = async ({ request, platform, getClientAddress 
 	if (diff !== 0) return new Response('sign in required', { status: 401, headers: { ...headers, 'www-authenticate': 'Basic realm="apexlinks admin", charset="UTF-8"' } });
 	let points;
 	try {
-		points = (await (await qc(env)).scroll(C, { filter: f(eq('s', 'fb')), limit: 100, with_payload: true, with_vector: false })).points;
+		points = await scroll(env, f(eq('s', 'fb')), 100);
 	} catch {
 		return new Response('could not load feedback', { status: 503, headers });
 	}

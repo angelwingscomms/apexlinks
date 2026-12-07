@@ -1,8 +1,11 @@
+<script lang="ts" module>
+	export type Folder = { id: string; name: string; convs: string[] };
+</script>
+
 <script lang="ts">
 	import Modal from './Modal.svelte';
 	import { FolderPlus, Pencil, Plus, Minus } from '@lucide/svelte';
 
-	export type Folder = { id: string; name: string; convs: string[] };
 	type Item = { id: string; name: string };
 
 	let {

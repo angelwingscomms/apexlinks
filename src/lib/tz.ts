@@ -6,7 +6,7 @@ export async function resolve_tz(u: TzInput): Promise<string | undefined> {
 	const { Country } = await import('country-state-city');
 	const c = Country.getCountryByCode(u.co);
 	if (!c) return undefined;
-	const zones: { zoneName: string }[] = c.timezones as { zoneName: string }[] | undefined;
+	const zones = c.timezones as { zoneName: string }[] | undefined;
 	if (!zones || zones.length !== 1) return undefined;
 	return zones[0].zoneName;
 }

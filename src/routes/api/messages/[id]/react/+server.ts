@@ -22,7 +22,7 @@ export const POST: RequestHandler = async ({ params, request, locals }) => {
 	if (!locals.user) throw error(401, 'auth');
 	const { emoji } = (await request.json().catch(() => ({}))) as { emoji?: string };
 	if (!emoji) throw error(400, 'emoji required');
-	const m = await get_message(env, params.id);
+	const m = await get_message(env, params.id, locals.user.id);
 	if (!m) throw error(404, 'not found');
 	const uid = locals.user.id;
 	const allowed = m.gr ? await is_member(env, locals.x2_ws, m.gr, uid) : m.f === uid || m.t === uid;

@@ -1,21 +1,19 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const client = vi.hoisted(() => ({
-	collectionExists: vi.fn().mockResolvedValue({ exists: true }),
-	createPayloadIndex: vi.fn().mockResolvedValue(undefined),
-	search: vi.fn(),
-	setPayload: vi.fn().mockResolvedValue(undefined),
-	retrieve: vi.fn(),
-	upsert: vi.fn(),
-	overwritePayload: vi.fn(),
-	delete: vi.fn().mockResolvedValue(undefined)
+const turso = vi.hoisted(() => ({
+	ensure_schema: vi.fn().mockResolvedValue(undefined),
+	search_col: vi.fn(),
+	set_payload_col: vi.fn().mockResolvedValue(undefined),
+	retrieve_one_col: vi.fn(),
+	upsert_col: vi.fn().mockResolvedValue(undefined),
+	remove_by_filter_col: vi.fn().mockResolvedValue(undefined)
 }));
 const listing_vector = vi.hoisted(() => vi.fn());
 const sent = vi.hoisted(() => ({ send_msg: vi.fn(), deliver_dm: vi.fn() }));
 
-vi.mock('../qdrant', async (original) => ({
-	...(await original<typeof import('../qdrant')>()),
-	qc: async () => client
+vi.mock('../turso', async (original) => ({
+	...(await original<typeof import('../turso')>()),
+	...turso
 }));
 vi.mock('../listings', () => ({ listings: { vector: listing_vector } }));
 vi.mock('../chat', () => ({ send_msg: sent.send_msg }));
@@ -44,8 +42,12 @@ const hit = (id: string, p: Record<string, unknown>) => ({
 
 beforeEach(() => {
 	vi.clearAllMocks();
+	turso.ensure_schema.mockResolvedValue(undefined);
+	turso.set_payload_col.mockResolvedValue(undefined);
+	turso.upsert_col.mockResolvedValue(undefined);
+	turso.remove_by_filter_col.mockResolvedValue(undefined);
 	listing_vector.mockResolvedValue([1, 0]);
-	client.search.mockResolvedValue([
+	turso.search_col.mockResolvedValue([
 		hit('near', { u: 'a', g: abuja }),
 		hit('far', { u: 'b', g: lagos }),
 		hit('self', { u: 'seller', g: abuja }),
@@ -69,28 +71,26 @@ describe('wants', () => {
 		const n = await tell({} as never, {} as never, { id: 'seller', username: 's' }, l as never);
 		expect(n).toBe(1);
 		expect(sent.send_msg.mock.calls[0][2]).toBe('a');
-		expect(client.setPayload).toHaveBeenCalledWith('x2_want', {
-			points: ['near'],
-			payload: { o: ['L1'] }
+		expect(turso.set_payload_col).toHaveBeenCalledWith({} as never, 'x2_want', 'near', {
+			o: ['L1']
 		});
 	});
 });
 
 describe('want', () => {
 	it('is saved without the model and marked for embedding', async () => {
-		client.retrieve.mockResolvedValue([]);
+		turso.retrieve_one_col.mockResolvedValue(null);
 		await want({} as never, 'a', '  a  plumber ', null);
-		const [name, { points }] = client.upsert.mock.calls[0];
-		expect(name).toBe('x2_want');
-		expect(points[0]).toMatchObject({ vector: {}, payload: { u: 'a', q: 'a plumber' } });
+		const [, col, points] = turso.upsert_col.mock.calls[0];
+		expect(col).toBe('x2_want');
+		expect(points[0]).toMatchObject({ payload: { u: 'a', q: 'a plumber' } });
 		expect(points[0].payload.es).toBeGreaterThan(0);
 	});
 
 	it('asked again only refreshes it, keeping its vector', async () => {
-		client.retrieve.mockResolvedValue([{ id: 'w', payload: { es: 0 } }]);
+		turso.retrieve_one_col.mockResolvedValue({ id: 'w', payload: { es: 0 } });
 		await want({} as never, 'a', 'a plumber', null);
-		expect(client.upsert).not.toHaveBeenCalled();
-		expect(client.overwritePayload.mock.calls[0][1].payload).toMatchObject({ es: 0 });
+		expect(turso.upsert_col.mock.calls[0][2][0].payload).toMatchObject({ es: 0 });
 	});
 
 	it('refuses an empty ask', async () => {

@@ -7,7 +7,7 @@ import {
 
 export function phone_length_error(phone: string, country: string | null): string | null {
 	if (!country) return null;
-	const result = validatePhoneNumberLength(phone, country);
+	const result = validatePhoneNumberLength(phone, country as CountryCode);
 	if (result === undefined) return null;
 	if (result === 'INVALID_COUNTRY') return null;
 	if (result === 'TOO_SHORT') return 'Number is too short for this country';

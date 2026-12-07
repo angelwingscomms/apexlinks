@@ -67,7 +67,7 @@ export const POST: RequestHandler = async ({ request, locals, platform }) => {
 			} finally {
 				// tokens are only known once the stream ends, so the hold is settled here — a
 				// stream that died early still settles, because usage resolves either way
-				const usage = await result.usage.catch(() => null);
+				const usage = await Promise.resolve(result.usage).catch(() => null);
 				const cost = usage
 					? thread_cost_kobo(usage.inputTokens ?? 0, usage.outputTokens ?? 0)
 					: THREAD_HOLD_KOBO;

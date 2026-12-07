@@ -43,7 +43,7 @@ describe('/~[handle] page server', () => {
 
 	it('resolves names for members who have never posted', async () => {
 		getUserNamesMock.mockResolvedValue({ ada: 'Ada', lurker: 'Lurker' });
-		const data = await load({ params: { handle: 'g1' }, locals: { user: { id: 'ada' } } } as any);
+		const data = (await load({ params: { handle: 'g1' }, locals: { user: { id: 'ada' } } } as any))!;
 		expect(data.names.lurker).toBe('Lurker');
 	});
 

@@ -487,7 +487,7 @@ describe('POST /api/send — sender self-index hub_conv', () => {
 
 describe('POST /api/send — background fan-out behaviour', () => {
 	it('response does not wait on the relay call', async () => {
-		const slow_ws = { fetch: vi.fn(() => new Promise(() => {})) };
+		const slow_ws = { fetch: vi.fn<() => Promise<Response>>(() => new Promise(() => {})) };
 		const res = await POST(event({ to: 'bob', text: 'hi' }, 'ada', slow_ws));
 		const body = await res.json();
 		expect(body).toMatchObject({ ok: true, m: { id: 'm1' } });

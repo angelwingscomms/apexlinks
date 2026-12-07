@@ -1,79 +1,37 @@
-import { QdrantClient } from '@qdrant/js-client-rest';
-
-export type SecretVal = string | { get?: () => Promise<string> } | undefined;
-
-// Reads a Secrets Store binding or a plain string. `fallback` covers local dev, where a
-// secrets_store_secrets binding exists but the local store is empty, so .get() throws
-// `Secret "X" not found` — .dev.vars cannot override a store binding, so callers pass a
-// separately-named plain var instead.
-export async function get_secret(v: SecretVal, fallback?: SecretVal): Promise<string> {
-	if (v && typeof (v as { get?: unknown }).get === 'function') {
-		try {
-			const s = await (v as { get: () => Promise<string> }).get();
-			if (s) return s;
-		} catch {
-			/* empty local store — fall through */
-		}
-	} else if (typeof v === 'string' && v) return v;
-	return fallback ? await get_secret(fallback) : '';
-}
+import {
+	DIM,
+	ZV,
+	__reset_turso,
+	clear_payload_col,
+	ensure_schema,
+	get_secret,
+	remove_col,
+	retrieve_many_col,
+	retrieve_one_col,
+	scroll_col,
+	search_col,
+	set_payload_col,
+	upsert_col,
+	type Cond,
+	type Filter,
+	type OrderBy,
+	type Pt,
+	type QEnv,
+	type SecretVal
+} from './turso';
 
 export { b64u, unb64u } from '../b64';
+export { DIM, ZV, get_secret };
+export type { Cond, Filter, OrderBy, Pt, QEnv, SecretVal };
 
-let q: QdrantClient | null = null;
-let q_key = '';
-let creds: Promise<{ url: string; key: string }> | null = null;
-let ensuring: Promise<void> | null = null;
-
-export async function qc(env: QEnv): Promise<QdrantClient> {
-	creds ??= (async () => ({
-		url: await get_secret(env.QDRANT_URL, env.DEV_QDRANT_URL),
-		key: await get_secret(env.QDRANT_KEY, env.DEV_QDRANT_KEY)
-	}))();
-	const { url, key } = await creds;
-	if (!q || q_key !== key) {
-		q = new QdrantClient({ url, apiKey: key, checkCompatibility: false });
-		q_key = key;
-	}
-	return q;
-}
-
-export function __reset_qdrant(): void {
-	q = null;
-	q_key = '';
-	creds = null;
-	ensuring = null;
-}
-
-// nvidia/nemotron-3.5-embed-1b, see or.ts
-export const DIM = 2048;
-export const ZV: number[] = new Array(DIM).fill(0);
-// alias -> the physical named-vector collection `x2v2` (see named_vector_migration and
-// scripts/migrate-named-vectors.mjs). The old unnamed-vector collection `x2` still exists,
-// untouched, until a verified deploy against this alias — do not drop it before then.
 export const C = 'x2live';
-// listings, and the searches people asked to be told about
 export const L = 'x2_listing';
 export const W = 'x2_want';
-// the collection's named dense vector — a point may omit it (`vector: {}`) at zero storage or
-// index cost. `t` held the old 4096-d model and is no longer read; `n` holds nemotron (2048-d),
-// added in place by scripts/add-vector-n.mjs.
 export const V = 'n';
 
-export type QEnv = {
-	QDRANT_URL?: SecretVal;
-	QDRANT_KEY?: SecretVal;
-	SECRET?: SecretVal;
-	// local dev fallback shared with the ws worker (ws/.env DEV_SECRET) — the ws worker's
-	// Secrets Store is empty locally, so it validates bearer tokens against this instead
-	DEV_SECRET?: SecretVal;
-	VOXELL_KEY?: SecretVal;
-	MESSAGE_ENC_KEY?: SecretVal;
-	DEV_MESSAGE_ENC_KEY?: SecretVal;
-	// local dev only (ws/.dev.vars): the ws worker's Secrets Store is empty there
-	DEV_QDRANT_URL?: SecretVal;
-	DEV_QDRANT_KEY?: SecretVal;
-};
+export function __reset_qdrant(): void {
+	__reset_turso();
+}
 
 // deterministic UUID from an external id (e.g. google sub)
 export async function uuid_from(s: string): Promise<string> {
@@ -87,96 +45,21 @@ export async function uuid_from(s: string): Promise<string> {
 export const new_id = (): string => crypto.randomUUID();
 
 // filter helpers: eq('s','o'), f(eq('s','o'), eq('j', id))
-export type Cond =
-	| { key: string; match: { value: string | number } }
-	| { key: string; range: { gte?: number; lte?: number } };
 export const eq = (key: string, value: string | number): Cond => ({ key, match: { value } });
 export const range = (key: string, gte?: number, lte?: number): Cond => ({
 	key,
 	range: { ...(gte !== undefined ? { gte } : {}), ...(lte !== undefined ? { lte } : {}) }
 });
-export const f = (...conds: Cond[]) => ({ must: conds });
-// AND every `musts`, but require at least one of `any_of` too (Qdrant's must+should combo)
-export const f_or = (musts: Cond[], any_of: Cond[]) => ({
+export const f = (...conds: Cond[]): Filter => ({ must: conds });
+export const f_or = (musts: Cond[], any_of: Cond[]): Filter => ({
 	must: musts,
 	min_should: { conditions: any_of, min_count: 1 }
 });
-// AND every `musts` while excluding any `nots` (Qdrant's must+must_not combo)
-export const f_not = (musts: Cond[], nots: Cond[]) => ({ must: musts, must_not: nots });
-
-export type Filter = ReturnType<typeof f> | ReturnType<typeof f_or> | ReturnType<typeof f_not>;
-
-type Pt = {
-	id: string | number;
-	vector?: number[] | Record<string, number[]>;
-	payload: Record<string, unknown> | null;
-	score?: number;
-};
-
-const KEYWORD_KEYS = [
-	's',
-	'em', // the embedding model, so the sweeper can find vectors an older one made
-	't',
-	'r',
-	'c',
-	'f',
-	'co',
-	'st',
-	'ci',
-	'u',
-	'ow',
-	'mb',
-	'gr',
-	'uid',
-	'ac',
-	'tg',
-	'k',
-	'rs',
-	'm',
-	'gl',
-	'pr',
-	'px',
-	'pt',
-	'rt',
-	'x',
-	'au',
-	'g'
-] as const;
-const INT_KEYS = ['ag', 'at', 'sent', 'd', 'rc', 'an', 'es'] as const;
+export const f_not = (musts: Cond[], nots: Cond[]): Filter => ({ must: musts, must_not: nots });
 
 export function ensure(env: QEnv): Promise<void> {
-	return (ensuring ??= provision(env).catch(() => {
-		ensuring = null;
-	}));
+	return ensure_schema(env).catch(() => {});
 }
-
-async function provision(env: QEnv): Promise<void> {
-	const c = await qc(env);
-	const need = [...KEYWORD_KEYS, ...INT_KEYS];
-	try {
-		const info = await c.getCollection(C);
-		const have = new Set(Object.keys(info.payload_schema ?? {}));
-		if (need.every((k) => have.has(k))) return;
-	} catch {
-		/* collection missing — fall through and create it */
-	}
-	await c
-		.createCollection(C, { vectors: { [V]: { size: DIM, distance: 'Cosine' } } })
-		.catch(() => {});
-	await Promise.all([
-		...KEYWORD_KEYS.map((k) =>
-			c.createPayloadIndex(C, { field_name: k, field_schema: 'keyword' }).catch(() => {})
-		),
-		...INT_KEYS.map((k) =>
-			c.createPayloadIndex(C, { field_name: k, field_schema: 'integer' }).catch(() => {})
-		)
-	]);
-}
-
-// `start_from` is inclusive, and Qdrant 400s when `offset` and `order_by` arrive together —
-// ordered scroll pages by the ordered value, not by point id. Since scroll() swallows errors
-// into [], sending both would read as "nothing matched", so the key must be absent entirely.
-export type OrderBy = { key: string; direction: 'asc' | 'desc'; start_from?: number };
 
 export async function scroll(
 	env: QEnv,
@@ -185,18 +68,7 @@ export async function scroll(
 	offset?: number,
 	order_by?: OrderBy
 ): Promise<Pt[]> {
-	const r = await (
-		await qc(env)
-	)
-		.scroll(C, {
-			filter,
-			limit,
-			...(order_by ? { order_by } : { offset }),
-			with_payload: true,
-			with_vector: false
-		})
-		.catch(() => ({ points: [] as Pt[] }));
-	return r.points as Pt[];
+	return scroll_col(env, C, filter, limit, offset, order_by).catch(() => []);
 }
 
 export async function retrieve_one(
@@ -205,17 +77,11 @@ export async function retrieve_one(
 	with_vector = false,
 	strict = false
 ): Promise<Pt | null> {
-	const r = await (await qc(env)).retrieve(C, { ids: [id], with_vector }).catch((cause) => {
-		if (strict) throw cause;
-		return [];
-	});
-	return (r[0] as Pt) ?? null;
+	return retrieve_one_col(env, C, id, with_vector, strict);
 }
 
 export async function retrieve_many(env: QEnv, ids: string[]): Promise<Pt[]> {
-	if (!ids.length) return [];
-	const r = await (await qc(env)).retrieve(C, { ids, with_payload: true }).catch(() => []);
-	return r as Pt[];
+	return retrieve_many_col(env, C, ids).catch(() => []);
 }
 
 export async function search(
@@ -225,30 +91,15 @@ export async function search(
 	limit = 12,
 	offset?: number
 ): Promise<Pt[]> {
-	const r = await (
-		await qc(env)
-	)
-		.search(C, { vector: { name: V, vector }, filter, limit, offset, with_payload: true })
-		.catch(() => []);
-	return r as unknown as Pt[];
+	return search_col(env, C, vector, filter, limit, offset ?? 0).catch(() => []);
 }
 
 export async function remove(env: QEnv, ids: string[]): Promise<void> {
-	if (!ids.length) return;
-	await (await qc(env)).delete(C, { points: ids });
+	return remove_col(env, C, ids);
 }
 
 export async function upsert(env: QEnv, points: Pt[]): Promise<void> {
-	if (!points.length) return;
-	await (
-		await qc(env)
-	).upsert(C, {
-		points: points as unknown as {
-			id: string | number;
-			vector: number[] | Record<string, number[]>;
-			payload: Record<string, unknown>;
-		}[]
-	});
+	return upsert_col(env, C, points);
 }
 
 export async function set_payload(
@@ -256,7 +107,7 @@ export async function set_payload(
 	id: string,
 	payload: Record<string, unknown>
 ): Promise<void> {
-	await (await qc(env)).setPayload(C, { payload, points: [id] });
+	return set_payload_col(env, C, id, payload);
 }
 
 /**
@@ -265,6 +116,5 @@ export async function set_payload(
  * back, and a null still tells you the key was there.
  */
 export async function clear_payload(env: QEnv, id: string, keys: string[]): Promise<void> {
-	if (!keys.length) return;
-	await (await qc(env)).deletePayload(C, { keys, points: [id] });
+	return clear_payload_col(env, C, id, keys);
 }

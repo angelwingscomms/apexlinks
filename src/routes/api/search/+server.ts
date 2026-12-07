@@ -21,7 +21,7 @@ const PAGE = 100;
 const MAX_PAGES = 3;
 
 async function presence(
-	x2_ws: RequestHandler['locals']['x2_ws'],
+	x2_ws: App.Locals['x2_ws'],
 	ids: string[]
 ): Promise<Set<string> | null> {
 	if (!ids.length) return new Set();
@@ -61,8 +61,12 @@ export const GET: RequestHandler = async ({ url, locals, platform }) => {
 			: scroll(env, f(...conds), limit, offset);
 
 	const { Country } = await import('country-state-city');
-	const to_row = (h: { id: string | number; payload: Record<string, unknown>; score?: number }) => {
-		const u = h.payload as unknown as User;
+	const to_row = (h: {
+		id: string | number;
+		payload: Record<string, unknown> | null;
+		score?: number;
+	}) => {
+		const u = (h.payload ?? {}) as unknown as User;
 		// a phone number is for people signed in, same rule as the profile page
 		const w = locals.user ? u.w : undefined;
 		const wu =

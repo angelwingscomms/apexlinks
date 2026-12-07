@@ -8,22 +8,13 @@
 		"binding": "ASSETS",
 		"directory": ".svelte-kit/cloudflare"
 	},
+	// Cloudflare Workers AI binding for embeddings (@cf/baai/bge-m3).
+	"ai": {
+		"binding": "AI"
+	},
+	// TURSO_URL, TURSO_AUTH_TOKEN, and SUBQ_API_KEY are provisioned as per-worker secrets
+	// via `wrangler secret put` (not shared via the Secrets Store).
 	"secrets_store_secrets": [
-		{
-			"binding": "QDRANT_URL",
-			"store_id": "45748cb1c67946df943075fa14cb8815",
-			"secret_name": "QDRANT_URL"
-		},
-		{
-			"binding": "QDRANT_KEY",
-			"store_id": "45748cb1c67946df943075fa14cb8815",
-			"secret_name": "QDRANT_KEY"
-		},
-		{
-			"binding": "VOXELL_KEY",
-			"store_id": "45748cb1c67946df943075fa14cb8815",
-			"secret_name": "VOXELL_KEY"
-		},
 		{
 			"binding": "SECRET",
 			"store_id": "45748cb1c67946df943075fa14cb8815",
@@ -89,84 +80,37 @@
 			"binding": "MESSAGE_ENC_KEY",
 			"store_id": "45748cb1c67946df943075fa14cb8815",
 			"secret_name": "MESSAGE_ENC_KEY"
-		},
-		// groq, for the one-line reason a random voice match happened (see blurb.ts)
-		{
-			"binding": "GROQ",
-			"store_id": "45748cb1c67946df943075fa14cb8815",
-			"secret_name": "GROQ"
-		},
-		// openrouter, for the ask-AI-about-this-thread panel (see src/lib/server/openrouter.ts)
-		{
-			"binding": "OPENROUTER",
-			"store_id": "45748cb1c67946df943075fa14cb8815",
-			"secret_name": "OPENROUTER"
-		},
-		// google ai studio key, for the bot tab's Gemini Live voice session. Only ever used
-		// server side to mint a short-lived auth_token; the key itself never reaches a browser.
-		{
-			"binding": "GEMINI",
-			"store_id": "45748cb1c67946df943075fa14cb8815",
-			"secret_name": "GEMINI"
 		}
-		// xAI key, for the bot tab's grok voice option. Server side only: it mints a 5-minute
-		// realtime client secret (src/lib/server/companion.ts grok_token). Create before deploy:
-		// wrangler secrets-store secret create 45748cb1c67946df943075fa14cb8815 --name XAI --scopes workers --remote --value <key>
-		// off until that secret exists (deploy fails on a missing secret); grok then answers "voice down"
-		// {
-		// 	"binding": "XAI",
-		// 	"store_id": "45748cb1c67946df943075fa14cb8815",
-		// 	"secret_name": "XAI"
-		// }
 	],
-	// WS_ORIGIN: red's x2-ws worker (~/i/red/ws), shared so chats, rooms and calls are one
-	// system on red9.me and apexlinks.org. Committed here (not left blank and
+	// WS_ORIGIN: apexlinks's own apexlinks-ws worker (./ws). Committed here (not left blank and
 	// patched via dashboard) because `wrangler deploy` overwrites dashboard-set vars with
-	// whatever wrangler.jsonc says on every deploy — a blank value here silently re-breaks
-	// realtime delivery (client never opens a websocket, /api/wstoken 503s) on the next push.
-	// Local dev falls back to ws://localhost:8787 (see ../red/ws/wrangler.jsonc dev port) when unset.
+	// whatever wrangler.jsonc says on every deploy.
+	// Local dev falls back to ws://localhost:8787 (see ws/wrangler.jsonc dev port) when unset.
 	"vars": {
-		"WS_ORIGIN": "wss://x2-ws.apexlinks.workers.dev",
-		"MIN_URL": ""
+		"WS_ORIGIN": "wss://apexlinks-ws.apexlinks.workers.dev"
 	},
-	"services": [{ "binding": "X2_WS", "service": "x2-ws" }],
+	"services": [{ "binding": "X2_WS", "service": "apexlinks-ws" }],
 	// per-user quotas on paid/heavy endpoints — keyed on uid in src/lib/server/rl.ts, never IP
 	// (everything below is authenticated, and IP buckets punish shared NAT). period is Cloudflare's
 	// enum: exactly 10 or 60 seconds, nothing else validates.
+	// Namespace IDs 2001-2008 are dedicated to apexlinks so rate limits are not shared with red9.me.
 	"ratelimits": [
-		{ "name": "RL_SEND", "namespace_id": "1001", "simple": { "limit": 30, "period": 10 } },
-		{ "name": "RL_UPLOAD", "namespace_id": "1002", "simple": { "limit": 10, "period": 60 } },
-		{ "name": "RL_SEARCH", "namespace_id": "1003", "simple": { "limit": 10, "period": 60 } },
-		{ "name": "RL_AI", "namespace_id": "1004", "simple": { "limit": 5, "period": 60 } },
-		{ "name": "RL_DEVICE_CREATE", "namespace_id": "1005", "simple": { "limit": 5, "period": 60 } },
+		{ "name": "RL_SEND", "namespace_id": "2001", "simple": { "limit": 30, "period": 10 } },
+		{ "name": "RL_UPLOAD", "namespace_id": "2002", "simple": { "limit": 10, "period": 60 } },
+		{ "name": "RL_SEARCH", "namespace_id": "2003", "simple": { "limit": 10, "period": 60 } },
+		{ "name": "RL_AI", "namespace_id": "2004", "simple": { "limit": 5, "period": 60 } },
+		{ "name": "RL_DEVICE_CREATE", "namespace_id": "2005", "simple": { "limit": 5, "period": 60 } },
 		// pin unlock and pin reset. The escalating lockout on the user record is the real
 		// defence — this only caps the burst before it gets there.
-		{ "name": "RL_PIN", "namespace_id": "1006", "simple": { "limit": 10, "period": 60 } },
+		{ "name": "RL_PIN", "namespace_id": "2006", "simple": { "limit": 10, "period": 60 } },
 		// anonymous board posts and whatsapp group adds — open writes, so they get their own cap
-		{ "name": "RL_POST", "namespace_id": "1007", "simple": { "limit": 10, "period": 60 } },
-		{ "name": "RL_AUTH", "namespace_id": "1008", "simple": { "limit": 10, "period": 60 } },
-		// OpenRouter's 20 free requests a minute, split by use (or.ts). Shared with red9.me via
-		// the same namespace ids: documents (the sweeper's one batch a minute plus on-demand
-		// profiles), what people search, and the small model's one-liners.
-		{ "name": "RL_OR_P", "namespace_id": "1009", "simple": { "limit": 4, "period": 60 } },
-		{ "name": "RL_OR_Q", "namespace_id": "1010", "simple": { "limit": 12, "period": 60 } },
-		{ "name": "RL_OR_QUICK", "namespace_id": "1011", "simple": { "limit": 4, "period": 60 } }
+		{ "name": "RL_POST", "namespace_id": "2007", "simple": { "limit": 10, "period": 60 } },
+		{ "name": "RL_AUTH", "namespace_id": "2008", "simple": { "limit": 10, "period": 60 } }
 	],
-	// chat image uploads; create once with: wrangler r2 bucket create x2-media
-	// `remote: true` keeps the Worker local in dev while proxying this binding to the real
-	// bucket — otherwise dev writes into Miniflare's on-disk emulation and nothing ever
-	// reaches x2-media. `wrangler dev` honors this automatically for any binding so marked;
-	// no extra CLI flag or script needed — `pnpm dev:full` (or `dev:ws`) already gets it.
-	// Plain `pnpm dev` (bare `vite dev`, no wrangler) never touches R2 at all, live or local.
-	// NOT verified end-to-end here: the CLOUDFLARE_API_TOKEN in this environment lacks R2
-	// read permission, so `wrangler r2 object get` couldn't confirm an upload actually lands
-	// in the real bucket. Config validated via `wrangler deploy --dry-run` (accepted with
-	// zero warnings) — `remote` is this wrangler version's schema-supported field name (see
-	// node_modules/wrangler/config-schema.json), not the older `experimental_remote`, which
-	// this binary (4.114.0) rejects outright with "Unexpected fields found in r2_buckets[0]".
+	// chat image uploads & snapshots; dedicated apexlinks R2 buckets.
 	"r2_buckets": [
-		{ "binding": "MEDIA", "bucket_name": "x2-media", "remote": true },
-		{ "binding": "SNAPSHOTS", "bucket_name": "x2-snapshots", "remote": true }
+		{ "binding": "MEDIA", "bucket_name": "apexlinks-media", "remote": true },
+		{ "binding": "SNAPSHOTS", "bucket_name": "apexlinks-snapshots", "remote": true }
 	],
 	"routes": [
 		{ "pattern": "apexlinks.org", "custom_domain": true },

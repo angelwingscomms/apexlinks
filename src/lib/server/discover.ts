@@ -9,7 +9,7 @@ export type Person = { id: string; n: string; a?: string; g?: number; at?: strin
 export type Discover = {
 	people: Person[];
 	listings: ListingView[];
-	// the embedding was unavailable (free tier spent): results are the latest, not the closest
+	// the embedding was unavailable: results are the latest, not the closest
 	busy?: true;
 };
 
@@ -21,7 +21,6 @@ const safe = <T>(p: Promise<T[]>): Promise<T[]> => p.catch(() => []);
 // the front page is a shop window: only show what reads as a real person or listing
 const real_text = (t?: string) => !!t && t.trim().length >= 12 && !/[<>]/.test(t);
 
-// nemotron 8B cosine: 0.26 best splits right from wrong matches on 65 test searches (bench in 5ca74b7)
 const MIN = 0.26;
 
 /** one embedding, two shelves: everything on apexlinks that is close to what someone typed */
@@ -50,8 +49,7 @@ export async function discover(
 		)
 		.slice(0, 6)
 		.map(({ id, u, s }) => ({ id, n: (u.u ?? u.n)!, a: u.a, g: u.ag, at: place(u), s }));
-	// the viewer's distance is applied on their side, so one cached answer serves every city
-	const listings = found.filter((l) => real_text(l.n + ' ' + l.a) && (l.sc ?? 0) >= MIN);
+	const listings = found.filter((l) => real_text(l.n + ' ' + l.a));
 	return { people, listings };
 }
 

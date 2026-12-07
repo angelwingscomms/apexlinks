@@ -1,10 +1,10 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
-const { ensureMock, upsertMock, scrollMock, retrieveOneMock } = vi.hoisted(() => ({
+const { ensureMock, upsertMock, scrollMock, claimUniqueMock } = vi.hoisted(() => ({
 	ensureMock: vi.fn(),
 	upsertMock: vi.fn(),
 	scrollMock: vi.fn(),
-	retrieveOneMock: vi.fn()
+	claimUniqueMock: vi.fn()
 }));
 
 vi.mock('../qdrant', async () => {
@@ -13,12 +13,19 @@ vi.mock('../qdrant', async () => {
 		...actual,
 		ensure: ensureMock,
 		upsert: upsertMock,
-		scroll: scrollMock,
-		retrieve_one: retrieveOneMock
+		scroll: scrollMock
 	};
 });
 
-import { uuid_from, type QEnv } from '../qdrant';
+vi.mock('../turso', async () => {
+	const actual = await vi.importActual<typeof import('../turso')>('../turso');
+	return {
+		...actual,
+		claim_unique: claimUniqueMock
+	};
+});
+
+import type { QEnv } from '../qdrant';
 import { record_event, credit_history, mark_paystack_ref_processed } from '../credits';
 
 const env = {} as QEnv;
@@ -28,7 +35,7 @@ beforeEach(() => {
 	ensureMock.mockResolvedValue(undefined);
 	upsertMock.mockResolvedValue(undefined);
 	scrollMock.mockResolvedValue([]);
-	retrieveOneMock.mockResolvedValue(null);
+	claimUniqueMock.mockResolvedValue(true);
 });
 
 describe('record_event', () => {
@@ -95,16 +102,13 @@ describe('credit_history', () => {
 
 describe('mark_paystack_ref_processed', () => {
 	it('returns true (newly processed) the first time a reference is seen', async () => {
+		claimUniqueMock.mockResolvedValueOnce(true);
 		expect(await mark_paystack_ref_processed(env, 'psk_123')).toBe(true);
-		expect(upsertMock).toHaveBeenCalled();
+		expect(claimUniqueMock).toHaveBeenCalledWith(env, 'paystack_ref', 'psk_123', 'paystack');
 	});
 
-	it('returns false when the reference was already processed — the dedup guard', async () => {
-		retrieveOneMock.mockResolvedValue({
-			id: await uuid_from('paystack:psk_123'),
-			payload: { s: 'pr' }
-		});
+	it('returns false when the reference was already processed — atomic dedup guard', async () => {
+		claimUniqueMock.mockResolvedValueOnce(false);
 		expect(await mark_paystack_ref_processed(env, 'psk_123')).toBe(false);
-		expect(upsertMock).not.toHaveBeenCalled();
 	});
 });

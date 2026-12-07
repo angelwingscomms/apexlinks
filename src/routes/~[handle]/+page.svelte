@@ -317,7 +317,7 @@
 	 * The file goes into the thread first and moves second, so there is always something to
 	 * look at while it uploads and something to retry when it does not.
 	 */
-	async function send_file(f: File, once: boolean, cid = crypto.randomUUID()) {
+	async function send_file(f: File, once: boolean, cid: string = crypto.randomUUID()) {
 		const up: Up = { pct: 0, st: 'u', name: f.name, size: f.size, type: f.type, vo: once };
 		if (!messages.some((e) => e.cid === cid)) {
 			messages = [...messages, blank(cid, up)];

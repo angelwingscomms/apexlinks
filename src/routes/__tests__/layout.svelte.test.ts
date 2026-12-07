@@ -37,27 +37,27 @@ beforeEach(() => {
 describe('service worker registration', () => {
 	it('registers as a module in dev', () => {
 		devEnv.value = true;
-		render(Layout, { props: { data: { user: fakeUser }, children: () => '' } });
+		render(Layout, { props: { data: { user: fakeUser }, children: (() => '') as never } });
 		expect(registerMock).toHaveBeenCalledWith('/service-worker.js', { type: 'module' });
 	});
 
 	it('registers as classic in production', () => {
 		devEnv.value = false;
-		render(Layout, { props: { data: { user: fakeUser }, children: () => '' } });
+		render(Layout, { props: { data: { user: fakeUser }, children: (() => '') as never } });
 		expect(registerMock).toHaveBeenCalledWith('/service-worker.js', { type: 'classic' });
 	});
 });
 
 describe('bottom nav', () => {
 	it('renders every destination for a signed-in user', () => {
-		render(Layout, { props: { data: { user: fakeUser }, children: () => '' } });
+		render(Layout, { props: { data: { user: fakeUser }, children: (() => '') as never } });
 		const links = screen.getAllByRole('link');
 		const labels = links.map((l) => l.textContent?.toLowerCase().trim());
 		expect(labels).toEqual(expect.arrayContaining(['home', 'list', 'chats', 'me']));
 	});
 
 	it('renders nav without a sign-out button when signed out', () => {
-		render(Layout, { props: { data: { user: null }, children: () => '' } });
+		render(Layout, { props: { data: { user: null }, children: (() => '') as never } });
 		const links = screen.getAllByRole('link');
 		const labels = links.map((l) => l.textContent?.toLowerCase().trim());
 		expect(labels).toEqual(expect.arrayContaining(['home', 'list', 'chats', 'me']));
@@ -65,7 +65,7 @@ describe('bottom nav', () => {
 	});
 
 	it('renders no nav at all on the lock screen', () => {
-		render(Layout, { props: { data: { user: null, pin_on: true }, children: () => '' } });
+		render(Layout, { props: { data: { user: null, pin_on: true }, children: (() => '') as never } });
 		const links = screen.queryAllByRole('link');
 		const navLabels = links.filter((l) =>
 			['chats', 'rooms', 'find', 'me'].includes(l.textContent?.toLowerCase().trim() ?? '')

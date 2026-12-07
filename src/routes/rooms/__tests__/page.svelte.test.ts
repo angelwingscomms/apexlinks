@@ -48,7 +48,7 @@ const baseMine = [
 ];
 
 function data(over: Record<string, unknown> = {}) {
-	return { mine: baseMine, folders: [], user: { id: 'me', username: 'me' }, ...over };
+	return { mine: baseMine, rooms: [], folders: [], user: { id: 'me', username: 'me' }, ...over };
 }
 
 beforeEach(() => {

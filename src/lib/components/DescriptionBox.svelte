@@ -45,6 +45,7 @@
 		}
 		const a = text;
 		status = 'saving';
+		let ok = false;
 		flight = fetch('/api/profile', {
 			method: 'POST',
 			headers: { 'content-type': 'application/json' },
@@ -55,6 +56,7 @@
 				if (!r.ok) throw new Error(String(r.status));
 				sent = a;
 				status = 'saved';
+				ok = true;
 				onsaved?.(a);
 			})
 			.catch(() => {
@@ -64,7 +66,7 @@
 				flight = null;
 			});
 		await flight;
-		if (status === 'saved' && text !== sent) schedule();
+		if (ok && text !== sent) schedule();
 	}
 
 	onMount(() => {

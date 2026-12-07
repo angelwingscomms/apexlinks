@@ -58,7 +58,7 @@ describe('ensure_device_session', () => {
 		expect(r).toBeNull();
 	});
 	it('rate-limits by IP before creating a device account', async () => {
-		const locals = { user: null, device_id: 'dev-3' } as never;
+		const locals = { user: null, device_id: 'dev-3' };
 		getUserMock
 			.mockResolvedValueOnce(null)
 			.mockResolvedValueOnce({ u: 'x', h: undefined, o: 'device' });
@@ -73,7 +73,7 @@ describe('ensure_device_session', () => {
 		expect(guardMock).toHaveBeenCalledWith(undefined, 'RL_DEVICE_CREATE', '9.9.9.9');
 	});
 	it('refuses to mint a session when the found record already has a password (upgraded account)', async () => {
-		const locals = { user: null, device_id: 'dev-4' } as never;
+		const locals = { user: null, device_id: 'dev-4' };
 		getUserMock.mockResolvedValue({ u: 'linked', h: 'somehash', o: 'local' });
 		const cookies = { set: vi.fn() } as never;
 		const r = await ensure_device_session(

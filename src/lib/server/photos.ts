@@ -16,7 +16,7 @@ function sniff(b: Uint8Array): string | null {
 	return null;
 }
 
-async function bytes(v: FormDataEntryValue | null, max: number) {
+async function bytes(v: FormDataEntryValue | Blob | null, max: number) {
 	if (!(v instanceof Blob) || !v.size || v.size > max) return null;
 	const b = await v.arrayBuffer();
 	const type = sniff(new Uint8Array(b.slice(0, 12)));
@@ -27,8 +27,8 @@ async function bytes(v: FormDataEntryValue | null, max: number) {
 export async function put_photo(
 	bucket: MediaBucket,
 	uid: string,
-	full: FormDataEntryValue | null,
-	thumb: FormDataEntryValue | null
+	full: FormDataEntryValue | Blob | null,
+	thumb: FormDataEntryValue | Blob | null
 ): Promise<string | null> {
 	const [f, t] = await Promise.all([bytes(full, MAX_FULL), bytes(thumb, MAX_THUMB)]);
 	if (!f || !t) return null;
