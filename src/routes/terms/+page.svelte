@@ -19,7 +19,11 @@
 	];
 </script>
 
-<Seo title="terms · apexlinks" description="who can use apexlinks, what is not allowed, and how deals work." {ld} />
+<Seo
+	title="terms · apexlinks"
+	description="who can use apexlinks, what is not allowed, how deals work, what you can expect from others, and how we handle disputes and removal."
+	{ld}
+/>
 
 <section class="mx-auto max-w-3xl space-y-4 py-6 text-ink-soft">
 	<h1 class="h1 text-ink">terms</h1>

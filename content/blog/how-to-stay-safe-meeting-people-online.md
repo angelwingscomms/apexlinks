@@ -1,5 +1,5 @@
 ---
-title: "How to stay safe when you meet people online: 10 simple rules"
+title: "How to stay safe meeting people online: 10 rules"
 meta_description: "Meeting new people online is great, but protect yourself. Ten simple rules for staying safe in chats, calls and first meetups, and the red flags to watch for."
 published: 2026-11-25
 tags: [safety, meeting people, online chat]

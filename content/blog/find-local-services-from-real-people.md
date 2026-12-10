@@ -1,5 +1,5 @@
 ---
-title: "How to find a good local service provider (and skip the middleman)"
+title: "Find a local service provider and skip the middleman"
 meta_description: "Need a tutor, a phone repair, a photographer or a designer? How to find real people who offer the service you need, check them, and message them directly."
 published: 2026-11-26
 tags: [services, freelancers, local]

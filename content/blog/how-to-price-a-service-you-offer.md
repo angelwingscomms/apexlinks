@@ -1,6 +1,6 @@
 ---
 title: 'How to price a service you offer (without guessing)'
-meta_description: 'A simple, repeatable way to price a service: start from your time and costs, check what the market charges, price the outcome when you can, and raise it as you get proof.'
+meta_description: 'A simple, repeatable way to price a service: start from your time and costs, check what the market charges, price the outcome, and raise it as you get proof.'
 published: 2026-12-03
 tags: [services, freelancers, pricing]
 secondary_keywords:

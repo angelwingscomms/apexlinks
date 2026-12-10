@@ -44,7 +44,7 @@
 
 <Seo
 	title="api docs · apexlinks public search API"
-	description="the apexlinks public API: GET /ask and GET /api/discover for searching products, services and people by plain words. read-only, no key, JSON out. openapi.json is the contract."
+	description="the apexlinks public API: GET /ask and /api/discover for searching products, services and people. read-only, no key, JSON out. openapi.json is the contract."
 	{ld}
 />
 

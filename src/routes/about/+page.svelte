@@ -24,8 +24,8 @@
 </script>
 
 <Seo
-	title="about apexlinks · a free place to find people, products and services"
-	description="apexlinks is a free marketplace and chat site: search for local services, handmade goods and people who can help, message them directly, or list what you make. based in Abuja, Nigeria, used worldwide."
+	title="about apexlinks · find people, products, services"
+	description="apexlinks is a free marketplace and chat site: find local services, handmade goods and people who can help, message them directly, or list what you make."
 	path="/about"
 	{ld}
 />
@@ -55,8 +55,7 @@
 				people offer.
 			</li>
 			<li>
-				<a class="text-accent underline underline-offset-2" href="/find">find people</a> by what they
-				are into, and join <a class="text-accent underline underline-offset-2" href="/rooms">rooms</a>
+				join <a class="text-accent underline underline-offset-2" href="/rooms">rooms</a>
 				to chat in groups by topic.
 			</li>
 			<li>

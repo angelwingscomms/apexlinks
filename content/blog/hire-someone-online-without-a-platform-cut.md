@@ -1,6 +1,6 @@
 ---
 title: 'How to hire someone online without a platform taking a cut'
-meta_description: 'Hiring directly is cheaper for you and better for the person doing the work. How to find someone, check them, agree the price and keep the job safe without a middleman.'
+meta_description: 'Hiring directly is cheaper for you and better for the person doing the work. How to find someone, check them, agree the price and keep the job safe.'
 published: 2026-12-03
 tags: [services, hiring, freelancers]
 secondary_keywords:

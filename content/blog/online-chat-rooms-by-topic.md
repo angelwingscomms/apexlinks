@@ -1,5 +1,5 @@
 ---
-title: "Online chat rooms by topic: text, voice and video rooms worth joining"
+title: "Online chat rooms by topic: text, voice and video"
 meta_description: "Chat rooms are back. Find online chat rooms by topic, read before you join, and talk by text, voice or video with people who share your interests."
 published: 2026-11-25
 tags: [chat rooms, voice chat, community]
