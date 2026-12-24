@@ -39,4 +39,4 @@ Implement now: `docs/mlvc-calls.md`. Low-bitrate talking-head WebRTC in `src/lib
 
 ## local QA
 
-- Concurrent cold app pages once hit `SQLITE_BUSY_RECOVERY`; `curl -s -o /dev/null -w '%{http_code}' http://localhost:7227/login` returned200, then reopening worked without reset. Warm one app origin before the second; never delete `.wrangler` state for this symptom. QA identities/origins live in `docs/tod-qa-context.md`.
+- `SQLITE_BUSY_RECOVERY` on a cold start came from adapter-cloudflare starting one emulator per concurrent first request; `svelte.config.js` now makes them share one. Never delete `.wrangler` state for this symptom. QA identities/origins live in `docs/tod-qa-context.md`.
