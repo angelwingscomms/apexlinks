@@ -181,7 +181,7 @@
 				required
 				maxlength="80"
 				placeholder={k === 's' ? 'e.g. phone screen repair' : 'e.g. handmade leather sandals'}
-				class="min-h-11 text-base"
+				class="min-h-11 text-[16px]"
 			/>
 		</div>
 
@@ -198,7 +198,7 @@
 				maxlength="2000"
 				rows="5"
 				placeholder="tell people what it is, what’s included, and how it works"
-				class="text-base leading-relaxed"></textarea>
+				class="text-[16px] leading-relaxed"></textarea>
 		</div>
 
 		<div class="space-y-2">
@@ -206,7 +206,7 @@
 				>price <span class="text-mute">(optional)</span></label
 			>
 			<div class="flex gap-2">
-				<select name="cu" aria-label="currency" class="min-h-11 w-24 text-base">
+				<select name="cu" aria-label="currency" class="min-h-11 w-24 text-[16px]">
 					{#each currencies as c (c)}<option value={c} selected={c === (l?.cu ?? data.cu)}
 							>{c}</option
 						>{/each}
@@ -217,7 +217,7 @@
 					inputmode="decimal"
 					value={l?.pa ?? ''}
 					placeholder="optional"
-					class="min-h-11 min-w-0 flex-1 text-base tabular-nums"
+					class="min-h-11 min-w-0 flex-1 text-[16px] tabular-nums"
 				/>
 			</div>
 		</div>
@@ -225,7 +225,7 @@
 		<div class="space-y-2">
 			<label for="pl" class="block text-sm text-ink-soft">where</label>
 			<div class="card flex flex-wrap items-center justify-between gap-3 p-4">
-				<span class="inline-flex items-center gap-2 text-base">
+				<span class="inline-flex items-center gap-2 text-[16px]">
 					<MapPin size={16} class="text-accent" />
 					{place || (spot ? 'location set' : 'not set')}
 					{#if spot?.ip && place === spot.pl}<span class="text-[12px] text-mute">approximate</span>{/if}
@@ -241,7 +241,7 @@
 				bind:value={place}
 				maxlength="80"
 				placeholder="city or area (optional)"
-				class="min-h-11 text-base"
+				class="min-h-11 text-[16px]"
 			/>
 			<p class="text-[12px] text-mute">
 				{denied
@@ -256,7 +256,7 @@
 
 		<label class="switch card flex cursor-pointer items-center justify-between gap-4 p-4">
 			<span class="space-y-0.5">
-				<span class="flex items-center gap-2 text-base"
+				<span class="flex items-center gap-2 text-[16px]"
 					><Globe size={16} class="text-accent" />{k === 's'
 						? 'i can do this remotely'
 						: 'i can ship it or deliver online'}</span
@@ -284,7 +284,7 @@
 					autocomplete="tel"
 					value={data.wa ? '+' + data.wa : ''}
 					placeholder="+{data.dial || '1'} …"
-					class="min-h-11 pl-10 text-base tabular-nums"
+					class="min-h-11 pl-10 text-[16px] tabular-nums"
 				/>
 			</div>
 			<p class="text-[12px] text-mute">lets people reach you on whatsapp in one tap.</p>
@@ -293,7 +293,7 @@
 		{#if form?.e}<p class="text-sm text-danger" role="alert">{form.e}</p>{/if}
 
 		<button
-			class="btn btn-amber min-h-12 w-full text-base"
+			class="btn btn-amber min-h-12 w-full text-[16px]"
 			type="submit"
 			disabled={busy || uploading}
 			>{busy ? 'saving…' : uploading ? 'adding photos…' : l ? 'save changes' : 'post listing'}</button

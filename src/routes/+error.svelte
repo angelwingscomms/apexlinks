@@ -10,7 +10,7 @@
 <section class="mx-auto max-w-xl space-y-5 py-16">
 	<div class="eyebrow">{page.status}</div>
 	<h1 class="h1">{page.status === 404 ? 'this page is not here.' : 'something went wrong.'}</h1>
-	<p class="text-base text-ink-soft">{page.error?.message}</p>
+	<p class="text-[16px] text-ink-soft">{page.error?.message}</p>
 	<div class="flex flex-wrap gap-2">
 		<a class="btn btn-amber min-h-11" href="/">search apexlinks</a>
 		<a class="btn min-h-11" href="/products">products</a>

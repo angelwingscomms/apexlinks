@@ -27,7 +27,7 @@
 	<header class="flex flex-wrap items-start justify-between gap-5">
 		<div class="space-y-3">
 			<h1 class="h1">{name}s</h1>
-			<p class="max-w-prose text-base leading-relaxed text-ink-soft">{intro}</p>
+			<p class="max-w-prose text-[16px] leading-relaxed text-ink-soft">{intro}</p>
 		</div>
 		<a class="btn btn-amber min-h-11" href="/new?k={k}"><Plus size={16} /> post a {name}</a>
 	</header>
@@ -41,7 +41,7 @@
 			value={data.q}
 			maxlength="200"
 			placeholder="what are you looking for?"
-			class="min-h-11 min-w-0 flex-1 text-base"
+			class="min-h-11 min-w-0 flex-1 text-[16px]"
 		/>
 		<button class="btn min-h-11" type="submit" aria-label="search"><Search size={16} /></button>
 	</form>

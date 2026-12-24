@@ -212,7 +212,7 @@
 		{/if}
 	</header>
 
-	<p class="max-w-prose whitespace-pre-wrap break-words text-base leading-relaxed text-ink-soft">
+	<p class="max-w-prose whitespace-pre-wrap break-words text-[16px] leading-relaxed text-ink-soft">
 		{#each descParts as part}
 			{#if part.href}
 				<a
@@ -237,7 +237,7 @@
 	{#if mine && (waiting || form?.told !== undefined)}
 		<section class="card asked flex flex-wrap items-center justify-between gap-4 p-6">
 			{#if form?.told !== undefined}
-				<p class="text-base">
+				<p class="text-[16px]">
 					{form.told
 						? `sent to ${form.told} ${form.told === 1 ? 'person' : 'people'}. replies land in your chats.`
 						: 'nobody new is waiting right now.'}
@@ -245,7 +245,7 @@
 				{#if form.told}<a class="btn min-h-11" href="/chats">open chats</a>{/if}
 			{:else}
 				<div class="space-y-1">
-					<p class="text-base text-ink">
+					<p class="text-[16px] text-ink">
 						{waiting}
 						{waiting === 1 ? 'person' : 'people'} asked for this.
 					</p>
@@ -274,7 +274,7 @@
 	<footer class="card flex flex-wrap items-center justify-between gap-4 p-6">
 		<div class="space-y-1">
 			<div class="text-sm text-mute">{l.k === 'p' ? 'sold by' : 'offered by'}</div>
-			<a class="text-base text-ink underline underline-offset-4" href="/@{l.h}">@{l.h}</a>
+			<a class="text-[16px] text-ink underline underline-offset-4" href="/@{l.h}">@{l.h}</a>
 			<div class="text-xs text-mute">listed <time datetime={listed}>{listed}</time></div>
 		</div>
 		{#if mine}
