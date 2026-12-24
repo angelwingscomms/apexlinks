@@ -90,7 +90,7 @@
 
 <div class="flex h-[100dvh] flex-col overflow-hidden">
 	{#if !bare}
-		<header class="shrink-0 border-b border-line bg-base/80 backdrop-blur-md">
+		<header class="shrink-0 border-b border-line bg-ground/80 backdrop-blur-md">
 			<nav class="wrap flex items-center justify-between gap-4 py-2.5">
 				<div class="flex shrink-0 items-center gap-2.5">
 					<button
@@ -174,7 +174,7 @@
 
 	{#if !bare}
 		<nav
-			class="grid shrink-0 border-t border-line bg-base/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md sm:hidden"
+			class="grid shrink-0 border-t border-line bg-ground/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md sm:hidden"
 			style="grid-template-columns: repeat({nav.length}, minmax(0, 1fr))"
 		>
 			{#each nav as item (item.href)}

@@ -293,7 +293,7 @@
 		padding: 8px 12px;
 		border-radius: 6px;
 		border: 1px solid var(--color-line);
-		background: var(--color-base);
+		background: var(--color-ground);
 		color: var(--color-ink);
 		font-size: 13px;
 		font-family: var(--font-ui);

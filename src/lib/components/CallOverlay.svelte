@@ -113,7 +113,7 @@
 <svelte:window onkeydown={keys} />
 
 {#if phase === 'ringing'}
-	<div class="fixed inset-0 z-50 flex flex-col items-center justify-center gap-8 bg-base/98">
+	<div class="fixed inset-0 z-50 flex flex-col items-center justify-center gap-8 bg-ground/98">
 		<div class="flex flex-col items-center gap-3">
 			<div
 				class="flex h-24 w-24 items-center justify-center rounded-full border border-line-2 bg-panel-solid font-display text-[36px] text-ink-soft"
@@ -164,7 +164,7 @@
 		</div>
 	</div>
 {:else}
-	<div class="fixed inset-0 z-50 flex flex-col bg-base">
+	<div class="fixed inset-0 z-50 flex flex-col bg-ground">
 		<header class="flex shrink-0 items-center gap-3 px-4 py-3">
 			<button
 				class="text-mute transition-colors hover:text-ink"

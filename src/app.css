@@ -4,8 +4,8 @@
 /* ===== Design tokens (Tailwind v4 CSS-first) ===== */
 @theme {
 	/* ground + ink */
-	--color-base: #0b0b0c;
-	--color-base-2: #111113;
+	--color-ground: #0b0b0c;
+	--color-ground-2: #111113;
 	--color-panel: rgba(236, 231, 221, 0.022);
 	--color-panel-solid: #151517;
 	--color-ink: #ece7dd;
@@ -42,8 +42,8 @@
 	color-scheme: dark;
 }
 :root[data-theme='light'] {
-	--color-base: #f5f2ec;
-	--color-base-2: #ece8e0;
+	--color-ground: #f5f2ec;
+	--color-ground-2: #ece8e0;
 	--color-panel: rgba(22, 20, 15, 0.028);
 	--color-panel-solid: #fffdf9;
 	--color-ink: #16140f;
@@ -59,8 +59,8 @@
 }
 @media (prefers-color-scheme: light) {
 	:root:not([data-theme='dark']) {
-		--color-base: #f5f2ec;
-		--color-base-2: #ece8e0;
+		--color-ground: #f5f2ec;
+		--color-ground-2: #ece8e0;
 		--color-panel: rgba(22, 20, 15, 0.028);
 		--color-panel-solid: #fffdf9;
 		--color-ink: #16140f;
@@ -141,7 +141,7 @@
 		@apply bg-white/20;
 	}
 	.ctl-off {
-		@apply border-transparent bg-ink text-base;
+		@apply border-transparent bg-ink text-ground;
 	}
 	.ctl-off:hover {
 		@apply bg-ink/85;
@@ -167,12 +167,18 @@
 
 	/* form fields */
 	input,
-	textarea {
+	textarea,
+	select {
 		@apply w-full rounded-[10px] border border-line bg-panel-solid px-3 py-2 text-[13.5px] text-ink outline-none transition-colors duration-300 placeholder:text-mute;
 	}
 	input:focus,
-	textarea:focus {
+	textarea:focus,
+	select:focus {
 		@apply border-accent;
+	}
+	/* the closed box is see-through, but the open option list needs a solid fill */
+	option {
+		@apply bg-panel-solid text-ink;
 	}
 	input[type='checkbox'] {
 		@apply h-auto py-0;
@@ -193,7 +199,7 @@ body {
 }
 
 body {
-	background-color: var(--color-base);
+	background-color: var(--color-ground);
 	color: var(--color-ink);
 	font-family: var(--font-ui);
 	font-size: 13.5px;

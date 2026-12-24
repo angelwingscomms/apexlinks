@@ -79,7 +79,7 @@
 <svelte:window onkeydown={(e) => e.key === 'Escape' && onclose()} />
 
 <div
-	class="fixed inset-0 z-50 flex flex-col bg-base/95 backdrop-blur-sm"
+	class="fixed inset-0 z-50 flex flex-col bg-ground/95 backdrop-blur-sm"
 	role="dialog"
 	aria-modal="true"
 	aria-label={label(m, me)}

@@ -45,7 +45,7 @@
 
 {#if visible}
 	<div
-		class="fixed inset-x-4 bottom-[calc(84px+env(safe-area-inset-bottom))] z-20 flex items-center justify-between gap-4 rounded-lg border border-line bg-base/95 px-4 py-3 text-[13px] shadow-lg backdrop-blur-md sm:bottom-6 sm:left-auto sm:w-96"
+		class="fixed inset-x-4 bottom-[calc(84px+env(safe-area-inset-bottom))] z-20 flex items-center justify-between gap-4 rounded-lg border border-line bg-ground/95 px-4 py-3 text-[13px] shadow-lg backdrop-blur-md sm:bottom-6 sm:left-auto sm:w-96"
 	>
 		{#if android_battery_hint}
 			<p class="text-ink-soft">

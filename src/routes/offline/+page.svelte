@@ -12,7 +12,7 @@
 		min-height: 100dvh;
 		padding: 2rem;
 		text-align: center;
-		background: var(--color-base, #0b0b0c);
+		background: var(--color-ground, #0b0b0c);
 		color: var(--color-ink, #ece7dd);
 	}
 </style>
