@@ -79,7 +79,7 @@
 			chats unavailable — the realtime hub isn't reachable. try again shortly.
 		</p>
 	{:else if visibleConvs.length}
-		<ul class="results mt-4 grid gap-2">
+		<ul class="results mt-4 grid grid-cols-1 gap-2">
 			{#each visibleConvs as c, i (key_of(c))}
 				<li>
 					<a

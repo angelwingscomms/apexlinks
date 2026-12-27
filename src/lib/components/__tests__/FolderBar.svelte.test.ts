@@ -146,19 +146,19 @@ describe('FolderBar', () => {
 	it('gives every control in the row the same fixed height', () => {
 		render(FolderBarHost, { props: { folders: baseFolders, items: baseItems, active: 'f1' } });
 		const all = screen.getByText('all');
-		expect(all.classList.contains('h-9')).toBe(true);
+		expect(all.className).toMatch(/\bh-11\b.*\bsm:h-9\b/);
 		expect(all.classList.contains('py-0')).toBe(true);
 		baseFolders.forEach((fo) => {
 			const btns = screen.getAllByText(fo.name);
 			btns.forEach((b) => {
-				expect(b.classList.contains('h-9')).toBe(false);
+				expect(b.className).not.toMatch(/\bh-(9|11)\b/);
 			});
 		});
 		const folderBtn = screen.getByText('friends');
 		const parent = folderBtn.closest('.flex')!;
-		expect(parent.classList.contains('h-9')).toBe(true);
+		expect(parent.className).toMatch(/\bh-11\b.*\bsm:h-9\b/);
 		const input = screen.getByPlaceholderText('new folder\u2026');
-		expect(input.classList.contains('h-9')).toBe(true);
+		expect(input.className).toMatch(/\bh-11\b.*\bsm:h-9\b/);
 		expect(input.classList.contains('py-0')).toBe(true);
 	});
 

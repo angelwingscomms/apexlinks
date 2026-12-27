@@ -46,3 +46,10 @@ export async function add_photo(file: File): Promise<string> {
 /** drops a photo that never made it into a saved listing */
 export const drop_photo = (id: string) =>
 	fetch(`/api/photo?id=${encodeURIComponent(id)}`, { method: 'DELETE' }).catch(() => {});
+
+/** calls `cb` when an image cannot load, also when it failed before the page woke up */
+export function on_broken(img: HTMLImageElement, cb: () => void) {
+	if (img.complete && img.currentSrc && !img.naturalWidth) cb();
+	img.addEventListener('error', cb);
+	return { destroy: () => img.removeEventListener('error', cb) };
+}

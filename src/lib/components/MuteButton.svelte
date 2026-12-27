@@ -42,7 +42,7 @@
 </script>
 
 <button
-	class="btn flex items-center gap-1.5 px-3 py-2 text-[12px]"
+	class="btn flex items-center gap-1.5 px-3 py-2 text-[12px] max-sm:w-11 max-sm:px-0"
 	disabled={busy}
 	onclick={() => (muted ? off() : (open = true))}
 	aria-label={muted ? `unmute ${label}` : `mute ${label}`}

@@ -88,7 +88,10 @@
 	/>
 </svelte:head>
 
-<div class="flex h-[100dvh] flex-col overflow-hidden">
+<!-- drawn edge to edge, so the notch and the rounded corners are ours to stay clear of -->
+<div
+	class="flex h-[100dvh] flex-col overflow-hidden pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)]"
+>
 	{#if !bare}
 		<header class="shrink-0 border-b border-line bg-ground/80 backdrop-blur-md">
 			<nav class="wrap flex items-center justify-between gap-4 py-2.5">
@@ -101,7 +104,7 @@
 					>
 						<Menu size={17} />
 					</button>
-					<a href="/" class="flex min-h-11 items-center gap-2" aria-label="apexlinks home">
+					<a href="/" class="flex min-h-11 min-w-11 items-center justify-center gap-2" aria-label="apexlinks home">
 						<img src="/logo.svg" alt="" class="h-5 w-5" />
 						<span class="text-[15px] font-medium max-[359px]:hidden">apexlinks</span>
 					</a>
@@ -141,13 +144,13 @@
 					</div>
 					{#if data.user}
 						<button
-							class="flex items-center gap-1.5 text-[12px] text-mute transition-colors duration-300 hover:text-ink"
+							class="flex min-h-11 items-center gap-1.5 text-[12px] whitespace-nowrap text-mute transition-colors duration-300 hover:text-ink"
 							onclick={sign_out}
 						>
 							<LogOut size={12} /> sign out
 						</button>
 					{:else}
-						<a href="/login" class="btn btn-amber min-h-9 px-3.5 text-[12px]">sign in</a>
+						<a href="/login" class="btn btn-amber px-3.5 text-[12px]">sign in</a>
 					{/if}
 				</div>
 			</nav>
@@ -166,13 +169,16 @@
 		</div>
 	{/if}
 
-	<main class="min-h-0 flex-1 {fit ? 'overflow-hidden' : 'overflow-y-auto'}">
+	<main class="min-h-0 flex-1 {fit
+			? 'overflow-hidden pb-[env(safe-area-inset-bottom)]'
+			: 'overflow-x-hidden overflow-y-auto'}">
 		<div class="wrap {fit ? 'h-full' : 'py-6'}">
 			{@render children()}
 		</div>
 	</main>
 
-	{#if !bare}
+	<!-- a conversation has its own back button and needs the room, most of all above a keyboard -->
+	{#if !bare && !fit}
 		<nav
 			class="grid shrink-0 border-t border-line bg-ground/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md sm:hidden"
 			style="grid-template-columns: repeat({nav.length}, minmax(0, 1fr))"
@@ -180,7 +186,7 @@
 			{#each nav as item (item.href)}
 				<a
 					href={item.href}
-					class="flex flex-col items-center gap-1 py-1.5 text-center text-[12px] transition-colors duration-300 {is_active(
+					class="flex flex-col items-center gap-1 py-1.5 text-center text-[12px] max-[359px]:text-[11px] transition-colors duration-300 {is_active(
 						item,
 						here
 					)

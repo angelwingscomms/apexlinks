@@ -181,7 +181,7 @@
 		@apply bg-panel-solid text-ink;
 	}
 	input[type='checkbox'] {
-		@apply h-auto py-0;
+		@apply h-auto w-auto shrink-0 py-0;
 	}
 
 	/* staggered reveal (use style="--i:N") */
@@ -243,13 +243,11 @@ body {
 		.wrap {
 			@apply px-3.5;
 		}
-		.btn-icon {
-			@apply h-[40px] w-[40px];
+		.btn {
+			@apply min-h-11;
 		}
-		input,
-		textarea {
-			/* 16px keeps iOS from zooming the viewport on focus */
-			@apply text-[16px];
+		.btn-icon {
+			@apply h-11 min-h-11 w-11;
 		}
 		/* filter rows were flex rows of fixed-width children, which pushed the page wider
 		   than the viewport — the source of the horizontal scroll on phones */
@@ -259,5 +257,30 @@ body {
 		.filters > * {
 			@apply w-full min-w-0;
 		}
+	}
+}
+
+/* people paste links, 80-letter titles and place names with no spaces in them. `anywhere` also
+   lets flex and grid boxes shrink past such a word, so nothing is pushed off a phone's edge */
+main,
+dialog {
+	overflow-wrap: anywhere;
+}
+main button,
+main .btn,
+main table {
+	overflow-wrap: break-word;
+}
+.lucide {
+	flex-shrink: 0;
+}
+
+/* below 16px iOS zooms the page on focus and leaves it zoomed. Outside the layers on purpose:
+   the text-[13px] utilities on the fields themselves used to win over it */
+@media (max-width: 640px), (pointer: coarse) {
+	input,
+	textarea,
+	select {
+		font-size: 16px;
 	}
 }

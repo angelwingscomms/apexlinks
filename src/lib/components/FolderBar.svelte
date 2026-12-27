@@ -59,21 +59,21 @@
 
 <div class="mt-3 flex flex-wrap items-center gap-2">
 	<button
-		class="btn h-9 px-3 py-0 text-[12px]"
+		class="btn h-11 min-w-11 px-3 sm:h-9 py-0 text-[12px]"
 		class:btn-amber={active === null}
 		onclick={() => (active = null)}
 	>
 		all
 	</button>
 	{#each folders as fo (fo.id)}
-		<div class="flex h-9 items-stretch">
+		<div class="flex h-11 max-w-full items-stretch sm:h-9">
 			<button
-				class="btn h-full px-3 py-0 text-[12px]"
+				class="btn h-full min-w-0 shrink px-3 py-0 text-[12px]"
 				class:btn-amber={active === fo.id}
 				class:!rounded-r-none={active === fo.id}
 				onclick={() => (active = fo.id)}
 			>
-				{fo.name}
+				<span class="truncate">{fo.name}</span>
 			</button>
 			{#if active === fo.id}
 				<button
@@ -87,13 +87,13 @@
 			{/if}
 		</div>
 	{/each}
-	<div class="relative h-9">
+	<div class="relative h-11 sm:h-9">
 		<FolderPlus
 			size={13}
 			class="pointer-events-none absolute top-1/2 left-2 -translate-y-1/2 text-faint"
 		/>
 		<input
-			class="h-9 w-[140px] min-w-0 py-0 pr-2 pl-6 text-[12px]"
+			class="h-11 w-[150px] sm:h-9 min-w-0 py-0 pr-2 pl-6 text-[12px]"
 			placeholder="new folder…"
 			bind:value={newName}
 			onkeydown={(e) => e.key === 'Enter' && create()}

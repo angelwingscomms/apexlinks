@@ -44,12 +44,12 @@
 	>
 		<p class="text-ink-soft">Install apexlinks for a faster, full-screen experience.</p>
 		<button
-			class="shrink-0 text-[12px] text-accent"
+			class="-my-3 min-h-11 shrink-0 px-2 text-[13px] text-accent"
 			onclick={do_install}
 		>
 			install
 		</button>
-		<button class="shrink-0 text-mute" onclick={dismiss} aria-label="dismiss">
+		<button class="-my-3 -mr-3 flex h-11 w-11 shrink-0 items-center justify-center text-mute" onclick={dismiss} aria-label="dismiss">
 			<X size={16} />
 		</button>
 	</div>

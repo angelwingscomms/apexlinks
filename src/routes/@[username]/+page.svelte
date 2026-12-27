@@ -138,7 +138,7 @@
 	{#if data.listings.length}
 		<section class="mb-6">
 			<h2 class="eyebrow mb-2">{mine ? 'your listings' : 'listings'}</h2>
-			<ul class="grid gap-2.5">
+			<ul class="grid grid-cols-1 gap-2.5">
 				{#each data.listings as l (l.i)}
 					<li><ListingCard {l} /></li>
 				{/each}
@@ -197,7 +197,7 @@
 		</div>
 	{/if}
 
-	<div class="flex gap-3">
+	<div class="flex flex-wrap gap-3">
 		{#if mine}
 			<a class="btn" href="/me">edit profile</a>
 		{:else}

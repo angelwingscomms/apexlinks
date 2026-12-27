@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { MapPin, Globe } from '@lucide/svelte';
-	import { photo_src } from '$lib/photo';
+	import { on_broken, photo_src } from '$lib/photo';
 	import { listing_path, noun } from '$lib/links';
 	import { away } from '$lib/near';
 	import { money } from '$lib/money';
@@ -8,17 +8,18 @@
 
 	// rough: the viewer's spot is only a guess from their network, so no distance is claimed
 	let { l, rough = false }: { l: ListingView & { km?: number }; rough?: boolean } = $props();
+	let broken = $state(false);
 </script>
 
 <a class="card person h-full !flex-row !gap-3.5" href={listing_path(l)}>
-	{#if l.ph?.length}
+	{#if l.ph?.length && !broken}
 		<div class="thumb">
-			<img src={photo_src(l.ph[0], true)} alt="" loading="lazy" decoding="async" />
+			<img use:on_broken={() => (broken = true)} src={photo_src(l.ph[0], true)} alt="" loading="lazy" decoding="async" />
 		</div>
 	{/if}
 	<div class="flex min-w-0 flex-1 flex-col">
-		<div class="flex items-baseline justify-between gap-3">
-			<span class="font-display text-[16px] font-medium">{l.n}</span>
+		<div class="flex flex-wrap items-baseline justify-between gap-x-3">
+			<span class="min-w-0 grow basis-[55%] font-display text-[16px] font-medium">{l.n}</span>
 			<span class="shrink-0 text-[13px] tabular-nums {l.pa !== undefined ? 'text-ink' : 'text-mute'}"
 				>{l.pa !== undefined && l.cu ? money(l.pa, l.cu) : 'ask price'}</span
 			>

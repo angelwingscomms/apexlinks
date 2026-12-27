@@ -53,11 +53,11 @@
 	{#if !searching && recent.length}
 		<div class="mb-2">
 			<div class="mb-1 text-[12px] text-mute">recent</div>
-			<div class="grid grid-cols-12 gap-1">
+			<div class="grid grid-cols-7 sm:grid-cols-12 gap-1">
 				{#each recent as e (e)}
 					<button
 						type="button"
-						class="rounded-[6px] p-1 text-[20px] hover:bg-panel"
+						class="min-h-10 rounded-[6px] p-1 text-[24px] sm:min-h-0 sm:text-[20px] hover:bg-panel"
 						aria-label={'recent ' + label_of(e)}
 						onclick={() => pick(e)}>{e}</button
 					>
@@ -69,7 +69,7 @@
 		<div class="mb-2 flex gap-1 overflow-x-auto">
 			<button
 				type="button"
-				class="btn px-2 py-1 text-[11px]"
+				class="btn min-w-11 shrink-0 px-2 py-1 text-[11px]"
 				class:btn-amber={activeGroup === null}
 				onclick={() => (activeGroup = null)}>all</button
 			>
@@ -91,11 +91,11 @@
 				>
 					{s.label}
 				</div>
-				<div class="grid grid-cols-12 gap-1 pb-2">
+				<div class="grid grid-cols-7 sm:grid-cols-12 gap-1 pb-2">
 					{#each s.emojis as e (e.emoji)}
 						<button
 							type="button"
-							class="rounded-[6px] p-1 text-[20px] hover:bg-panel"
+							class="min-h-10 rounded-[6px] p-1 text-[24px] sm:min-h-0 sm:text-[20px] hover:bg-panel"
 							title={e.label}
 							onclick={() => pick(e.emoji)}>{e.emoji}</button
 						>
@@ -103,11 +103,11 @@
 				</div>
 			{/each}
 		{:else}
-			<div class="grid grid-cols-12 gap-1">
+			<div class="grid grid-cols-7 sm:grid-cols-12 gap-1">
 				{#each results as e (e.emoji)}
 					<button
 						type="button"
-						class="rounded-[6px] p-1 text-[20px] hover:bg-panel"
+						class="min-h-10 rounded-[6px] p-1 text-[24px] sm:min-h-0 sm:text-[20px] hover:bg-panel"
 						title={e.label}
 						onclick={() => pick(e.emoji)}>{e.emoji}</button
 					>

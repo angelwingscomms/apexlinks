@@ -18,7 +18,12 @@ export const GET: RequestHandler = async ({ params, request, platform }) => {
 	const bucket = platform?.env?.MEDIA;
 	if (!bucket) throw error(503, 'photos are unavailable right now');
 	const t = params.id.endsWith('.t');
-	const obj = await bucket.get(photo_key(t ? params.id.slice(0, -2) : params.id, t));
+	const obj = await bucket
+		.get(photo_key(t ? params.id.slice(0, -2) : params.id, t))
+		.catch((cause) => {
+			console.error('photo storage', cause);
+			throw error(503, 'photos are unavailable right now');
+		});
 	if (!obj) throw error(404, 'not found');
 	const h = new Headers();
 	obj.writeHttpMetadata(h);

@@ -11,7 +11,7 @@
 		MessageCircle,
 		Send
 	} from '@lucide/svelte';
-	import { photo_src } from '$lib/photo';
+	import { on_broken, photo_src } from '$lib/photo';
 	import ListingCard from '$lib/components/ListingCard.svelte';
 	import Seo from '$lib/components/Seo.svelte';
 	import { ORIGIN, SITE, clip } from '$lib/seo';
@@ -79,6 +79,8 @@
 	}
 	const descParts = $derived(linkify(l.a));
 
+	let broken = $state<string[]>([]);
+	const ph = $derived((l.ph ?? []).filter((id) => !broken.includes(id)));
 	const photos = $derived((l.ph ?? []).map((id) => ORIGIN + photo_src(id)));
 	const wa = $derived(
 		l.wa
@@ -156,7 +158,7 @@
 		</button>
 	</nav>
 
-	{#if photos.length}
+	{#if ph.length}
 		<div class="space-y-2">
 			<div
 				class="gallery"
@@ -165,8 +167,9 @@
 					at = Math.round(g.scrollLeft / g.clientWidth);
 				}}
 			>
-				{#each l.ph ?? [] as id, i (id)}
+				{#each ph as id, i (id)}
 					<img
+						use:on_broken={() => (broken = [...broken, id])}
 						src={photo_src(id)}
 						alt={i ? '' : l.n}
 						loading={i ? 'lazy' : 'eager'}
@@ -175,9 +178,9 @@
 					/>
 				{/each}
 			</div>
-			{#if photos.length > 1}
+			{#if ph.length > 1}
 				<div class="flex justify-center gap-1.5" aria-hidden="true">
-					{#each photos as _, i (i)}<span class="dot" class:on={i === at}></span>{/each}
+					{#each ph as _, i (i)}<span class="dot" class:on={i === at}></span>{/each}
 				</div>
 			{/if}
 		</div>
@@ -272,7 +275,7 @@
 	{/if}
 
 	<footer class="card flex flex-wrap items-center justify-between gap-4 p-6">
-		<div class="space-y-1">
+		<div class="min-w-0 space-y-1">
 			<div class="text-sm text-mute">{l.k === 'p' ? 'sold by' : 'offered by'}</div>
 			<a class="text-base text-ink underline underline-offset-4" href="/@{l.h}">@{l.h}</a>
 			<div class="text-xs text-mute">listed <time datetime={listed}>{listed}</time></div>
@@ -307,11 +310,11 @@
 
 	{#if more.length}
 		<section class="space-y-3">
-			<div class="flex items-baseline justify-between">
+			<div class="flex items-center justify-between">
 				<h2 class="eyebrow">more {name}s to message</h2>
-				<a class="text-[12.5px] text-ink-soft hover:text-accent" href={base}>all {name}s</a>
+				<a class="inline-flex min-h-11 items-center text-[12.5px] text-ink-soft hover:text-accent" href={base}>all {name}s</a>
 			</div>
-			<ul class="grid gap-2.5 sm:grid-cols-2">
+			<ul class="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
 				{#each more as m (m.i)}
 					<li><ListingCard l={m} /></li>
 				{/each}

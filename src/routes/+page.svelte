@@ -250,13 +250,13 @@
 		</p>
 	</section>
 
-	<div class="results mt-6 grid gap-10" class:dim={loading}>
+	<div class="results mt-6 grid grid-cols-1 gap-10" class:dim={loading}>
 		{#if shown.length}
 			<section>
 				<header class="shelf">
 					<h2>{searching ? 'products and services' : close ? 'near you' : 'just listed'}</h2>
 				</header>
-				<ul class="grid gap-2.5 sm:grid-cols-2">
+				<ul class="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
 					{#each shown as l, i (l.i)}
 						<li class="reveal" style="--i:{i}"><ListingCard {l} rough={!!here?.ip} /></li>
 					{/each}
@@ -276,15 +276,15 @@
 				<header class="shelf">
 					<h2>people</h2>
 				</header>
-				<ul class="grid gap-2.5 sm:grid-cols-2">
+				<ul class="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
 					{#each found.people as p, i (p.id)}
 						<li class="card person reveal relative flex flex-col" style="--i:{i}">
 							<div class="flex items-baseline justify-between gap-3">
 								<a
-									class="font-display text-[16px] font-medium after:absolute after:inset-0"
+									class="min-w-0 font-display text-[16px] font-medium after:absolute after:inset-0"
 									href="/@{p.n}">{p.n}</a
 								>
-								{#if p.s !== undefined}<span class="text-[12px] text-accent">{pct(p.s)} match</span
+								{#if p.s !== undefined}<span class="shrink-0 text-[12px] text-accent">{pct(p.s)} match</span
 									>{/if}
 							</div>
 							{#if p.at || p.g}
@@ -351,11 +351,11 @@
 
 		<section>
 			<div class="shelf"><h2>common questions</h2></div>
-			<div class="grid gap-2">
+			<div class="grid grid-cols-1 gap-2">
 				{#each faq as f (f.q)}
 					<details class="card px-4 py-3">
-						<summary class="cursor-pointer text-[14px] text-ink">{f.q}</summary>
-						<p class="mt-2 text-[13.5px] leading-[1.65] text-ink-soft">{f.a}</p>
+						<summary class="-mx-4 -my-3 cursor-pointer px-4 py-3 text-[14px] text-ink">{f.q}</summary>
+						<p class="mt-5 text-[13.5px] leading-[1.65] text-ink-soft">{f.a}</p>
 					</details>
 				{/each}
 			</div>
@@ -380,6 +380,7 @@
 		height: 60px;
 		padding: 0 56px 0 48px;
 		font-size: 17px;
+		text-overflow: ellipsis;
 		border-radius: 16px;
 		border: 1px solid var(--color-line-2);
 		background: var(--color-panel-solid);

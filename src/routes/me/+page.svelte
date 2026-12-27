@@ -208,7 +208,7 @@
 
 	<a
 		href={profile_url(username, data.id)}
-		class="text-[13px] -mt-5 mb-6 block w-fit text-accent underline underline-offset-4 decoration-accent/40 hover:decoration-accent transition-all"
+		class="text-[13px] -mt-6 mb-3 flex min-h-11 w-fit items-center text-accent underline underline-offset-4 decoration-accent/40 hover:decoration-accent transition-all"
 		>view profile</a
 	>
 
@@ -220,11 +220,11 @@
 		<Tags id="p-tags" value={p.i ?? []} />
 
 		<div class="mt-4 flex gap-3">
-			<div class="flex-1">
+			<div class="min-w-0 flex-1">
 				<label class="eyebrow" for="p-age">age</label>
 				<input id="p-age" type="number" bind:value={age} placeholder="—" />
 			</div>
-			<div class="flex-1">
+			<div class="min-w-0 flex-1">
 				<span class="eyebrow" id="p-gender-label">gender</span>
 				<Select
 					bind:value={gender}

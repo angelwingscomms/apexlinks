@@ -34,7 +34,7 @@
 		Short guides on finding and listing products and services, and on rooms and chats.
 	</p>
 
-	<div class="mt-10 grid gap-4">
+	<div class="mt-10 grid grid-cols-1 gap-4">
 		{#each data.posts as post (post.slug)}
 			<a
 				href="/blog/{post.slug}"

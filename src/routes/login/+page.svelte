@@ -106,7 +106,7 @@
 	<p class="mt-4 text-[13.5px] text-mute">
 		{mode === 'login' ? 'new to apexlinks?' : 'already a member?'}
 		<button
-			class="bg-none p-0 text-accent underline-offset-[3px] hover:underline"
+			class="min-h-11 bg-none px-1 text-accent underline-offset-[3px] hover:underline"
 			onclick={() => (mode = mode === 'login' ? 'register' : 'login')}
 		>
 			{mode === 'login' ? 'create an account' : 'log in'}

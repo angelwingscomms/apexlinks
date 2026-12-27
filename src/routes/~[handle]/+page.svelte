@@ -562,9 +562,9 @@
 </script>
 
 <section class="mx-auto flex h-full max-w-[680px] flex-col">
-	<header class="flex shrink-0 items-center gap-2.5 border-b border-line py-2.5">
+	<header class="flex shrink-0 items-center gap-2.5 border-b max-sm:gap-0.5 border-line py-2.5">
 		<button
-			class="shrink-0 leading-none text-ink-soft transition-colors duration-300 hover:text-accent"
+			class="-my-2 -ml-3 flex h-11 w-11 shrink-0 items-center justify-center text-ink-soft transition-colors duration-300 hover:text-accent"
 			onclick={() => goto('/rooms')}
 			aria-label="back"
 		>
@@ -579,13 +579,13 @@
 				class="truncate font-display text-[15px] font-medium tracking-[-0.01em] transition-colors duration-300 hover:text-accent"
 				>{g.name}</span
 			>
-			<span class="text-[12px] text-faint"
+			<span class="truncate text-[12px] text-faint"
 				>{g.members.length} member{g.members.length === 1 ? '' : 's'}{inCall
 					? ` · in call`
 					: ''}</span
 			>
 		</button>
-		<div class="flex shrink-0 items-center gap-1.5">
+		<div class="flex shrink-0 items-center gap-1.5 max-sm:gap-1">
 			{#if mine && !inCall}
 				<button
 					class="btn btn-icon"
@@ -609,9 +609,11 @@
 				<MuteButton target={g.id} kind="r" bind:muted label="notifications for this room" />
 			{/if}
 			{#if owner}
-				<button class="btn" onclick={() => pushState('', { modal: 'edit-room' })}>edit</button>
+				<button class="btn max-sm:hidden" onclick={() => pushState('', { modal: 'edit-room' })}
+					>edit</button
+				>
 			{:else if mine}
-				<button class="btn" onclick={() => membership('leave')}>leave</button>
+				<button class="btn max-sm:hidden" onclick={() => membership('leave')}>leave</button>
 			{:else}
 				<button class="btn btn-amber" onclick={() => membership('join')}>join</button>
 			{/if}
@@ -651,7 +653,7 @@
 						<button
 							type="button"
 							onclick={() => eremoveTag(t)}
-							class="text-[15px] leading-none text-faint transition-colors hover:text-accent"
+							class="-my-1 -mr-3 h-10 w-10 text-[18px] leading-none text-mute transition-colors hover:text-accent"
 							aria-label="remove {t}">&times;</button
 						>
 					</span>
@@ -682,6 +684,19 @@
 
 	<Modal bind:open={aboutOpen} title={g.name}>
 		<div class="flex flex-col gap-4">
+			<!-- on a phone the header only has room for the calls, so these live behind the title -->
+			{#if owner}
+				<button
+					class="btn self-start sm:hidden"
+					onclick={() => ((aboutOpen = false), pushState('', { modal: 'edit-room' }))}
+					>edit room</button
+				>
+			{:else if mine}
+				<button
+					class="btn self-start sm:hidden"
+					onclick={() => ((aboutOpen = false), membership('leave'))}>leave room</button
+				>
+			{/if}
 			{#if g.description}
 				<p class="text-[14.5px] leading-[1.6] text-ink-soft">{g.description}</p>
 			{:else}
@@ -804,7 +819,7 @@
 				</div>
 				<button
 					type="button"
-					class="text-mute hover:text-accent"
+					class="-my-1.5 h-11 w-11 shrink-0 text-[18px] text-mute hover:text-accent"
 					onclick={cancelReply}
 					aria-label="cancel reply">&times;</button
 				>
@@ -814,12 +829,12 @@
 			<div class="flex shrink-0 flex-wrap items-center gap-1.5 border-t border-line py-1.5">
 				{#each pendingFiles as f, i (f.name + i)}
 					<span
-						class="flex items-center gap-1.5 rounded-full border border-line bg-panel-solid px-2 py-0.5 text-[11.5px] text-ink-soft"
+						class="flex max-w-full items-center gap-1.5 rounded-full border border-line bg-panel-solid px-2 py-0.5 text-[11.5px] text-ink-soft"
 					>
-						{f.name}
+						<span class="min-w-0 truncate">{f.name}</span>
 						<button
 							type="button"
-							class="text-mute hover:text-danger"
+							class="-my-1.5 -mr-2 h-10 w-10 shrink-0 text-[18px] text-mute hover:text-danger"
 							aria-label="remove {f.name}"
 							onclick={() => (pendingFiles = pendingFiles.filter((_, j) => j !== i))}
 							>&times;</button
@@ -873,7 +888,7 @@
 			</button>
 			<button
 				type="button"
-				class="btn btn-icon"
+				class="btn btn-icon max-sm:hidden"
 				aria-label="emoji"
 				title="insert an emoji"
 				onclick={openEmoji}
@@ -881,7 +896,7 @@
 				<Smile size={15} />
 			</button>
 			<textarea
-				class="max-h-[132px] min-w-0 flex-1 resize-none overflow-y-hidden py-2 leading-[1.4]"
+				class="max-h-[132px] min-w-0 flex-1 resize-none overflow-y-hidden py-2 placeholder:truncate max-sm:py-[10px] leading-[1.4]"
 				rows="1"
 				bind:this={composerInput}
 				bind:value={text}

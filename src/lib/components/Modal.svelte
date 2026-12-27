@@ -44,9 +44,9 @@
 >
 	<div class="flex max-h-[85dvh] flex-col">
 		<header class="flex items-center justify-between gap-4 border-b border-line px-4 py-3">
-			<h2 class="font-display text-[15px] font-medium tracking-[-0.01em]">{title}</h2>
+			<h2 class="min-w-0 font-display text-[15px] font-medium tracking-[-0.01em]">{title}</h2>
 			<button
-				class="flex h-7 w-7 items-center justify-center rounded-full bg-none leading-none text-ink-soft transition-colors duration-300 hover:bg-panel hover:text-accent"
+				class="-my-2 -mr-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-none leading-none text-ink-soft transition-colors duration-300 hover:bg-panel hover:text-accent"
 				onclick={() => (open = false)}
 				aria-label="close"
 			>

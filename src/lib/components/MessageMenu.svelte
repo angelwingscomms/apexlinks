@@ -9,7 +9,8 @@
 	}: { rect: DOMRect; items: Item[]; onpick: (id: string) => void; onclose: () => void } = $props();
 
 	const W = 176;
-	const ROW = 34;
+	// fingers need a taller row than a mouse does
+	const ROW = matchMedia?.('(pointer: coarse)').matches ? 44 : 34;
 	const PAD = 8;
 
 	let h = $derived(items.length * ROW + PAD);
@@ -46,7 +47,8 @@
 		<button
 			type="button"
 			role="menuitem"
-			class="flex items-center gap-2.5 px-3 py-2 text-left text-[13px] transition-colors duration-150 hover:bg-accent-soft {it.danger
+			style:min-height="{ROW}px"
+			class="flex items-center gap-2.5 px-3 text-left text-[13px] transition-colors duration-150 hover:bg-accent-soft {it.danger
 				? 'text-danger'
 				: 'text-ink'}"
 			onclick={() => (onpick(it.id), onclose())}

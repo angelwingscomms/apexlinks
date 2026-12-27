@@ -36,7 +36,9 @@
 			el.showModal();
 			q = '';
 			cursor = 0;
-			field?.focus();
+			// on a phone this would throw the keyboard over the list someone opened to read
+			if (matchMedia?.('(pointer: coarse)').matches) el.focus();
+			else field?.focus();
 		} else if (!open && el.open) el.close();
 	});
 
@@ -74,7 +76,8 @@
 
 <dialog
 	bind:this={el}
-	class="drawer m-0 h-[100dvh] max-h-none w-[min(340px,88vw)] rounded-none border-r border-line bg-panel-solid p-0 text-ink shadow-2xl backdrop:bg-black/70 backdrop:backdrop-blur-md"
+	tabindex="-1"
+	class="drawer m-0 outline-none h-[100dvh] max-h-none w-[min(340px,88vw)] rounded-none border-r border-line bg-panel-solid p-0 text-ink shadow-2xl backdrop:bg-black/70 backdrop:backdrop-blur-md"
 	aria-label="all pages"
 	onclose={() => (open = false)}
 	onclick={(e) => {
@@ -82,7 +85,7 @@
 	}}
 	onkeydown={keydown}
 >
-	<div class="flex h-full flex-col">
+	<div class="flex h-full flex-col pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]">
 		<header class="flex items-center gap-2 border-b border-line px-3 py-2.5">
 			<Search size={15} class="shrink-0 text-mute" />
 			<input
@@ -94,7 +97,7 @@
 				autocomplete="off"
 			/>
 			<button
-				class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-ink-soft transition-colors duration-300 hover:bg-panel hover:text-accent"
+				class="-my-2 -mr-1 flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-ink-soft transition-colors duration-300 hover:bg-panel hover:text-accent"
 				onclick={() => (open = false)}
 				aria-label="close"
 			>

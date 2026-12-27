@@ -134,7 +134,7 @@
 		find a <em class="not-italic text-accent">room</em><br />or start one.
 	</h1>
 
-	<div class="flex flex-col gap-3 sm:flex-row">
+	<div class="flex gap-2 sm:gap-3">
 		<div class="relative min-w-0 flex-1">
 			<Search
 				size={15}
@@ -183,14 +183,14 @@
 	</Modal>
 
 	{#if results.length}
-		<ul class="mt-4 grid gap-2.5">
+		<ul class="mt-4 grid grid-cols-1 gap-2.5">
 			{#each results as g, i (g.id)}
 				{@const joined = mine.some((m) => m.id === g.id)}
 				<li class="card reveal" style="--i:{i}">
-					<div class="flex flex-wrap items-baseline justify-between gap-2">
+					<div class="flex flex-wrap items-center justify-between gap-x-2">
 						<a
 							href="/~{g.id}"
-							class="font-display text-[16px] font-medium tracking-[-0.01em] hover:text-accent"
+							class="inline-flex min-h-11 min-w-0 items-center font-display text-[16px] font-medium tracking-[-0.01em] hover:text-accent"
 							>{g.name}</a
 						>
 						{#if g.country || g.state || g.city}
@@ -204,7 +204,7 @@
 							>
 						{/if}
 					</div>
-					<div class="mt-3 flex items-center gap-3">
+					<div class="mt-1 flex items-center gap-3">
 						<span class="flex items-center gap-1 text-[12px] text-mute">
 							<Users size={13} />
 							{g.members.length} member{g.members.length === 1 ? '' : 's'}
@@ -257,7 +257,7 @@
 					<button
 						type="button"
 						onclick={() => removeTag(t)}
-						class="text-[13.5px] leading-none text-faint transition-colors hover:text-accent"
+						class="-my-1 -mr-3 h-10 w-10 text-[18px] leading-none text-mute transition-colors hover:text-accent"
 						aria-label="remove {t}">&times;</button
 					>
 				</span>
@@ -289,7 +289,7 @@
 	<Checkbox
 		bind:checked={onlyCreated}
 		label="rooms you created"
-		class="mt-2 w-fit text-[12px] text-mute"
+		class="min-h-11 w-fit text-[12px] text-mute"
 	/>
 	<div class="mt-3">
 		<FolderBar
@@ -301,7 +301,7 @@
 		/>
 	</div>
 	{#if visibleGroups.length}
-		<ul class="results mt-5 grid gap-2.5">
+		<ul class="results mt-5 grid grid-cols-1 gap-2.5">
 			{#each visibleGroups as g, i (g.id)}
 				<li>
 					<a class="card person reveal" style="--i:{i}" href="/~{g.id}">

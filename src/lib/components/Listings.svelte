@@ -51,7 +51,7 @@
 	{#if data.e}
 		<p class="card p-6 text-danger" role="alert">{data.e}</p>
 	{:else if shown.length}
-		<ul class="grid gap-2.5 sm:grid-cols-2">
+		<ul class="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
 			{#each shown as l (l.i)}
 				<li><ListingCard {l} rough={!!here?.ip} /></li>
 			{/each}

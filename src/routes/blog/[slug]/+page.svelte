@@ -78,7 +78,7 @@
 		<h1 class="display text-[clamp(24px,4.6vw,38px)] leading-[1.15]">{post.title}</h1>
 		<div class="mt-3 flex items-center justify-between gap-3">
 			<p class="text-[12px] text-mute">{post.date}</p>
-			<button class="btn min-h-9 px-3 text-[12px]" onclick={share}>
+			<button class="btn px-3 text-[12px]" onclick={share}>
 				{#if copied}<Check size={13} /> copied{:else}<Share2 size={13} /> share{/if}
 			</button>
 		</div>
@@ -89,7 +89,7 @@
 	{#if post.faq.length}
 		<section class="mt-12">
 			<h2 class="font-display text-[1.4em] font-medium tracking-[-0.01em] text-ink">questions</h2>
-			<dl class="mt-4 grid gap-5">
+			<dl class="mt-4 grid grid-cols-1 gap-5">
 				{#each post.faq as f (f.q)}
 					<div>
 						<dt class="text-[15px] font-medium text-ink">{f.q}</dt>
@@ -117,7 +117,7 @@
 	{#if data.related.length}
 		<section class="mt-12 border-t border-line pt-8">
 			<h2 class="font-display text-[1.4em] font-medium tracking-[-0.01em] text-ink">more guides</h2>
-			<ul class="mt-4 grid gap-2.5">
+			<ul class="mt-4 grid grid-cols-1 gap-2.5">
 				{#each data.related as r (r.slug)}
 					<li>
 						<a

@@ -391,6 +391,7 @@
 		border: 1px solid var(--color-line);
 	}
 	.seg label {
+		position: relative;
 		display: flex;
 		align-items: center;
 		justify-content: center;
@@ -410,6 +411,7 @@
 	}
 	.seg input {
 		position: absolute;
+		inset: 0;
 		opacity: 0;
 		pointer-events: none;
 	}

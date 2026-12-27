@@ -90,8 +90,9 @@
 	}
 </script>
 
-<button class="btn btn-ghost flex items-center gap-1.5 text-[13px]" onclick={() => (open = true)}>
-	<Sparkles size={15} /> AI
+<button class="btn btn-ghost flex items-center gap-1.5 text-[13px] max-sm:w-11 max-sm:px-0"
+	aria-label="ask AI about this chat" onclick={() => (open = true)}>
+	<Sparkles size={15} /> <span class="max-sm:hidden">AI</span>
 </button>
 
 <Modal bind:open wide title="ask AI about {peerName || 'this thread'}">

@@ -373,4 +373,11 @@
 	.pi-number::placeholder {
 		color: var(--color-mute);
 	}
+	/* 16px or iOS zooms the page in when the field is tapped */
+	@media (max-width: 640px), (pointer: coarse) {
+		.pi-number,
+		.pi-search {
+			font-size: 16px;
+		}
+	}
 </style>
