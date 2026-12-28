@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="find" android:shortcutShortLabel="@string/go_find" android:icon="@mipmap/ic_launcher">
+        <intent android:action="android.intent.action.VIEW" android:data="https://apexlinks.org/" android:targetPackage="org.apexlinks.app" android:targetClass="com.google.androidbrowserhelper.trusted.LauncherActivity" />
+    </shortcut>
+    <shortcut android:shortcutId="chats" android:shortcutShortLabel="@string/go_chats" android:icon="@mipmap/ic_launcher">
+        <intent android:action="android.intent.action.VIEW" android:data="https://apexlinks.org/chats" android:targetPackage="org.apexlinks.app" android:targetClass="com.google.androidbrowserhelper.trusted.LauncherActivity" />
+    </shortcut>
+    <shortcut android:shortcutId="rooms" android:shortcutShortLabel="@string/go_rooms" android:icon="@mipmap/ic_launcher">
+        <intent android:action="android.intent.action.VIEW" android:data="https://apexlinks.org/rooms" android:targetPackage="org.apexlinks.app" android:targetClass="com.google.androidbrowserhelper.trusted.LauncherActivity" />
+    </shortcut>
+</shortcuts>

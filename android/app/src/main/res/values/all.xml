@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="name" translatable="false">apexlinks</string>
+    <string name="site_link" translatable="false">[{\"relation\":[\"delegate_permission/common.handle_all_urls\"],\"target\":{\"namespace\":\"web\",\"site\":\"https://apexlinks.org\"}}]</string>
+    <string name="go_find" translatable="false">Find</string>
+    <string name="go_chats" translatable="false">Chats</string>
+    <string name="go_rooms" translatable="false">Rooms</string>
+    <color name="theme">#2b4a9e</color>
+    <color name="ground">#0b0b0c</color>
+    <color name="ground_light">#f5f2ec</color>
+</resources>
