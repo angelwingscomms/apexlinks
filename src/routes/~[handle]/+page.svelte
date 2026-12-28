@@ -1,10 +1,8 @@
 <script lang="ts">
 	import { goto, pushState, invalidateAll } from '$app/navigation';
 	import { page } from '$app/stores';
-	import { onMount, onDestroy, tick, untrack } from 'svelte';
+	import { onMount, onDestroy, tick } from 'svelte';
 	import { ws_on, ws_send } from '$lib/ws';
-	import { SeatClient } from '$lib/seat_client.svelte';
-	import SeatBar from '$lib/components/SeatBar.svelte';
 	import { profile_url } from '$lib/links';
 	import { confirm_sent, mark_failed } from '$lib/chat_optimistic';
 	import { upload, image_from_event } from '$lib/attach';
@@ -51,10 +49,6 @@
 	let me = $derived($page.data.user?.id);
 	let mine = $derived(!!me && g.members.includes(me));
 	let owner = $derived(!!me && g.owner === me);
-	const seat = untrack(() => new SeatClient(g.id, me ?? ''));
-	$effect(() => {
-		if (mine) return untrack(() => seat.start());
-	});
 
 	let aboutOpen = $state(false);
 	let ename = $state(g.name);
@@ -65,7 +59,6 @@
 	let etags = $state(g.tags ?? []);
 	let etagInput = $state('');
 	let eroom_state = $state(g.roomState ?? 'a');
-	let espicy = $state(g.spicy === true);
 	function eaddTag() {
 		const t = etagInput.trim();
 		if (t && !etags.includes(t)) etags = [...etags, t];
@@ -473,8 +466,7 @@
 				state: eregion,
 				city: ecity,
 				tags: etags,
-				room_state: eroom_state,
-				spicy: espicy
+				room_state: eroom_state
 			})
 		});
 		if (res.ok) {
@@ -549,7 +541,6 @@
 				im: m.image as string | undefined,
 				sk: m.sticker as string | undefined,
 				fw: m.fw as boolean | undefined,
-				sg: m.sg as Row['sg'],
 				d: m.ts as number
 			});
 		});
@@ -620,10 +611,6 @@
 		</div>
 	</header>
 
-	{#if mine}
-		<SeatBar s={seat} {names} spicy={g.spicy === true} />
-	{/if}
-
 	{#if callError && !inCall}
 		<p class="shrink-0 border-b border-line py-1.5 text-[11.5px] text-danger">{callError}</p>
 	{/if}
@@ -638,10 +625,6 @@
 				<option value="p">paused</option>
 				<option value="c">closed</option>
 			</select>
-			<label class="flex items-center gap-2 text-[13.5px] text-ink-soft">
-				<input type="checkbox" bind:checked={espicy} />
-				allow 🔴 spicy truth or dare (18+)
-			</label>
 			<div
 				class="flex min-h-[38px] flex-wrap items-center gap-2 rounded-[10px] border border-line bg-panel-solid px-3 py-2 transition-colors duration-300 focus-within:border-accent"
 			>

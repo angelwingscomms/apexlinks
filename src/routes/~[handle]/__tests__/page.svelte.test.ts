@@ -74,7 +74,7 @@ const data = (over: Record<string, unknown> = {}) => ({
 
 beforeEach(() => {
 	vi.clearAllMocks();
-	// the room and its seat bar both unsubscribe on teardown
+	// the room unsubscribes on teardown
 	wsOnMock.mockReturnValue(() => {});
 	pageStore.set({ data: { user: { id: 'me' } }, state: {} });
 	Element.prototype.scrollTo = vi.fn();
@@ -289,7 +289,6 @@ describe('replying', () => {
 		await pick('reply');
 		await fireEvent.click(screen.getByLabelText('cancel reply'));
 		expect(screen.queryByLabelText('cancel reply')).toBeNull();
-		// the seat bar refreshes the room game on mount; only a send would be a regression
 		expect(mockFetch).not.toHaveBeenCalledWith('/api/send', expect.anything());
 	});
 

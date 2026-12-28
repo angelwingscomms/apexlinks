@@ -38,7 +38,6 @@ export type Draft = {
 	sticker?: string;
 	forwarded?: boolean;
 	view_once?: boolean;
-	sg?: Message['sg'];
 	id?: string;
 };
 
@@ -54,7 +53,6 @@ async function store(env: QEnv, base: Pick<Message, 'c' | 'f' | 't' | 'gr'>, d: 
 		...(d.reply_to ? { rp: d.reply_to } : {}),
 		...(d.sticker ? { sk: d.sticker } : {}),
 		...(d.forwarded ? { fw: true } : {}),
-		...(d.sg ? { sg: d.sg } : {}),
 		d: Date.now()
 	};
 	// the kind is recorded up front because it is the one thing a view-once message still has
@@ -235,14 +233,6 @@ export async function may_delete_for_all(env: QEnv, uid: string, m: Message): Pr
 	if (m.f === uid) return true;
 	if (!m.gr) return false;
 	return (await get_group(env, m.gr))?.owner === uid;
-}
-
-/**
- * Whoever stamps `lk` on a message holds it until they store a record with that id. A failed
- * read throws, so a hold is never skipped by accident.
- */
-export async function is_held(env: QEnv, m: Message): Promise<boolean> {
-	return !!m.lk && !(await retrieve_one(env, m.lk, false, true));
 }
 
 /**

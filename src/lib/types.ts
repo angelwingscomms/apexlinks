@@ -51,17 +51,6 @@ export interface Message {
 	x: string; // text (may be empty when im or fl is set)
 	d: number; // ts
 	e?: number; // edited ts
-	lk?: string; // a record's id: until it exists, this message cannot be unsent
-	sg?: {
-		k: 'd' | 'k' | 'a' | 'n' | 's' | 'o' | 'x'; // dealt, took, answered, named, passed, out of time, wasn't around
-		t?: string; // holder uid, on d
-		n?: number; // seat number, on d
-		c?: import('./seat').SeatColor; // colour, on d, k, a, n
-		o?: import('./seat').SeatKind; // kind, on k
-		q?: import('./seat').SeatCard | null; // card, on k, a, n (null for paranoia unless heads)
-		m?: string; // named uid, on n
-		f?: 'h' | 't'; // coin flip, on n
-	}; // immutable group seat move, circle history
 	// view once — see src/lib/server/viewonce.ts. Content never rides in a thread payload:
 	// it is handed out once per recipient by /api/messages/[id]/view and then destroyed.
 	vo?: 1; // this message is view once

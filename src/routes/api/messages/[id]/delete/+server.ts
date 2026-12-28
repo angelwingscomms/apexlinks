@@ -6,8 +6,7 @@ import {
 	delete_msg_for_me,
 	get_message_raw,
 	may_read,
-	may_delete_for_all,
-	is_held
+	may_delete_for_all
 } from '$lib/server/chat';
 import { audience, relay_to } from '$lib/server/msg_relay';
 
@@ -31,7 +30,6 @@ export const POST: RequestHandler = async ({ params, request, locals, platform }
 	}
 
 	if (!(await may_delete_for_all(env, uid, m))) throw error(403, 'not author');
-	if (await is_held(env, m)) throw error(409, 'game still running');
 	await delete_msg(env, platform?.env?.MEDIA, uid, params.id);
 	locals.bg(
 		audience(env, m, uid).then((t) =>
