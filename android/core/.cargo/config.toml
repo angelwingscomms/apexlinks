@@ -1,0 +1,3 @@
+# newer phones use 16 KB memory pages and refuse a library laid out for 4 KB
+[target.'cfg(all(target_os = "android", target_pointer_width = "64"))']
+rustflags = ["-Clink-arg=-Wl,-z,max-page-size=16384"]
