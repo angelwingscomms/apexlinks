@@ -6,6 +6,7 @@ type Msg = Record<string, unknown> & { type: string };
 const subs = new Set<(m: Msg) => void>();
 const handshake: string[] = [];
 let sock: WebSocket | null = null;
+let opening = false; // a second listener must not open a second socket while the first waits for its token
 let tries = 0;
 let timer: ReturnType<typeof setTimeout> | null = null;
 let intentionallyClosed = false;
@@ -33,7 +34,7 @@ if (typeof document !== 'undefined') {
 
 async function open() {
 	console.log('[WS-CLIENT] open() called', { sock: !!sock, intentionallyClosed, tries });
-	if (sock || intentionallyClosed || typeof window === 'undefined') {
+	if (sock || opening || intentionallyClosed || typeof window === 'undefined') {
 		console.log('[WS-CLIENT] open() bailing early', {
 			sock: !!sock,
 			intentionallyClosed,
@@ -41,6 +42,11 @@ async function open() {
 		});
 		return;
 	}
+	opening = true;
+	await connect().finally(() => (opening = false));
+}
+
+async function connect() {
 	const r = await fetch('/api/wstoken');
 	if (r.status === 401 || r.status === 403) return;
 	if (!r.ok) return retry();
@@ -173,6 +179,7 @@ export function _reset(): void {
 	heartbeatTimer = null;
 	sock?.close();
 	sock = null;
+	opening = false;
 	subs.clear();
 	handshake.length = 0;
 	tries = 0;

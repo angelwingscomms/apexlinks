@@ -57,6 +57,23 @@ afterEach(() => {
 const flush = () => vi.advanceTimersByTimeAsync(0);
 
 describe('shared ws', () => {
+	it('opens one socket when two listeners arrive together', async () => {
+		const sockets = vi.fn();
+		vi.stubGlobal(
+			'WebSocket',
+			class extends FakeWS {
+				constructor(url: string) {
+					super(url);
+					sockets();
+				}
+			}
+		);
+		ws.ws_on(() => {});
+		ws.ws_on(() => {});
+		await flush();
+		expect(sockets).toHaveBeenCalledTimes(1);
+	});
+
 	it('queues kept sends until open, and delivers messages to subscribers', async () => {
 		const got: unknown[] = [];
 		ws.ws_on((m) => got.push(m));
