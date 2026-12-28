@@ -88,9 +88,11 @@
 	/>
 </svelte:head>
 
-<!-- drawn edge to edge, so the notch and the rounded corners are ours to stay clear of -->
+<!-- drawn edge to edge, so the notch and the rounded corners are ours to stay clear of.
+     pinned, not 100dvh: in the android app chrome counts its hidden address bar in that after a full
+     load, and the bottom menu slid off the screen -->
 <div
-	class="flex h-[100dvh] flex-col overflow-hidden pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)]"
+	class="fixed inset-0 flex flex-col overflow-hidden pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)]"
 >
 	{#if !bare}
 		<header class="shrink-0 border-b border-line bg-ground/80 backdrop-blur-md">
