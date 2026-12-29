@@ -56,7 +56,7 @@
 		"typescript": "^6.0.3",
 		"typescript-eslint": "^8.60.1",
 		"vite": "^8.0.16",
-		"vitest": "^4.1.8",
+		"vitest": "^5.1.2",
 		"wrangler": "^4.114.0"
 	},
 	"mcpName": "io.github.144126/apexlinks"
