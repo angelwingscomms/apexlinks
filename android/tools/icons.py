@@ -7,7 +7,7 @@ from fontTools.pens.recordingPen import RecordingPen
 here = pathlib.Path(__file__).parent
 src = here / '../../src'
 lib = here / '../../node_modules/@lucide/svelte/dist/icons'
-names = {'chevron-left', 'phone', 'video', 'camera', 'mic-off', 'video-off', 'phone-off', 'arrow-left'}
+names = {'chevron-left', 'phone', 'video', 'camera', 'mic-off', 'video-off', 'phone-off', 'arrow-left', 'ellipsis-vertical'}
 for f in [*src.rglob('*.svelte'), *src.rglob('*.ts')]:
     for m in re.findall(r"import \{([^}]*)\} from '@lucide/svelte'", f.read_text()):
         for n in m.split(','):

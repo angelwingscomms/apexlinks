@@ -249,10 +249,10 @@ final class Layer extends ViewGroup {
                     dx = e.getX(); dy = e.getY(); down = true; held = false;
                     postDelayed(hold, ViewConfiguration.getLongPressTimeout());
                 }
-                case MotionEvent.ACTION_MOVE -> { if (Math.hypot(e.getX() - dx, e.getY() - dy) > slop) stop(); }
+                case MotionEvent.ACTION_MOVE -> { if (far(e)) stop(); }
                 case MotionEvent.ACTION_CANCEL -> stop();
                 case MotionEvent.ACTION_UP -> {
-                    boolean go = down && !held;
+                    boolean go = down && !held && !far(e); // a busy phone may skip the moves of a quick swipe
                     stop();
                     if (go) {
                         int did = press(dx, dy, false);
@@ -268,6 +268,7 @@ final class Layer extends ViewGroup {
             getLocationInWindow(o);
             return Core.tap(Layer.this.id, x, y, hold, o[0], o[1]);
         }
+        private boolean far(MotionEvent e) { return Math.hypot(e.getX() - dx, e.getY() - dy) > slop; }
         private void stop() { down = false; removeCallbacks(hold); }
 
         // ---- for screen readers: every piece of text and every button, with its place ----

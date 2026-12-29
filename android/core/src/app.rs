@@ -44,12 +44,16 @@ pub trait Page: Any {
     /// a picked photo or file: name, type, bytes
     fn picked(&mut self, a: &mut App, what: &str, name: String, kind: String, bytes: Vec<u8>) {}
     fn scrolled(&mut self, a: &mut App, y: i32, max: i32) {}
+    /// a row of photos stopped on this one
+    fn slid(&mut self, a: &mut App, at: usize) {}
+    /// a dot on this page's tab
+    fn news(&self) -> bool {
+        false
+    }
     /// the conversation this page shows, so its alerts stay quiet
     fn conv(&self) -> &str {
         ""
     }
-    /// a row of photos stopped on this one
-    fn slid(&mut self, a: &mut App, at: usize) {}
 }
 
 pub struct Open {
@@ -94,8 +98,8 @@ pub struct App {
     /// small things shared parts remember, by name
     bag: HashMap<String, String>,
     sys_light: bool,
-    menu: Option<String>,
     feedback: Option<Feedback>,
+    asking: Option<u32>,
     next: u32,
     timers: HashMap<u32, Box<dyn FnOnce(&mut App)>>,
     left: Option<i64>, // when the app was put away
@@ -114,9 +118,9 @@ impl App {
     pub fn new(e: Env, sys_light: bool) -> App {
         let mut a = App {
             e, stack: vec![], user: Value::Null, pin: false, focus: String::new(), dirty: true, push: 0, nag: 0,
-            call: None, call_err: None, shown: true, drop: String::new(), was: String::new(), at: [0.0; 4], bag: HashMap::new(), sys_light, menu: None, feedback: None, next: 1, timers: HashMap::new(), left: None,
+            call: None, call_err: None, shown: true, drop: String::new(), was: String::new(), at: [0.0; 4], bag: HashMap::new(), sys_light, feedback: None, asking: None,
+            next: 1, timers: HashMap::new(), left: None,
         };
-        a.set_light();
         if let Ok(b) = std::fs::read(net::file("me")) {
             a.user = serde_json::from_slice(&b).unwrap_or_default();
             a.pin = net::file("pin").exists();
@@ -126,6 +130,7 @@ impl App {
     pub fn start(&mut self) {
         if self.signed_in() {
             screens::signed_in(self);
+            self.park();
         }
     }
     pub fn signed_in(&self) -> bool {
@@ -157,7 +162,6 @@ impl App {
         if !to.starts_with('/') {
             return java::open_link(to);
         }
-        self.menu = None;
         self.dirty = true;
         java::hide_keys();
         let p = to.split(['?', '#']).next().unwrap();
@@ -171,7 +175,47 @@ impl App {
             let next = format!("/login?next={}", net::enc(to));
             return self.push(&next);
         }
-        self.push(to);
+        if screens::is_root(screens::moved(to).split(['?', '#']).next().unwrap()) { self.tab(&screens::moved(to)) } else { self.push(to) }
+    }
+    /// the main screens stay as you left them; what was opened on top of one closes. back leads to the first
+    fn tab(&mut self, to: &str) {
+        let base = |p: &str| p.split(['?', '#']).next().unwrap().to_string();
+        let main = base(to);
+        let (mut keep, gone): (Vec<Open>, Vec<Open>) = std::mem::take(&mut self.stack).into_iter().partition(|o| screens::is_root(&base(&o.path)));
+        for mut p in gone.into_iter().filter_map(|o| o.page) {
+            p.leave(self);
+        }
+        for first in ["/", &main] {
+            if let Some(i) = keep.iter().position(|o| base(&o.path) == first) {
+                let o = keep.remove(i);
+                keep.push(o);
+            }
+        }
+        self.stack = keep;
+        // a plain tap keeps what was there; a link with a search in it starts over
+        let there = self.stack.last().is_some_and(|o| base(&o.path) == main);
+        if there && (to == main || self.path() == to) {
+            let uid = self.top();
+            self.touch(uid, |p, a| p.shown(a));
+        } else {
+            if there {
+                self.pop();
+            }
+            self.push(to);
+        }
+        if screens::PLACES.iter().any(|p| p.0 == main) {
+            self.put("~find", main);
+        }
+    }
+    /// fetch the chats early: they open at once, and their tab can show a dot
+    fn park(&mut self) {
+        if self.signed_in() && !self.pin && !self.stack.iter().any(|o| o.path == "/chats") {
+            let Some((page, _)) = screens::make(self, "/chats") else { return };
+            self.next += 1;
+            let uid = self.next;
+            self.stack.insert(0, Open { path: "/chats".into(), uid, page: Some(page), state: State::Wait });
+            self.load(uid);
+        }
     }
     fn push(&mut self, path: &str) {
         let path = &screens::moved(path);
@@ -182,7 +226,8 @@ impl App {
         let uid = self.next;
         self.stack.push(Open { path: path.into(), uid, page: Some(page), state: if load { State::Wait } else { State::Ready } });
         if self.stack.len() > 24 {
-            let mut o = self.stack.remove(1);
+            let i = self.stack.iter().position(|o| !screens::is_root(o.path.split(['?', '#']).next().unwrap())).unwrap_or(0);
+            let mut o = self.stack.remove(i);
             if let Some(p) = &mut o.page {
                 p.leave(self);
             }
@@ -281,7 +326,7 @@ impl App {
         if !std::mem::take(&mut self.drop).is_empty() {
             return true;
         }
-        if self.feedback.take().is_some() || self.menu.take().is_some() {
+        if self.feedback.take().is_some() {
             return true;
         }
         if let Some(uid) = self.stack.last().map(|o| o.uid) {
@@ -289,12 +334,12 @@ impl App {
                 return true;
             }
         }
-        if self.stack.len() < 2 {
+        if self.stack.len() < 2 || self.here() == "/" {
             return false;
         }
         java::hide_keys();
         self.pop();
-        let uid = self.uid();
+        let uid = self.top();
         self.touch(uid, |p, a| p.shown(a));
         true
     }
@@ -324,9 +369,13 @@ impl App {
         }
         self.push("/");
         if to != "/" {
-            self.push(to);
+            self.go(to);
         }
+        self.park();
         self.dirty = true;
+    }
+    pub fn feedback(&mut self) {
+        (self.feedback, self.dirty) = (Some(Feedback::default()), true);
     }
     pub fn sign_out(&mut self) {
         crate::alerts::disable(self); // this account's messages must not keep reaching this phone
@@ -362,7 +411,9 @@ impl App {
     fn touch<R>(&mut self, uid: u32, f: impl FnOnce(&mut Box<dyn Page>, &mut App) -> R) -> Option<R> {
         let i = self.stack.iter().position(|o| o.uid == uid)?;
         let mut p = self.stack[i].page.take()?;
+        let was = self.asking.replace(uid);
         let r = f(&mut p, self);
+        self.asking = was;
         match self.stack.iter_mut().find(|o| o.uid == uid) {
             Some(o) => o.page = Some(p),
             None => p.leave(self),
@@ -378,8 +429,12 @@ impl App {
             }
         });
     }
-    pub fn uid(&self) -> u32 {
+    fn top(&self) -> u32 {
         self.stack.last().map_or(0, |o| o.uid)
+    }
+    /// the page now at work, which may be one underneath; else the open one
+    pub fn uid(&self) -> u32 {
+        self.asking.unwrap_or(self.top())
     }
     /// ask the api; the answer goes to the page that asked, if it is still open
     pub fn api<P: Page>(&mut self, method: &'static str, url: impl Into<String>, body: Value, f: impl FnOnce(&mut P, &mut App, Reply) + Send + 'static) {
@@ -428,28 +483,20 @@ impl App {
         match key {
             // a box whose words live in the bag
             _ if key.starts_with('~') => self.put(key, v),
-            "menu" => self.menu = Some(v.into()),
             "feedback" => {
                 if let Some(f) = &mut self.feedback {
                     f.text = v.into();
                 }
             }
             _ => {
-                let uid = self.uid();
+                let uid = self.top();
                 self.touch(uid, |p, a| p.typed(a, key, v));
             }
         }
     }
     pub fn enter(&mut self, key: &str) {
         self.dirty = true;
-        if key == "menu" {
-            let hit = self.menu.as_ref().and_then(|q| screens::nav_search(q).first().map(|i| i.href));
-            if let Some(h) = hit {
-                self.go(h);
-            }
-            return;
-        }
-        let uid = self.uid();
+        let uid = self.top();
         self.touch(uid, |p, a| p.enter(a, key));
     }
     pub fn focused(&mut self, key: &str, on: bool) {
@@ -460,18 +507,18 @@ impl App {
         }
         self.dirty = true;
     }
+    pub fn slid(&mut self, at: usize) {
+        let uid = self.top();
+        self.touch(uid, |p, a| p.slid(a, at));
+    }
     pub fn picked(&mut self, what: &str, name: String, kind: String, bytes: Vec<u8>) {
         self.dirty = true;
-        let uid = self.uid();
+        let uid = self.top();
         self.touch(uid, |p, a| p.picked(a, what, name, kind, bytes));
     }
     pub fn scrolled(&mut self, y: i32, max: i32) {
-        let uid = self.uid();
+        let uid = self.top();
         self.touch(uid, |p, a| p.scrolled(a, y, max));
-    }
-    pub fn slid(&mut self, at: usize) {
-        let uid = self.uid();
-        self.touch(uid, |p, a| p.slid(a, at));
     }
     pub fn heard(&mut self, m: &Value) {
         crate::call::heard(self, m);
@@ -530,71 +577,40 @@ impl App {
         };
         java::bars(self.e.light);
     }
-    fn flip(&mut self) {
+    pub fn flip(&mut self) {
         let _ = std::fs::write(net::file("theme"), if self.e.light { "dark" } else { "light" });
         self.set_light();
         self.dirty = true;
     }
 
-    // ---- the frame, as in src/routes/+layout.svelte ----
+    // ---- the frame: four tabs under a main screen, one arrow above anything else ----
 
     pub fn view(&self) -> Node {
         if let Some(c) = self.call.as_ref().filter(|c| c.pip) {
             return c.tiny();
         }
         let here = self.here();
-        let bare = here == "/login" || here == "/lock" || (!self.signed_in() && self.pin);
-        let fit = screens::is_fit(here);
-        const TOP: &str = "flex h-11 w-11 items-center justify-center rounded-full text-ink-soft";
-        let theme = div(TOP, [icon(if self.e.light { "moon" } else { "sun" }, 16.0, "")])
-            .tap(|a| a.flip())
-            .label(if self.e.light { "switch to dark theme" } else { "switch to light theme" });
-        let talk = div(TOP, [icon("megaphone", 16.0, "")]).tap(|a| {
-            a.feedback = Some(Feedback::default());
-            a.dirty = true;
-        }).label("feedback");
-        let wide = self.e.w >= 640.0;
+        let (root, fit) = (screens::is_root(here), screens::is_fit(here));
+        let place = screens::PLACES.iter().any(|p| p.0 == here);
+        let typing = !self.focus.is_empty() && self.e.safe[2] == 0.0; // the keyboard is up
+        let bar = root && !typing;
 
         let mut col = vec![];
-        if bare {
-            col.push(div("flex justify-end gap-2 px-4", [theme, talk]));
-        } else {
-            let mut right = vec![theme, talk];
-            if wide {
-                right.push(div("flex items-center gap-5", screens::bar().map(|i| {
-                    if i.cta {
-                        return div("btn btn-amber min-h-9 px-3.5", [icon(i.icon, 14.0, ""), t("text-[12px]", i.label)]).go(i.href);
-                    }
-                    let on = screens::is_active(i, here);
-                    div("relative inline-flex min-h-11 items-center pb-0.5", [
-                        t(if on { "text-[12px] text-ink" } else { "text-[12px] text-ink-soft" }, i.short),
-                        div(if on { "absolute -bottom-px left-0 h-px w-full bg-accent" } else { "hidden" }, []),
-                    ]).go(i.href)
-                }).collect::<Vec<_>>()));
-            }
-            right.push(if self.signed_in() {
-                div("flex min-h-11 items-center gap-1.5 text-[12px] text-mute whitespace-nowrap", [icon("log-out", 12.0, ""), t("", "sign out")]).tap(|a| a.sign_out())
-            } else {
-                div("btn btn-amber px-3.5 text-[12px]", [t("", "sign in")]).go("/login")
-            });
-            col.push(div("words shrink-0 border-b border-line bg-ground/80", [div("wrap flex items-center justify-between gap-4 py-2.5", [
-                div("flex shrink-0 items-center gap-2.5", [
-                    div(TOP, [icon("menu", 17.0, "")]).tap(|a| {
-                        a.menu = Some(String::new());
-                        a.dirty = true;
-                    }).label("all pages"),
-                    div("flex min-h-11 min-w-11 items-center justify-center gap-2", [
-                        icon("apexlinks", 20.0, "text-[#2b4a9e]"),
-                        t("text-[15px] font-medium max-[359px]:hidden", "apexlinks"),
-                    ]).go("/").label("apexlinks home"),
-                ]),
-                div(if wide { "flex items-center justify-end gap-5" } else { "flex items-center justify-end gap-2" }, right),
-            ])]));
+        if place {
+            col.push(div("wrap flex shrink-0 gap-5 pt-2", screens::PLACES.map(|(href, name)| {
+                let on = here == href;
+                div("relative flex min-h-11 items-center", [
+                    t(if on { "text-[17px] font-medium tracking-[-0.02em] text-ink" } else { "text-[17px] font-medium tracking-[-0.02em] text-[#8f897d]" }, name),
+                    if on { div("absolute bottom-1 left-0 h-[2px] w-4 rounded-full bg-accent", []) } else { none() },
+                ]).go(href)
+            })));
+        } else if !root && !fit && here != "/lock" {
+            col.push(div("flex shrink-0 px-1 pt-1", [div("flex h-11 w-11 items-center justify-center text-ink-soft", [icon("arrow-left", 20.0, "")]).label("back").tap(|a| if !a.back() { a.fresh("/") })]));
         }
-        if self.user["is_device"] == true {
-            col.push(div("words wrap flex shrink-0 flex-wrap items-center gap-2 border-b border-line bg-accent-soft py-1.5 text-[11.5px] text-ink-soft", [
-                t("", "you're chatting without an account — link one so you don't lose access."),
-                t("btn btn-amber ml-auto px-2.5 py-1 text-[11px]", "link account").go("/me#link-account"),
+        if self.user["is_device"] == true && here == "/chats" {
+            col.push(div("wrap flex shrink-0 flex-wrap items-center gap-2 bg-accent-soft py-2 text-[12px] text-ink-soft", [
+                t("min-w-0 flex-1", "these chats live only on this phone. link an account to keep them."),
+                t("btn btn-amber", "link account").go("/me#link-account"),
             ]));
         }
         let top = self.stack.last();
@@ -604,32 +620,36 @@ impl App {
             Some((State::Offline, _)) => screens::offline(),
             _ => div("flex justify-center py-10", [icon("loader-circle", 22.0, "spin text-mute")]),
         };
-        let uid = self.uid();
+        let uid = self.top();
+        let foot = if bar { "" } else { "pb-[env(safe-area-inset-bottom)]" };
         col.push(if fit {
-            div("min-h-0 flex-1 overflow-hidden pb-[env(safe-area-inset-bottom)]", [div("wrap h-full", [body])])
+            div(format!("min-h-0 flex-1 overflow-hidden {foot}"), [div("wrap h-full", [body])])
         } else {
-            let list = div("min-h-0 flex-1 overflow-y-auto", [div("wrap py-6", [body])]).key(uid);
+            let list = div("min-h-0 flex-1 overflow-y-auto", [div(format!("wrap pb-6 {}", if root && !place { "pt-6" } else { "pt-3" }), [body]), div(foot, [])]).key(uid);
             // the one anchor the site links to sits at the foot of its page
             if self.path().ends_with("#link-account") { list.at_end() } else { list }
         });
-        if !bare && !fit && !wide {
-            col.push(div("words grid grid-cols-6 shrink-0 border-t border-line bg-ground/95 pb-[env(safe-area-inset-bottom)]", screens::bar().map(|i| {
-                let on = screens::is_active(i, here);
-                div(if on { "flex flex-col items-center gap-1 py-1.5 text-center text-[12px] text-accent max-[359px]:text-[11px]" } else { "flex flex-col items-center gap-1 py-1.5 text-center text-[12px] text-ink-soft max-[359px]:text-[11px]" }, [
-                    if i.cta {
-                        div("-my-0.5 flex h-[22px] w-9 items-center justify-center rounded-full bg-accent text-white", [icon(i.icon, 16.0, "")])
-                    } else {
-                        icon(i.icon, 17.0, "")
-                    },
-                    t("words", i.short),
-                ]).go(i.href)
-            }).collect::<Vec<_>>()));
+        if bar {
+            let find = Some(self.get("~find")).filter(|x| !x.is_empty()).unwrap_or("/").to_string();
+            let news = self.stack.iter().any(|o| o.page.as_ref().is_some_and(|p| p.news()));
+            let tab = |name: &'static str, pic: &'static str, to: String, on: bool, dot: bool| div("flex min-h-[54px] flex-1 flex-col items-center justify-center gap-1", [
+                div("relative", [
+                    icon(pic, 22.0, if on { "text-accent" } else { "text-ink-soft" }),
+                    if dot { div("absolute -top-0.5 -right-1 h-2 w-2 rounded-full bg-accent", []) } else { none() },
+                ]),
+                t(if on { "text-[11px] text-ink" } else { "text-[11px] text-ink-soft" }, name),
+            ]).label(if dot { "chats, new messages".to_string() } else { name.to_string() }).tap(move |a| {
+                java::up("tick", &[], &[]);
+                a.go(&to);
+            });
+            col.push(div("flex shrink-0 border-t border-line pb-[env(safe-area-inset-bottom)]", [
+                tab("find", "search", find, place, false),
+                tab("list", "plus", "/new".into(), false, false),
+                tab("chats", "message-circle", "/chats".into(), here == "/chats", news && here != "/chats"),
+                tab("me", "user-round", "/me".into(), here == "/me", false),
+            ]));
         }
         let mut root = vec![div("absolute inset-0 flex flex-col overflow-hidden pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)]", col)];
-        if let Some(q) = &self.menu {
-            root.push(backdrop(|a| a.menu = None));
-            root.push(self.sidebar(q));
-        }
         if let Some(f) = &self.feedback {
             root.extend(modal("feedback", false, |a| a.feedback = None, feedback(f)));
         }
@@ -641,49 +661,6 @@ impl App {
         }
         root.extend(screens::prompts(self));
         div("relative w-full h-screen bg-ground", root)
-    }
-
-    fn sidebar(&self, q: &str) -> Node {
-        let hits = screens::nav_search(q);
-        let mut list = vec![];
-        let row = |i: &'static screens::Nav, first: bool| {
-            let on = screens::is_active(i, self.here());
-            div(format!("flex items-start gap-2.5 px-3 py-2 {} {}", if first { "bg-panel" } else { "" }, if on { "text-accent" } else { "text-ink" }), [
-                icon(i.icon, 16.0, if on { "mt-0.5" } else { "mt-0.5 text-mute" }),
-                div("min-w-0", [
-                    div("flex items-center gap-1.5 text-[13px] leading-tight", [
-                        t("", i.label),
-                        if i.auth && !self.signed_in() { t("text-[12px] text-faint", "account") } else { none() },
-                    ]),
-                    t("mt-0.5 text-[12px] text-mute", i.line),
-                ]),
-            ]).go(i.href)
-        };
-        if q.trim().is_empty() {
-            let first = hits.first().map(|i| i.href);
-            for (g, title) in [("talk", "find"), ("you", "yours"), ("read", "about")] {
-                list.push(t("eyebrow px-3 pb-1 pt-2", title));
-                list.extend(hits.iter().filter(|i| i.group == g).map(|i| row(i, Some(i.href) == first)));
-            }
-        } else {
-            list.extend(hits.iter().enumerate().map(|(n, i)| row(i, n == 0)));
-        }
-        if hits.is_empty() {
-            list.push(t("px-3 py-6 text-[12.5px] text-faint", "nothing here by that name."));
-        }
-        div("layer anim-drawer absolute inset-y-0 left-0 w-[min(340px,88vw)] border-r border-line bg-panel-solid", [
-            div("flex h-full flex-col pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]", [
-                div("flex items-center gap-2 border-b border-line px-3 py-2.5", [
-                    icon("search", 15.0, "text-mute"),
-                    field("min-w-0 flex-1 text-[13px] max-sm:text-[16px] placeholder:text-faint", Field { key: "menu".into(), value: q.into(), hint: "search pages".into(), kind: 4, ..Default::default() }),
-                    div("-my-2 -mr-1 flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-ink-soft", [icon("x", 16.0, "")]).tap(|a| {
-                        a.menu = None;
-                        a.dirty = true;
-                    }).label("close"),
-                ]),
-                div("min-h-0 flex-1 overflow-y-auto py-2", list).key("menu"),
-            ]),
-        ]).tap(|_| {}).key("drawer")
     }
 }
 

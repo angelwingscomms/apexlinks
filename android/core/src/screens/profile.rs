@@ -118,21 +118,22 @@ pub struct Mute {
 pub trait HasMute: Page {
     fn mute(&mut self) -> &mut Mute;
 }
-pub fn mute_button<P: HasMute>(m: &Mute, label: &str) -> Node {
-    div("btn px-3 py-2 text-[12px] max-sm:w-11 max-sm:px-0 disabled:opacity-50", [icon(if m.on { "bell-off" } else { "bell" }, 14.0, "")]).tap(on(|p: &mut P, a| {
+pub fn mute_tap<P: HasMute>(p: &mut P, a: &mut App) {
+    let m = p.mute();
+    if !m.on {
+        m.open = true;
+        return;
+    }
+    m.busy = true;
+    let u = format!("/api/mute?target={}", net::enc(&m.target));
+    a.api::<P>("DELETE", u, Value::Null, |p, _, r| {
         let m = p.mute();
-        if !m.on {
-            m.open = true;
-            return;
-        }
-        m.busy = true;
-        let u = format!("/api/mute?target={}", net::enc(&m.target));
-        a.api::<P>("DELETE", u, Value::Null, |p, _, r| {
-            let m = p.mute();
-            m.busy = false;
-            m.on &= !r.ok();
-        });
-    })).off(m.busy).label(format!("{} {label}", if m.on { "unmute" } else { "mute" }))
+        m.busy = false;
+        m.on &= !r.ok();
+    });
+}
+pub fn mute_button<P: HasMute>(m: &Mute, label: &str) -> Node {
+    div("btn px-3 py-2 text-[12px] max-sm:w-11 max-sm:px-0 disabled:opacity-50", [icon(if m.on { "bell-off" } else { "bell" }, 14.0, "")]).tap(on(mute_tap::<P>)).off(m.busy).label(format!("{} {label}", if m.on { "unmute" } else { "mute" }))
 }
 pub fn mute_box<P: HasMute>(m: &Mute, label: &str) -> Vec<Node> {
     if !m.open {

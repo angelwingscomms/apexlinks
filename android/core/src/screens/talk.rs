@@ -2,7 +2,7 @@
 //! (src/routes/~[handle]/+page.svelte). The rows are src/lib/components/MessageRow.svelte.
 use super::ask::{self, Ask};
 use super::parts::*;
-use super::profile::{HasMute, Mute, mute_box, mute_button};
+use super::profile::{HasMute, Mute, mute_box, mute_tap};
 use super::*;
 use crate::app::{modal, on};
 use crate::call;
@@ -21,6 +21,7 @@ enum Sheet {
     Sticker,
     Forward(Value),
     About,
+    More,
     Edit,
     View(View),
 }
@@ -645,6 +646,9 @@ impl Page for Talk {
         (self.mute.on, self.mute.target, self.mute.kind) = (d["muted"] == true, self.id.clone(), if self.room { "r" } else { "u" });
         self.quotes(a);
         self.read(a);
+        if let Some(uid) = a.stack.iter().find(|o| o.path == "/chats").map(|o| o.uid) {
+            a.with::<super::chats::Chats>(Some(uid), |p, _| p.saw(&self.id));
+        }
         if !first {
             return;
         }
@@ -754,21 +758,13 @@ impl Page for Talk {
             .label(match (dm, video) { (true, false) => "voice call", (true, true) => "video call", (false, false) => "join the call", _ => "join with video" })
             .tap(on(move |p: &mut Talk, a| call::begin(a, p.room, p.id.clone(), p.name.clone(), p.g["members"].clone(), p.names.clone(), p.online, video)));
         let idle = a.call.is_none();
-        if dm {
-            tools.extend([ask::button(), mute_button::<Talk>(&self.mute, "notifications from this person")]);
+        if dm || self.member() {
             if idle {
                 tools.extend([ring(false), ring(true)]);
             }
+            tools.push(div("-mr-2.5 flex h-11 w-11 items-center justify-center text-ink-soft", [icon("ellipsis-vertical", 18.0, "")]).label("more").tap(on(|p: &mut Talk, _| p.sheet = Sheet::More)));
         } else {
-            if self.member() {
-                if idle {
-                    tools.extend([ring(false), ring(true)]);
-                }
-                tools.extend([ask::button(), mute_button::<Talk>(&self.mute, "notifications for this room")]);
-            }
-            tools.push(if self.owner() { t("btn max-sm:hidden", "edit").tap(on(|p: &mut Talk, _| p.edit_room())) }
-                else if self.member() { t("btn max-sm:hidden", "leave").tap(on(|p: &mut Talk, a| p.join(a, "leave"))) }
-                else { t("btn btn-amber", "join").tap(on(|p: &mut Talk, a| p.join(a, "join"))) });
+            tools.push(t("btn btn-amber", "join").tap(on(|p: &mut Talk, a| p.join(a, "join"))));
         }
         let up = if dm { "/chats" } else { "/rooms" };
         let title = div("flex min-w-0 flex-1 flex-col gap-0.5", [
@@ -889,6 +885,7 @@ impl Page for Talk {
             Sheet::Sticker => modal(if self.room { "sticker" } else { "stickers" }, false, shut(), self.sticker_box()),
             Sheet::Forward(_) => modal("forward to…", false, shut(), self.forward_box()),
             Sheet::About => modal(self.name.clone(), false, shut(), self.about()),
+            Sheet::More => self.more(a),
             Sheet::Edit => modal("edit room", false, shut(), self.room_form(a)),
             Sheet::View(v) => vec![self.viewer(v)],
         });
@@ -984,6 +981,23 @@ impl Talk {
     }
 
     /// src/lib/components/MessageMenu.svelte
+    /// everything a chat can do besides calling
+    fn more(&self, a: &App) -> Vec<Node> {
+        let row = |pic: &'static str, name: &'static str, f: fn(&mut Talk, &mut App)| div("flex min-h-11 items-center gap-3 px-4 text-[14px] text-ink", [icon(pic, 16.0, "text-ink-soft"), t("", name)]).tap(on(move |p: &mut Talk, a| {
+            p.sheet = Sheet::None;
+            f(p, a);
+        }));
+        vec![
+            div("layer absolute inset-0", []).key("menu-back").tap(on(|p: &mut Talk, _| p.sheet = Sheet::None)),
+            div(format!("layer absolute top-[{:.1}px] right-2 w-[200px] flex flex-col overflow-hidden rounded-[16px] border border-line-2 bg-panel-solid py-1.5", a.e.safe[0] + 54.0), [
+                row("sparkles", "ask AI", |p, _| p.ask.open = true),
+                row(if self.mute.on { "bell" } else { "bell-off" }, if self.mute.on { "unmute" } else { "mute" }, mute_tap::<Talk>),
+                if !self.room { none() }
+                else if self.owner() { row("pencil", "edit room", |p, _| p.edit_room()) }
+                else { row("log-out", "leave room", |p, a| p.join(a, "leave")) },
+            ]).key("more"),
+        ]
+    }
     fn menu(&self, a: &App, key: &str, at: &[f32; 4]) -> Vec<Node> {
         let Some(m) = self.msgs.iter().find(|m| row_key(m) == key) else { return vec![] };
         let items = self.actions(m);
@@ -1103,11 +1117,6 @@ impl Talk {
         let g = &self.g;
         let spot = Place::line(g);
         vec![div("flex flex-col gap-4", [
-            if self.owner() { t("btn self-start sm:hidden", "edit room").tap(on(|p: &mut Talk, _| p.edit_room())) }
-            else if self.member() { t("btn self-start sm:hidden", "leave room").tap(on(|p: &mut Talk, a| {
-                p.sheet = Sheet::None;
-                p.join(a, "leave");
-            })) } else { none() },
             if s(g, "description").is_empty() { t("text-[14px] text-faint", "no description yet.") } else { t("text-[14.5px] leading-[1.6] text-ink-soft", s(g, "description").to_string()) },
             if spot.is_empty() { none() } else { div("flex items-baseline gap-3", [t("eyebrow w-[100px] shrink-0", "location"), t("text-[14px] text-ink", spot)]) },
             div("flex items-baseline gap-3", [t("eyebrow w-[100px] shrink-0", "members"), t("text-[14px] text-ink", super::rooms::members(g).to_string())]),

@@ -173,8 +173,6 @@ impl Page for Rooms {
         let know = a.signed_in();
         div("", [
             div("mb-8", [
-                t("eyebrow", "your rooms"),
-                rich("display mt-2 mb-5 text-[clamp(24px,4vw,34px)] leading-[0.98] whitespace-pre-line", [run("", "find a "), run("text-accent", "room"), run("", "\nor start one.")]),
                 div("flex gap-2 sm:gap-3", [
                     div("relative min-w-0 flex-1", [
                         field("field w-full py-2.5 pr-3 pl-9", Field { key: "q".into(), value: self.q.clone(), hint: "search rooms by what they're about…".into(), kind: 4, ..Default::default() }),

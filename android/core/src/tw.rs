@@ -478,3 +478,30 @@ impl Sty {
         Some(())
     }
 }
+#[cfg(test)]
+mod test {
+    use super::*;
+    /// a class word the painter does not know would be dropped without a sound
+    #[test]
+    fn every_class_is_known() {
+        const FREE: &[&str] = &["font-display", "bg-transparent", "outline-none", "uppercase", "italic"];
+        let e = Env { d: 1.0, w: 412.0, h: 900.0, safe: [0.0; 4], light: false };
+        let mut bad = std::collections::BTreeSet::new();
+        for f in std::fs::read_dir("src").unwrap().chain(std::fs::read_dir("src/screens").unwrap()) {
+            let f = f.unwrap().path();
+            let Ok(all) = std::fs::read_to_string(&f) else { continue };
+            for made in ["div(\"", " t(\"", "(t(\"", "[t(\"", "rich(\"", "run(\"", "img(\"", "field(\"", "(b(\""] {
+                for (i, _) in all.match_indices(made) {
+                    let cls = all[i + made.len()..].split('"').next().unwrap();
+                    for c in cls.split_whitespace().filter(|c| !c.contains(['{', '}']) && comp(c).is_none() && !FREE.contains(c)) {
+                        let w = c.rsplit_once(':').map_or(c, |x| if c.starts_with('[') || x.0.contains('[') { c } else { x.1 });
+                        if Sty::new().apply(&e, w.trim_start_matches('!')).is_none() {
+                            bad.insert(format!("{c} in {}", f.display()));
+                        }
+                    }
+                }
+            }
+        }
+        assert!(bad.is_empty(), "{bad:#?}");
+    }
+}

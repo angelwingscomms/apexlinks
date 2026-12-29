@@ -55,7 +55,7 @@ impl Page for Login {
     fn enter(&mut self, a: &mut App, k: &str) {
         if k == "email" { java::focus("pw", -1) } else { self.send(a) }
     }
-    fn view(&self, _: &App) -> Node {
+    fn view(&self, a: &App) -> Node {
         let n = &self.next;
         let (head, sub) = if n.starts_with("/new") {
             ("post your\nlisting", "sign in or create an account to post your listing.")
@@ -66,7 +66,7 @@ impl Page for Login {
         };
         let q: Vec<String> = [("c", &self.code), ("next", n)].iter().filter(|x| !x.1.is_empty()).map(|(k, v)| format!("{k}={}", net::enc(v))).collect();
         let google = if q.is_empty() { "/google".into() } else { format!("/google?{}", q.join("&")) };
-        div("mx-auto mt-[8vh] max-w-[380px]", [
+        div("mx-auto mt-[3vh] max-w-[380px]", [
             t("eyebrow", "apexlinks"),
             t("display mt-4 whitespace-pre-line text-[clamp(26px,5vw,38px)] leading-[0.96]", if self.join { "create\naccount" } else { head }),
             t("mt-5 text-[13px] leading-[1.6] text-ink-soft", sub),
@@ -87,6 +87,7 @@ impl Page for Login {
                 run("", "18 or older. by continuing you accept the "), run("text-accent", "terms").go("/terms"),
                 run("", " and "), run("text-accent", "privacy notes").go("/privacy"), run("", "."),
             ]),
+            parts::foot(a),
         ])
     }
 }

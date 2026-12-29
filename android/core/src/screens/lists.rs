@@ -35,22 +35,13 @@ impl Page for Lists {
         let shown = arrange(&self.d["l"], &self.near.here, self.near.by);
         let rough = self.near.here["ip"] == true;
         let q = s(&self.d, "q");
-        let intro = if self.k == "p" {
-            "browse things people make and sell, message them directly, or list your own for free."
-        } else {
-            "find someone who can help and message them directly — or post what you do for free."
-        };
         let new = format!("/new?k={}", self.k);
         let how = if self.k == "p" {
             "every product here is listed by a real person who makes or sells it: handmade goods, food, art, clothing, gadgets and small-batch things you will not find in a supermarket. each listing page has the full description, the price if one is set, the place it ships from, and the owner's handle."
         } else {
             "every service here is offered by a real person: repairs, design, tutoring, photography, cleaning, coding, catering and more. each listing page has what they do, the price if one is set, the area they work in, and the owner's handle."
         };
-        div("mx-auto max-w-[900px] space-y-6 py-4", [
-            div("flex flex-wrap items-start justify-between gap-5", [
-                div("space-y-3", [t("h1", format!("{name}s")), t("max-w-prose text-base leading-relaxed text-ink-soft", intro)]),
-                div("btn btn-amber min-h-11", [icon("plus", 16.0, ""), t("", format!("post a {name}"))]).go(new.clone()),
-            ]),
+        div("mx-auto max-w-[900px] space-y-6 pb-4", [
             div("flex gap-2", [
                 field("field min-h-11 min-w-0 flex-1 text-base", Field { key: "q".into(), value: self.q.clone(), hint: "what are you looking for?".into(), max: 200, kind: 4, ..Default::default() }),
                 div("btn min-h-11", [icon("search", 16.0, "")]).tap(|a| a.enter("q")).label("search"),

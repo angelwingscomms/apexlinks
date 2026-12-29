@@ -20,9 +20,6 @@ struct Said {
     show: bool,
 }
 
-pub fn button() -> Node {
-    div("btn btn-ghost flex items-center gap-1.5 text-[13px] max-sm:w-11 max-sm:px-0", [icon("sparkles", 15.0, ""), t("max-sm:hidden", "AI")]).label("ask AI about this chat").tap(on(|p: &mut Talk, _| p.ask.open = true))
-}
 pub fn send(p: &mut Talk, a: &mut App) {
     let q = p.ask.q.trim().to_string();
     if q.is_empty() || p.ask.busy {

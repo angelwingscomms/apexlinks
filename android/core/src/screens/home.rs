@@ -66,7 +66,8 @@ impl Home {
     fn show(&mut self, a: &mut App, key: String, d: Value) {
         self.found = d;
         self.loading = false;
-        if let Some(o) = a.stack.last_mut() {
+        let uid = a.uid();
+        if let Some(o) = a.stack.iter_mut().find(|o| o.uid == uid) {
             o.path = if key.is_empty() { "/".into() } else { format!("/?q={}", net::enc(&key)) };
         }
         self.shown_q = key;
@@ -218,7 +219,7 @@ impl Page for Home {
 
         let first = if a.e.w >= 640.0 { "find what you need,\nnear you or " } else { "find what you need, near you or " };
         div("mx-auto w-full max-w-[900px] pb-16", [
-            div("pt-8 sm:pt-14", [
+            div("sm:pt-8", [
                 rich("display text-[clamp(32px,6vw,56px)] whitespace-pre-line", [run("", first), run("text-accent", "anywhere.")]),
                 div("relative mt-7", [
                     div("flex w-full items-center h-[60px] pl-[48px] pr-[56px] rounded-[16px] border border-line-2 bg-panel-solid focus-within:border-accent focus-within:ring-accent-soft", [

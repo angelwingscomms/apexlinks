@@ -796,11 +796,13 @@ fn snug(a: u16, b: u16) -> f32 {
 fn measure(it: &mut Item, known: Size<Option<f32>>, avail: Size<AvailableSpace>, d: f32, c: &RefCell<Cache>, j: &dyn Wrap) -> (Size<f32>, Option<f32>) {
     let lh = it.inh.line() * d;
     let base = baseline(it.inh.fs * d, lh);
+    // a width already settled counts the padding; the room left does not
+    let set = known.width.map(|w| if let AvailableSpace::Definite(a) = avail.width { w.min(a.max(0.0)) } else { w });
     match &it.n.kind {
         Kind::Text(_) => {
             let one = it.para.get_or_insert_with(|| wrap(&Item { n: it.n, s: it.s.clone(), inh: it.inh, runs: it.runs.clone(), para: None, clip: None }, None, d, c, j)).clone();
             let up = |w: f32| (w * 64.0).ceil() / 64.0;
-            let w = known.width.unwrap_or_else(|| match avail.width {
+            let w = set.unwrap_or_else(|| match avail.width {
                 AvailableSpace::MaxContent => up(one.w),
                 AvailableSpace::MinContent if it.inh.ws == 1 => if it.s.clamp > 0 { 0.0 } else { up(one.w) },
                 // long words may break anywhere, so a box can shrink to one letter
@@ -813,7 +815,7 @@ fn measure(it: &mut Item, known: Size<Option<f32>>, avail: Size<AvailableSpace>,
             (Size { width: w, height: known.height.unwrap_or(n as f32 * lh) }, (n > 0).then_some(base))
         }
         Kind::Field(f) => {
-            let w = known.width.unwrap_or(match avail.width {
+            let w = set.unwrap_or(match avail.width {
                 AvailableSpace::Definite(w) => w,
                 AvailableSpace::MinContent => 0.0,
                 AvailableSpace::MaxContent => 180.0 * d,
@@ -829,5 +831,27 @@ fn measure(it: &mut Item, known: Size<Option<f32>>, avail: Size<AvailableSpace>,
 impl Clone for Run {
     fn clone(&self) -> Run {
         Run { s: self.s.clone(), cls: self.cls.clone(), tap: self.tap.clone() }
+    }
+}
+#[cfg(test)]
+mod tests {
+    use super::*;
+    struct Ten;
+    impl Wrap for Ten {
+        fn rule(&self, s: &str, _: &[f32]) -> Vec<f32> {
+            vec![10.0; s.encode_utf16().count()]
+        }
+    }
+    /// four words of 40 in a box of 100: two fit on a line, but one when 20 of it is padding
+    #[test]
+    fn padded_text_gets_all_its_lines() {
+        let e = Env { d: 1.0, w: 100.0, h: 500.0, safe: [0.0; 4], light: false };
+        let c = RefCell::new(Cache::default());
+        for text in [t("px-2.5 text-[10px]", "aaaa bbbb cccc dddd"), t("text-[10px]", "aaaa bbbb cccc dddd")] {
+            let padded = text.cls.contains("px-");
+            let root = div("flex flex-col gap-0 w-full", [text, div("h-16 w-16 shrink-0", []).tap(|_| {})]);
+            let l = Ui::show(e, &c, &Ten, &root, "");
+            assert_eq!(l[0].hits[0].r[1], if padded { 60.0 } else { 30.0 });
+        }
     }
 }

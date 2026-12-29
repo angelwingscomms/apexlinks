@@ -401,8 +401,7 @@ impl Page for Me {
             _ => t("text-[11px] text-mute", "notifications are not supported on this phone"),
         };
         let mut out = vec![
-            t("eyebrow", "your card"),
-            t("display mt-3 mb-6 text-[clamp(24px,4vw,34px)]", if title.is_empty() { "profile".to_string() } else { title.into() }),
+            t("display mb-6 text-[clamp(24px,4vw,34px)]", if title.is_empty() { "profile".to_string() } else { title.into() }),
             t("text-[13px] -mt-6 mb-3 flex min-h-11 w-fit items-center text-accent underline underline-offset-[4px] decoration-accent/40", "view profile").go(profile_url(&self.name, s(d, "id"))),
             div("flex flex-col gap-2", form),
             div("card mt-4", [
@@ -441,6 +440,7 @@ impl Page for Me {
                 ]),
             ]));
         }
+        out.push(foot(a));
         div("mx-auto max-w-[560px]", out)
     }
 }

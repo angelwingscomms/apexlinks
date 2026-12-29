@@ -244,7 +244,7 @@ fn one(tag: &Tag, prose: bool) -> Node {
                 let c = class(t0, prose);
                 let mut k = k;
                 k.cls = "".into();
-                let mark = if tag.name == "ol" { t("absolute top-0 right-full whitespace-pre", format!("{n}. ")) } else { t("disc absolute top-0 left-0", "•") };
+                let mark = if tag.name == "ol" { t("absolute top-0 right-full whitespace-nowrap", format!("{n}. ")) } else { t("disc absolute top-0 left-0", "•") };
                 kids.push(div(format!("relative {c}"), [mark, k]));
             }
         }

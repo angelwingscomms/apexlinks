@@ -18,57 +18,12 @@ use crate::ui::*;
 use crate::{java, net};
 use serde_json::{Value, json};
 
-// ---- every door in the app, as in src/lib/nav.ts ----
+// ---- the main screens ----
 
-pub struct Nav {
-    pub href: &'static str,
-    pub label: &'static str,
-    pub short: &'static str,
-    pub icon: &'static str,
-    pub line: &'static str,
-    pub group: &'static str,
-    pub auth: bool,
-    pub cta: bool,
-    keys: &'static str,
-}
-const fn nav(href: &'static str, label: &'static str, icon: &'static str, line: &'static str, group: &'static str, keys: &'static str) -> Nav {
-    Nav { href, label, short: label, icon, line, group, auth: false, cta: false, keys }
-}
-static NAV: [Nav; 12] = [
-    nav("/", "home", "house", "search for anything you need.", "talk", "search discover start tags interests"),
-    Nav { cta: true, ..nav("/new", "list", "plus", "sell or offer something, free.", "you", "sell offer add post listing new") },
-    Nav { auth: true, ..nav("/chats", "chats", "message-circle", "direct messages and calls.", "you", "messages dm inbox photos calls") },
-    nav("/services", "services", "briefcase-business", "hire someone for a job.", "talk", "work hire freelance offer skills"),
-    nav("/products", "products", "package", "buy what people make and sell.", "talk", "product shop sell buy store make"),
-    nav("/rooms", "rooms", "messages-square", "group chats and calls by topic.", "talk", "groups communities topics"),
-    Nav { short: "me", auth: true, ..nav("/me", "your profile", "user-round", "your profile and settings.", "you", "profile account settings pin tags interests") },
-    nav("/blog", "blog", "newspaper", "short guides.", "read", "writing posts news"),
-    nav("/about", "about", "info", "who runs this, and where.", "read", "about company contact address press who"),
-    nav("/pricing", "pricing", "badge-dollar-sign", "free to use, zero commission.", "read", "price cost free commission"),
-    nav("/terms", "terms", "scroll-text", "what is allowed here.", "read", "rules legal age"),
-    nav("/privacy", "privacy", "shield-check", "what we keep, and deleting it.", "read", "data delete legal"),
-];
-pub fn bar() -> impl Iterator<Item = &'static Nav> {
-    ["/", "/services", "/products", "/new", "/chats", "/me"].iter().map(|h| NAV.iter().find(|n| n.href == *h).unwrap())
-}
-pub fn is_active(i: &Nav, here: &str) -> bool {
-    if i.href == "/" { here == "/" } else { here.starts_with(i.href) }
-}
-pub fn nav_search(q: &str) -> Vec<&'static Nav> {
-    let n = q.trim().to_lowercase();
-    let rank = |i: &Nav| {
-        let keys = || i.keys.split(' ');
-        if n.is_empty() || i.label.starts_with(&n) { Some(0) }
-        else if keys().any(|k| k.starts_with(&n)) { Some(1) }
-        else if i.label.contains(&n) { Some(2) }
-        else if keys().any(|k| k.contains(&n)) { Some(3) }
-        else if i.line.to_lowercase().contains(&n) { Some(4) }
-        else if i.href[1..].starts_with(&n) { Some(5) }
-        else { None }
-    };
-    let mut v: Vec<_> = NAV.iter().filter_map(|i| rank(i).map(|r| (r, i))).collect();
-    v.sort_by_key(|x| x.0);
-    v.into_iter().map(|x| x.1).collect()
+/// what the find tab holds
+pub const PLACES: [(&str, &str); 4] = [("/", "all"), ("/products", "products"), ("/services", "services"), ("/rooms", "rooms")];
+pub fn is_root(p: &str) -> bool {
+    ["/chats", "/me"].contains(&p) || PLACES.iter().any(|x| x.0 == p)
 }
 
 // ---- which path is which screen ----

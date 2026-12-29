@@ -249,3 +249,19 @@ pub fn emoji_box(a: &App, pick: impl Fn(&mut App, &str) + Clone + 'static) -> Ve
     out.push(div("max-h-[min(60dvh,480px)] overflow-y-auto", list).key(("emoji", group, q.len())));
     vec![div("flex w-full flex-col", out)]
 }
+
+/// what the site keeps in its menu, as quiet rows at the foot of a page
+pub fn foot(a: &App) -> Node {
+    let row = |pic: &'static str, name: &'static str| div("flex min-h-12 items-center gap-3 text-[14px] text-ink-soft", [icon(pic, 17.0, ""), t("", name)]);
+    let to = |pic, name, href: &'static str| row(pic, name).go(href);
+    div("mt-8 flex flex-col", [
+        if a.e.light { row("moon", "dark theme") } else { row("sun", "light theme") }.tap(|a| a.flip()),
+        row("megaphone", "feedback").tap(|a| a.feedback()),
+        to("newspaper", "blog", "/blog"),
+        to("info", "about", "/about"),
+        to("badge-dollar-sign", "pricing", "/pricing"),
+        to("scroll-text", "terms", "/terms"),
+        to("shield-check", "privacy", "/privacy"),
+        if a.signed_in() { row("log-out", "sign out").tap(|a| a.sign_out()) } else { none() },
+    ])
+}

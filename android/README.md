@@ -3,6 +3,7 @@
 A native app. Rust decides, Android paints.
 
 - `core/` is the app: screens, layout, line breaking, network, cache, live socket, alerts, calls. Each screen in `core/src/screens/` follows one Svelte page and uses the same class words; `core/src/tw.rs` turns those into numbers and `core/src/ui.rs` lays them out.
+- The frame is the app's own, not the site's: four tabs (find, list, chats, me) and no top bar. It is in `core/src/app.rs`, the tabs in `core/src/screens/mod.rs`. Everything inside a page follows the site.
 - `app/` is one Android view that draws the numbers, plus what only Android can do: text boxes, pickers, camera, sound, notifications.
 - `tools/data.mjs` and `tools/icons.py` pack the site's lists and icons into `core/src/`. Run them again when those change.
 

@@ -12,6 +12,11 @@ pub struct Chats {
 fn id(c: &Value) -> &str {
     ["peer", "group", "name"].iter().map(|k| s(c, k)).find(|x| !x.is_empty()).unwrap_or("")
 }
+impl Chats {
+    pub fn saw(&mut self, who: &str) {
+        self.unread.remove(who);
+    }
+}
 impl HasFolders for Chats {
     fn folders(&mut self) -> &mut Folders {
         &mut self.f
@@ -37,7 +42,10 @@ impl Page for Chats {
     fn shown(&mut self, a: &mut App) {
         a.reload();
     }
-    fn heard(&mut self, _: &mut App, m: &Value) {
+    fn news(&self) -> bool {
+        self.convs.iter().any(|c| c["muted"] != true && self.unread.contains_key(id(c)))
+    }
+    fn heard(&mut self, a: &mut App, m: &Value) {
         if m["type"] != "msg" {
             return;
         }
@@ -50,7 +58,10 @@ impl Page for Chats {
         let name = old.as_ref().map(|c| s(c, "name").to_string()).unwrap_or_else(|| if !group && !s(m, "from_name").is_empty() { s(m, "from_name").into() } else { who.clone() });
         let text = if self.d["previews"] == true { s(m, "text") } else { "" };
         self.convs.insert(0, json!({ if group { "group" } else { "peer" }: who, "last": m["ts"], "preview": text, "name": name, "muted": old.is_some_and(|c| c["muted"] == true), "href": if group { format!("/~{who}") } else { format!("/chat/{who}") } }));
-        *self.unread.entry(who).or_default() += 1;
+        let open = if group { format!("/~{who}") } else { format!("/chat/{who}") };
+        if a.here() != open {
+            *self.unread.entry(who).or_default() += 1;
+        }
     }
     fn over(&self, _: &App) -> Vec<Node> {
         folder_box::<Chats>(&self.f, &self.convs.iter().map(|c| (id(c).to_string(), s(c, "name").to_string())).collect::<Vec<_>>(), "chats")
@@ -71,8 +82,7 @@ impl Page for Chats {
             ]).go(if !s(c, "href").is_empty() { s(c, "href").to_string() } else if !s(c, "group").is_empty() { format!("/~{}", s(c, "group")) } else { format!("/chat/{}", s(c, "peer")) })
         }).collect();
         div("", [
-            t("eyebrow mb-1", "recent threads"),
-            div("mt-3", [folder_bar::<Chats>(&self.f)]),
+            folder_bar::<Chats>(&self.f),
             if !s(&self.d, "hub_error").is_empty() {
                 t("mt-4 text-[13px] text-red-400", "chats unavailable — the realtime hub isn't reachable. try again shortly.")
             } else if !rows.is_empty() {
