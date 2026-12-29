@@ -1,0 +1,12 @@
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule: { interval: weekly }
+    groups:
+      all: { patterns: ['*'], update-types: [minor, patch] }
+  - package-ecosystem: cargo
+    directory: /android/core
+    schedule: { interval: weekly }
+    groups:
+      all: { patterns: ['*'], update-types: [minor, patch] }

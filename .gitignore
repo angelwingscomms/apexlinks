@@ -30,3 +30,12 @@ plan/seo_domination.plan.json
 try/
 
 .telegram-token
+
+# keys and logs
+*.p12
+*.jks
+*.keystore
+*.pem
+signing.properties
+.log
+.dev-logs/
