@@ -10,11 +10,12 @@ export const kv_bucket = (kv: KVNamespace): MediaBucket => ({
 	async get(key) {
 		const { value, metadata } = await kv.getWithMetadata<Meta>(key, 'stream');
 		if (!value) return null;
+		const body = value as unknown as ReadableStream;
 		return {
-			body: value as unknown as ReadableStream,
+			body,
 			httpEtag: `"${key}"`,
 			httpMetadata: metadata ?? undefined,
-			arrayBuffer: () => new Response(value).arrayBuffer(),
+			arrayBuffer: () => new Response(body).arrayBuffer(),
 			writeHttpMetadata(h) {
 				if (metadata?.contentType) h.set('content-type', metadata.contentType);
 				if (metadata?.cacheControl) h.set('cache-control', metadata.cacheControl);
