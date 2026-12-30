@@ -2,7 +2,11 @@ import { describe, it, expect } from 'vitest';
 import { load } from '../+layout.server';
 
 function event(pathname: string, user: unknown = null) {
-	return { locals: { user }, url: new URL(`https://x${pathname}`) } as unknown as Parameters<
+	return {
+		locals: { user },
+		url: new URL(`https://x${pathname}`),
+		untrack: <T>(fn: () => T) => fn()
+	} as unknown as Parameters<
 		typeof load
 	>[0];
 }

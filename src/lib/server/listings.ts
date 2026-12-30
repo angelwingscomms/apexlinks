@@ -1,4 +1,4 @@
-import { fail, redirect, type RequestEvent } from '@sveltejs/kit';
+import { fail, redirect, type Cookies, type RequestEvent } from '@sveltejs/kit';
 import { C, L, V, ensure, eq, f, new_id, type QEnv } from './qdrant';
 import {
 	hybrid_search,
@@ -18,6 +18,7 @@ import { intl } from '$lib/phone';
 import { MAX_PHOTOS } from '$lib/photo';
 import { valid_photo, drop_photos } from './photos';
 import { assert_session_current } from './hub_client';
+import { edge, edge_drop } from './edge';
 
 // Every product and service is one point in one collection: buyers think in needs, not in
 // which shelf a thing sits on, so one search, one form and one ranking serve both.
@@ -164,7 +165,6 @@ export const listings = {
 		} = {}
 	) {
 		if (q.length > 200) throw new ListingError(400, 'search must be 200 characters or less');
-		await ensure(env);
 		const must = [...(k ? [eq('k', k)] : []), ...(by ? [eq('u', by)] : [])];
 		const filter = must.length ? f(...must) : undefined;
 		if (!q) {
@@ -192,7 +192,6 @@ export const listings = {
 	/** one listing with its owner's handle, or null when it is gone or its owner is */
 	async get(env: QEnv, id: string): Promise<ListingView | null> {
 		if (!valid_id(id)) return null;
-		await ensure(env);
 		const point = await retrieve_one_col(env, L, id);
 		return point ? ((await views(env, [point], true))[0] ?? null) : null;
 	},
@@ -246,19 +245,36 @@ export const listings = {
 	}
 };
 
+/** what a card shows of a listing: two lines of the description, not all 2000 characters */
+export const card = (l: ListingView): ListingView =>
+	l.a.length > 240 ? { ...l, a: l.a.slice(0, 240) } : l;
+
+// after someone changes a listing: drop the kept shelves, and change a cookie so their own
+// browser stops reusing the pages it saved (every page varies on cookie)
+async function changed(cookies: Cookies, id: string) {
+	await edge_drop('latest', 'shelf/p', 'shelf/s', `listing/${id}`);
+	cookies.set('fresh', Date.now().toString(36), { path: '/', maxAge: 300, sameSite: 'lax' });
+}
+
 const message = (cause: unknown, fallback: string) =>
 	cause instanceof ListingError ? cause.message : fallback;
 const code = (cause: unknown) => (cause instanceof ListingError ? cause.c : 503);
 
 /** the browse page behind /products and /services: one kind, newest or closest in meaning */
 export function listing_routes(k: Kind, env: AiEnv) {
-	return async ({ url, cookies, platform, setHeaders }: RequestEvent) => {
-		setHeaders({ 'cache-control': 'private, no-store' });
+	return async ({ url, cookies, platform, locals, setHeaders }: RequestEvent) => {
 		const q = (url.searchParams.get('q') ?? '').trim();
 		const here = here_of(cookies, platform);
 		try {
-			return { l: await listings.list(env, { q, k }), q, e: '', here };
+			const l = q
+				? (await listings.list(env, { q, k })).map(card)
+				: await edge(`shelf/${k}`, locals.bg, async () =>
+						(await listings.list(env, { k })).map(card)
+					);
+			setHeaders({ 'cache-control': q ? 'private, no-store' : 'private, max-age=60' });
+			return { l, q, e: '', here };
 		} catch (cause) {
+			setHeaders({ 'cache-control': 'private, no-store' });
 			return {
 				l: [],
 				q,
@@ -272,7 +288,7 @@ export function listing_routes(k: Kind, env: AiEnv) {
 /** the save and remove actions; a saved listing opens on its own page, ready to share */
 export function listing_actions(env: AiEnv) {
 	return {
-		save: async ({ locals, platform, request }: RequestEvent) => {
+		save: async ({ locals, platform, request, cookies }: RequestEvent) => {
 			if (!locals.user || locals.user.is_device)
 				return fail(401, { e: 'sign in to list something' });
 			await assert_session_current(env, locals.x2_ws, locals.user, locals.session_v ?? 0);
@@ -289,6 +305,7 @@ export function listing_actions(env: AiEnv) {
 			}
 			// makes it searchable now when the model has room; the listing is saved either way
 			await catch_up(env);
+			await changed(cookies, id);
 			throw redirect(303, `/${noun(form.k as Kind)}s/${id}`);
 		},
 		/** the owner sends this listing to everyone who asked for it */
@@ -303,15 +320,16 @@ export function listing_actions(env: AiEnv) {
 			const { tell } = await import('./wants');
 			return { told: await tell(env, locals.x2_ws, locals.user, l) };
 		},
-		remove: async ({ locals, platform, request }: RequestEvent) => {
+		remove: async ({ locals, platform, request, cookies }: RequestEvent) => {
 			if (!locals.user) return fail(401, { e: 'sign in to manage your listings' });
 			await assert_session_current(env, locals.x2_ws, locals.user, locals.session_v ?? 0);
 			await guard(platform, 'RL_POST', locals.user.id);
+			const id = String((await request.formData()).get('i') ?? '');
 			try {
 				await listings.remove(
 					env,
 					locals.user.id,
-					String((await request.formData()).get('i') ?? ''),
+					id,
 					platform?.env?.MEDIA
 				);
 			} catch (cause) {
@@ -319,6 +337,7 @@ export function listing_actions(env: AiEnv) {
 					e: message(cause, 'could not remove your listing. try again.')
 				});
 			}
+			await changed(cookies, id);
 			throw redirect(303, '/');
 		}
 	};

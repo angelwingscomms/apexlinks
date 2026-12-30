@@ -16,7 +16,8 @@
 	import { CallMesh, media_error, VIDEO_FALLBACK, type CallSignal } from '$lib/call';
 	import CallOverlay from '$lib/components/CallOverlay.svelte';
 	import MuteButton from '$lib/components/MuteButton.svelte';
-	import EmojiPicker from '$lib/components/EmojiPicker.svelte';
+	// the emoji list is 1MB, so it is only fetched when someone opens the picker
+	const emoji_picker = () => import('$lib/components/EmojiPicker.svelte');
 	import StickerPicker from '$lib/components/StickerPicker.svelte';
 	import ForwardPicker from '$lib/components/ForwardPicker.svelte';
 	import { day_label } from '$lib/time';
@@ -837,7 +838,9 @@
 
 {#if reactingTo}
 	<Modal open onclose={() => (reactingTo = null)} title="react">
-		<EmojiPicker onselect={(e) => react(reactingTo!, e)} />
+		{#await emoji_picker() then { default: EmojiPicker }}
+			<EmojiPicker onselect={(e) => react(reactingTo!, e)} />
+		{/await}
 	</Modal>
 {/if}
 {#if reactionListFor}
@@ -861,7 +864,9 @@
 
 {#if emojiOpen}
 	<Modal open onclose={() => (emojiOpen = false)} title="emoji">
-		<EmojiPicker onselect={insertEmoji} />
+		{#await emoji_picker() then { default: EmojiPicker }}
+			<EmojiPicker onselect={insertEmoji} />
+		{/await}
 	</Modal>
 {/if}
 

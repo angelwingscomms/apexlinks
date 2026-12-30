@@ -14,6 +14,7 @@ import { HOST, MOVED, ORIGIN, is_private } from '$lib/seo';
 import { html_to_markdown } from '$lib/htmlmd';
 import { home_markdown } from '$lib/home_md';
 import { agent_view } from '$lib/agent';
+import { is_open, is_static } from '$lib/open';
 import { kv_bucket } from '$lib/server/kv_bucket';
 
 function devFetcher(): Fetcher {
@@ -177,7 +178,9 @@ export const handle: Handle = async ({ event, resolve }) => {
 		device_id = await decode_device_id(env.SECRET, raw_device);
 		if (!device_id) {
 			device_id = crypto.randomUUID();
-			event.cookies.set('device_id', await sign_device_id(env.SECRET, device_id), {
+			// only the api hands the cookie out: on a page it would change the visitor's cookies
+			// right after their first view and make their browser throw that page's cache away
+			if (url.pathname.startsWith('/api/')) event.cookies.set('device_id', await sign_device_id(env.SECRET, device_id), {
 				path: '/',
 				httpOnly: true,
 				maxAge: 60 * 60 * 24 * 400,
@@ -233,6 +236,11 @@ export const handle: Handle = async ({ event, resolve }) => {
 		}
 	}
 
+	// The root layout guards a full page load. A link clicked inside the app does not rerun it,
+	// so the same rule is applied here to the data request behind that click.
+	if (event.isDataRequest && !event.locals.user && !is_open(url.pathname))
+		throw redirect(302, `/login?next=${encodeURIComponent(url.pathname + url.search)}`);
+
 	let geo: App.Geo | null = null;
 	try {
 		const cf = event.platform?.cf;
@@ -271,6 +279,19 @@ export const handle: Handle = async ({ event, resolve }) => {
 		const vary = res.headers.get('vary');
 		if (!vary) res.headers.set('vary', 'Accept');
 		else if (!/\baccept\b/i.test(vary)) res.headers.set('vary', `${vary}, Accept`);
+	}
+	if (!building && event.locals.pin_on) {
+		// nothing behind an app lock may sit on disk
+		res.headers.set('cache-control', 'private, no-store');
+	} else if (!building && res.status === 200 && request.method === 'GET') {
+		// a client-side click on a page with no load of its own never gets this far
+		const cc = res.headers.get('cache-control');
+		if (is_static(url.pathname) && (!cc || event.isDataRequest))
+			res.headers.set('cache-control', 'private, max-age=300');
+		// signing in or out, sharing a spot and posting all change a cookie: a page saved before
+		// must not be shown after
+		if (/private, max-age/.test(res.headers.get('cache-control') ?? ''))
+			res.headers.append('vary', 'Cookie');
 	}
 	if (!building) {
 		// responses are ours to shape; these are cheap and true for every page

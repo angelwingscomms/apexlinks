@@ -1,41 +1,21 @@
 import { redirect } from '@sveltejs/kit';
 import type { LayoutServerLoad } from './$types';
+import { is_open } from '$lib/open';
 
 // pin_on stays optional so every page's data type keeps the shape it had before the lock
 // existed — an absent flag means the same thing as false everywhere it is read
 type Data = { user: App.Locals['user']; pin_on?: boolean };
 
-export const load: LayoutServerLoad = async ({ locals, url, route }): Promise<Data> => {
-	if (route?.id === null) return { user: null };
-	// watching is free; talking is what needs an account. Rooms, profiles and both searches
-	// are readable signed out, so a link shared with a stranger always lands somewhere real
-	// the landing page, products and services are the signed-out front doors
-	const open =
-		[
-			'/',
-			'/login',
-			'/rooms',
-			'/offline',
-			'/services',
-			'/products',
-			'/contact',
-			'/about',
-			'/pricing',
-			'/docs',
-			'/privacy',
-			'/terms'
-		].includes(url.pathname) ||
-		url.pathname.startsWith('/products/') ||
-		url.pathname.startsWith('/services/') ||
-		url.pathname.startsWith('/blog') ||
-		url.pathname.startsWith('/~') ||
-		url.pathname.startsWith('/@') ||
-		// the 308 shims for the old room urls, which a stranger may still be holding
-		url.pathname.startsWith('/rooms/') ||
-		url.pathname.startsWith('/groups/');
-	if (!locals.user && !open)
-		throw redirect(302, `/login?next=${encodeURIComponent(url.pathname + url.search)}`);
-	if (locals.user && url.pathname === '/login') throw redirect(302, '/');
+// The path is read untracked. Tracked, it made this load rerun on every link, so even /about
+// cost a round trip to the server just to be told who you are again. The consequences:
+// - signed-out clicks into private pages are turned away in hooks.server.ts instead
+// - anything that signs someone in or out must navigate with invalidateAll
+export const load: LayoutServerLoad = async ({ locals, url, route, untrack }): Promise<Data> => {
+	const { path, missing } = untrack(() => ({ path: url.pathname, missing: route?.id === null }));
+	if (missing) return { user: null };
+	if (!locals.user && !is_open(path))
+		throw redirect(302, `/login?next=${encodeURIComponent(path + url.search)}`);
+	if (locals.user && path === '/login') throw redirect(302, '/');
 	// A locked browser gets the shell of a signed-out visitor: no nav, no username, no avatar.
 	// The lock screen is the only page it can reach, and it must give away nothing about the
 	// account behind it beyond the one thing it has to ask for.

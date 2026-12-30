@@ -18,15 +18,23 @@ beforeEach(() => {
 });
 
 describe('/rooms page server', () => {
-	it('renders empty signed out', async () => {
-		const data = (await load({ locals: { user: null } } as any))!;
+	it('shows a guest the public rooms, kept briefly, and nothing of their own', async () => {
+		const setHeaders = vi.fn();
+		const data = (await load({ locals: { user: null }, setHeaders } as any))!;
 		expect(data.mine).toEqual([]);
 		expect(data.folders).toEqual([]);
-		expect(listGroupsMock).not.toHaveBeenCalled();
+		expect(data.rooms).toHaveLength(1);
+		expect(listGroupsMock).toHaveBeenCalledWith({});
+		expect(setHeaders).toHaveBeenCalledWith({ 'cache-control': 'private, max-age=60' });
 	});
 
-	it('returns the rooms the user belongs to', async () => {
-		const data = (await load({ locals: { user: { id: 'ada', username: 'ada' } } } as any))!;
+	it('returns the rooms the user belongs to, and lets no browser keep them', async () => {
+		const setHeaders = vi.fn();
+		const data = (await load({
+			locals: { user: { id: 'ada', username: 'ada' } },
+			setHeaders
+		} as any))!;
+		expect(setHeaders).not.toHaveBeenCalled();
 		expect(data.mine).toHaveLength(1);
 		expect(data.mine[0].id).toBe('g1');
 	});

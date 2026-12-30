@@ -26,7 +26,10 @@ cloudflare.emulate = () => {
 const config = {
 	preprocess: vitePreprocess(),
 	kit: {
-		adapter: cloudflare
+		adapter: cloudflare,
+		// the whole stylesheet is ~10KB compressed: inside the page it costs nothing, as a file it
+		// cost every first visit one more round trip before anything could be drawn
+		inlineStyleThreshold: 64_000
 	}
 };
 

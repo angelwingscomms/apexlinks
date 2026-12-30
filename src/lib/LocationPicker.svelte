@@ -21,7 +21,8 @@
 
 	// country-state-city ships ~635KB of country+state data (no cities — that dataset alone is
 	// 7.7MB, impractical to ship for a dropdown); dynamic-imported so it's a separate lazy chunk,
-	// never part of the initial page load or the Workers server bundle.
+	// never part of the initial page load or the Workers server bundle. It waits until the picker
+	// can be seen: every picker sits in a closed dialog, which mounts along with the page.
 	async function loadCountries() {
 		const { Country } = await import('country-state-city');
 		countries = Country.getAllCountries().map((c) => ({ isoCode: c.isoCode, name: c.name }));
@@ -39,9 +40,20 @@
 		}));
 	}
 
+	let root: HTMLElement;
 	onMount(() => {
-		loadCountries();
-		if (country) loadRegions(country);
+		const load = () => {
+			loadCountries();
+			if (country) loadRegions(country);
+		};
+		if (!('IntersectionObserver' in window)) return load();
+		const io = new IntersectionObserver((es) => {
+			if (!es.some((e) => e.isIntersecting)) return;
+			io.disconnect();
+			load();
+		});
+		io.observe(root);
+		return () => io.disconnect();
 	});
 
 	// country-driven, not a click handler: also fires when `country` is set programmatically
@@ -56,7 +68,7 @@
 	});
 </script>
 
-<div class="flex min-w-0 flex-wrap gap-3">
+<div bind:this={root} class="flex min-w-0 flex-wrap gap-3">
 	<div class="min-w-[160px] max-w-full flex-1">
 		<Select
 			bind:value={country}

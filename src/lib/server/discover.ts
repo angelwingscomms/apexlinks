@@ -1,7 +1,8 @@
 import { ensure, search, f, eq, ZV } from './qdrant';
 import { embed, type AiEnv } from './or';
 import { is_device_only } from './user';
-import { listings as store, type ListingView } from './listings';
+import { card, listings as store, type ListingView } from './listings';
+import { edge } from './edge';
 import { arrange, type Spot } from '$lib/near';
 import type { User } from '$lib/types';
 
@@ -31,10 +32,11 @@ export async function discover(
 	env: AiEnv,
 	q: string,
 	me?: string,
-	here?: Spot | null
+	here?: Spot | null,
+	bg?: (p: Promise<unknown>) => void
 ): Promise<Discover> {
+	if (!q) return latest(env, here ?? null, bg);
 	await ensure(env);
-	if (!q) return latest(env, here ?? null);
 	const vec = await embed(env, q, 'q');
 	if (vec === ZV || !vec.some((v) => v !== 0))
 		return { ...(await latest(env, here ?? null)), busy: true };
@@ -57,7 +59,15 @@ export async function discover(
 }
 
 /** what is close and new, for the page before anyone types: proof that people are here */
-async function latest(env: AiEnv, here: Spot | null): Promise<Discover> {
-	const all = (await safe(store.list(env, { limit: 60 }))).filter(worth);
+async function latest(
+	env: AiEnv,
+	here: Spot | null,
+	bg?: (p: Promise<unknown>) => void
+): Promise<Discover> {
+	const all = await safe(
+		edge('latest', bg, async () =>
+			(await store.list(env, { limit: 60 })).filter(worth).map(card)
+		)
+	);
 	return { people: [], listings: arrange(all, here, 'best').slice(0, 12) };
 }

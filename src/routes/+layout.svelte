@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { afterNavigate } from '$app/navigation';
+	import { warm } from '$lib/warm';
 	import { page } from '$app/stores';
 	import { dev } from '$app/environment';
 	import { onMount } from 'svelte';
@@ -69,6 +70,8 @@
 	let tab = $derived(place ? '/' : here);
 	// the listing form is a page of its own, with a way back, not a place to rest
 	let root = $derived(!!place || here === '/chats' || here === '/me');
+
+	$effect(() => warm(here, !data.user));
 
 	// the lock screen must reveal nothing about the account behind it
 	let bare = $derived(!data.user && !!data.pin_on);

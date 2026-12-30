@@ -121,7 +121,8 @@
 		});
 		if (res.ok) {
 			mine = [(await res.json()).g, ...mine.filter((m) => m.id !== g.id)];
-			goto(`/~${g.id}`);
+			// a guest's first join mints their session
+			goto(`/~${g.id}`, { invalidateAll: true });
 		}
 	}
 </script>

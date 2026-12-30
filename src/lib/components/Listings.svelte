@@ -44,7 +44,8 @@
 	{:else if shown.length}
 		<ul class="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
 			{#each shown as l (l.i)}
-				<li><ListingCard {l} rough={!!here?.ip} /></li>
+				<!-- cards below the fold are laid out only when they come near the screen -->
+				<li class="[contain-intrinsic-size:auto_130px] [content-visibility:auto]"><ListingCard {l} rough={!!here?.ip} /></li>
 			{/each}
 		</ul>
 	{:else}

@@ -27,7 +27,7 @@ export const load: PageServerLoad = async ({
 			? searched(platform, url.origin, q, me ?? locals.device_id ?? getClientAddress()).then(
 					(f) => ({ ...f, people: f.people.filter((p) => p.id !== me) })
 				)
-			: discover(env, q, me, here)
+			: discover(env, q, me, here, locals.bg)
 	).catch(() => ({ people: [], listings: [] }));
 	// the answer depends on where the viewer is, so only their own browser may keep it
 	setHeaders({

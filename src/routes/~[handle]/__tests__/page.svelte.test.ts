@@ -382,7 +382,7 @@ describe('reactions', () => {
 		globalThis.fetch = mockFetch;
 		renderWith([{ s: 'm', id: 'm1', c: 'g:g1', f: 'bob', t: '', gr: 'g1', x: 'hi', d: 100 }]);
 		await pick('react', 'hi');
-		const search = screen.getByPlaceholderText('search emoji…');
+		const search = await screen.findByPlaceholderText('search emoji…', {}, { timeout: 9000 });
 		await fireEvent.input(search, { target: { value: 'thumbs up' } });
 		await fireEvent.click(screen.getByTitle('thumbs up'));
 		expect(mockFetch).toHaveBeenCalledWith('/api/messages/m1/react', {

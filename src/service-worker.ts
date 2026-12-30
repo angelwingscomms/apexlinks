@@ -1,5 +1,5 @@
 /// <reference types="@sveltejs/kit" />
-import { build, files, version } from '$service-worker';
+import { files, version } from '$service-worker';
 import {
 	cache_mode,
 	cache_name,
@@ -23,7 +23,10 @@ import { set_badge } from '$lib/badge';
 declare const self: ServiceWorkerGlobalScope;
 
 const CACHE = cache_name(version);
-const PRECACHE = [...build, ...files, '/offline'];
+// Only what works offline from a standing start. Everything else is kept the first time it is
+// used: precaching the whole build pulled every emoji, country and screenshot (2.8MB) onto
+// each phone at sign-in.
+const PRECACHE = ['/offline', '/logo.svg', '/manifest.webmanifest', '/icons/icon-192.png', '/icons/badge-96.png'];
 
 self.addEventListener('install', (event) => {
 	event.waitUntil(

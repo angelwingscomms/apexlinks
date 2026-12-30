@@ -78,11 +78,9 @@
 
 @keyframes reveal {
 	from {
-		opacity: 0;
 		transform: translateY(10px);
 	}
 	to {
-		opacity: 1;
 		transform: none;
 	}
 }
@@ -184,11 +182,11 @@
 		@apply h-auto w-auto shrink-0 py-0;
 	}
 
-	/* staggered reveal (use style="--i:N") */
+	/* staggered reveal (use style="--i:N"). It only moves: fading in from nothing hid content
+	   that had already arrived for most of a second */
 	.reveal {
-		@apply opacity-0;
-		animation: reveal 0.7s var(--ease-studio) forwards;
-		animation-delay: calc((var(--i, 0)) * 60ms);
+		animation: reveal 0.45s var(--ease-studio) both;
+		animation-delay: calc((var(--i, 0)) * 20ms);
 	}
 }
 
