@@ -1,6 +1,6 @@
 <script lang="ts">
 	import Seo from '$lib/components/Seo.svelte';
-	import { onMount } from 'svelte';
+	import { onMount, untrack } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { LogIn, UserPlus } from '@lucide/svelte';
@@ -8,7 +8,20 @@
 
 	const REF_KEY = 'ref_code';
 
-	let mode = $state<'login' | 'register'>('login');
+	let { data } = $props();
+	// someone who followed a link inside another app is nearly always new
+
+	let mode = $state<'login' | 'register'>(untrack(() => (data.app ? 'register' : 'login')));
+	let copied = $state(false);
+	// android can hand the page to chrome; elsewhere copying the link is all that works
+	const chrome = $derived(
+		`intent://${page.url.host}${page.url.pathname}${page.url.search}#Intent;scheme=https;package=com.android.chrome;end`
+	);
+
+	async function copy() {
+		await navigator.clipboard.writeText(page.url.href);
+		copied = true;
+	}
 	let email = $state('');
 	let pw = $state('');
 	let msg = $state('');
@@ -84,16 +97,22 @@
 		{mode === 'login' ? HEAD[why] : 'create\naccount'}
 	</h1>
 	<p class="mt-5 text-[13px] leading-[1.6] text-ink-soft">
-		{SUB[why]}
+		{#if data.app}
+			use your email here. google sign-in doesn’t work inside {data.app}.
+		{:else}
+			{SUB[why]}
+		{/if}
 	</p>
 
-	<a class="btn btn-amber mt-5 w-full" href={google_href()}>continue with google</a>
+	{#if !data.app}
+		<a class="btn btn-amber mt-5 w-full" href={google_href()}>continue with google</a>
 
-	<div class="my-4 flex items-center gap-2.5 text-[12px] text-faint">
-		<span class="h-px flex-1 bg-line"></span>or<span class="h-px flex-1 bg-line"></span>
-	</div>
+		<div class="my-4 flex items-center gap-2.5 text-[12px] text-faint">
+			<span class="h-px flex-1 bg-line"></span>or<span class="h-px flex-1 bg-line"></span>
+		</div>
+	{/if}
 
-	<form onsubmit={submit} class="flex flex-col gap-2.5">
+	<form onsubmit={submit} class="flex flex-col gap-2.5" class:mt-5={data.app}>
 		<input type="email" placeholder="email" bind:value={email} required />
 		<input
 			type="password"
@@ -112,6 +131,14 @@
 	</form>
 
 	{#if msg}<p class="mt-2 text-[13px] text-[#e2674c]">{msg}</p>{/if}
+
+	{#if data.app && data.android}
+		<a class="btn mt-3 w-full" href={chrome}>use google in chrome instead</a>
+	{:else if data.app}
+		<button class="btn mt-3 w-full" type="button" onclick={copy}>
+			{copied ? 'copied. paste it in your browser' : 'copy link to use google in your browser'}
+		</button>
+	{/if}
 
 	<p class="mt-4 text-[13.5px] text-mute">
 		{mode === 'login' ? 'new to apexlinks?' : 'already a member?'}

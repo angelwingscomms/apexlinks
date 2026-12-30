@@ -159,3 +159,20 @@ describe('GET /google — fresh login/signup', () => {
 		expect(ensurePartnerCodeMock).toHaveBeenCalled();
 	});
 });
+
+describe('GET /google — inside another app', () => {
+	it('keeps an instagram visitor on the login page, with where they were going', async () => {
+		const event = {
+			url: new URL('https://x/google?next=%2Fnew'),
+			request: new Request('https://x/google', {
+				headers: { 'user-agent': 'Mozilla/5.0 (iPhone) Mobile/15E148 Instagram 390.0' }
+			}),
+			cookies: { get: vi.fn(), set: vi.fn(), delete: vi.fn() },
+			locals: { user: null }
+		} as unknown as Parameters<typeof GET>[0];
+		await expect(GET(event)).rejects.toMatchObject({
+			status: 302,
+			location: '/login?next=%2Fnew'
+		});
+	});
+});

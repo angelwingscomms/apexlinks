@@ -8,6 +8,7 @@ import { sign_in } from '$lib/server/signin';
 import { uuid_from } from '$lib/server/qdrant';
 import { attribute_referral, ensure_partner_code } from '$lib/server/partner';
 import { safe_next } from '$lib/safe_url';
+import { in_app } from '$lib/inapp';
 import { ws_relay } from '$lib/server/ws_auth';
 
 const google_client = async (origin: string) =>
@@ -17,7 +18,7 @@ const google_client = async (origin: string) =>
 		new URL('/google', origin).toString()
 	);
 
-export const GET: RequestHandler = async ({ url, cookies, locals }) => {
+export const GET: RequestHandler = async ({ url, cookies, locals, request }) => {
 	// forgot the pin: run the full google login again and drop the pin if it comes back as
 	// the same account. A signed-in user normally bounces straight home, so both legs of
 	// the reset have to be let through before that.
@@ -112,6 +113,10 @@ export const GET: RequestHandler = async ({ url, cookies, locals }) => {
 		if (cookies.get('pin_reset')) cookies.delete('pin_reset', { path: '/' });
 		throw redirect(302, safe_next(next, url.origin) ?? '/');
 	}
+
+	// inside instagram and the like google would only show an error: keep them here
+	if (!reset && in_app(request.headers.get('user-agent')))
+		throw redirect(302, `/login${url.search}`);
 
 	// start leg: optional ?c= from client, else keep existing ref cookie
 	const start_ref = (url.searchParams.get('c') ?? '').trim();
