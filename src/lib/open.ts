@@ -15,7 +15,7 @@ const EXACT = new Set([
 	'/terms'
 ]);
 // /rooms/ and /groups/ are the 308 shims for old room urls a stranger may still be holding
-const PREFIX = ['/products/', '/services/', '/blog', '/~', '/@', '/rooms/', '/groups/'];
+const PREFIX = ['/products/', '/services/', '/blog', '/~', '/@', '/rooms/', '/groups/', '/give/'];
 
 export const is_open = (path: string) => EXACT.has(path) || PREFIX.some((p) => path.startsWith(p));
 

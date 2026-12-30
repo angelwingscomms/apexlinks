@@ -14,6 +14,7 @@
 	import Tags from '$lib/components/Tags.svelte';
 	import { USERNAME_MAX } from '$lib/limits';
 	import Feedback from '$lib/components/Feedback.svelte';
+	import GiveShop from '$lib/components/GiveShop.svelte';
 	import ThemeToggle from '$lib/components/ThemeToggle.svelte';
 	import { MORE } from '$lib/nav';
 	import { ChevronRight, LogOut, Megaphone } from '@lucide/svelte';
@@ -346,6 +347,8 @@
 	</div>
 
 	<PinSettings pin={data.pin} />
+
+	{#if data.pin.has_pw && !data.pin.has_google}<GiveShop />{/if}
 
 	{#if data.partner_code}
 		<div class="card mt-4">

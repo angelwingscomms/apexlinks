@@ -8,6 +8,7 @@ import { sign_in } from '$lib/server/signin';
 import { uuid_from } from '$lib/server/qdrant';
 import { attribute_referral, ensure_partner_code } from '$lib/server/partner';
 import { safe_next } from '$lib/safe_url';
+import { take } from '$lib/server/give';
 import { ws_relay } from '$lib/server/ws_auth';
 
 const google_client = async (origin: string) =>
@@ -22,7 +23,11 @@ export const GET: RequestHandler = async ({ url, cookies, locals }) => {
 	// the same account. A signed-in user normally bounces straight home, so both legs of
 	// the reset have to be let through before that.
 	const reset = url.searchParams.get('reset') === 'pin' || cookies.get('pin_reset') === '1';
-	if (locals.user && !locals.user.is_device && !reset) throw redirect(302, '/');
+	// taking a shop someone made for you (/give): also let through, it ends in that account
+	const give = url.searchParams.has('code')
+		? (cookies.get('oauth_give') ?? '')
+		: (url.searchParams.get('give') ?? '');
+	if (locals.user && !locals.user.is_device && !reset && !give) throw redirect(302, '/');
 
 	const code = url.searchParams.get('code');
 	const state = url.searchParams.get('state');
@@ -67,6 +72,22 @@ export const GET: RequestHandler = async ({ url, cookies, locals }) => {
 				() => {}
 			);
 			throw redirect(302, '/lock?pending=1');
+		}
+
+		if (give) {
+			for (const c of ['oauth_give', 'oauth_state', 'oauth_verifier', 'oauth_next'])
+				cookies.delete(c, { path: '/' });
+			const got = await take(env, locals.x2_ws, give, gu as typeof gu & { email: string });
+			if (got === 'gone') throw error(410, 'this link was used already, or it is too old');
+			if (got === 'has_account')
+				throw error(409, 'you already have an apexlinks account with this google. use another one');
+			await ensure_partner_code(env, got.id);
+			await sign_in(env, locals.x2_ws, cookies, got.id, {
+				username: got.u,
+				picture: gu.picture,
+				email: gu.email
+			});
+			throw redirect(302, `/@${got.u}`);
 		}
 
 		let id: string;
@@ -134,6 +155,18 @@ export const GET: RequestHandler = async ({ url, cookies, locals }) => {
 			secure: url.protocol === 'https:'
 		});
 	}
+
+	// always set or cleared, so a link opened and left alone cannot join a later plain sign-in
+	const started = url.searchParams.get('give') ?? '';
+	if (started)
+		cookies.set('oauth_give', started, {
+			path: '/',
+			httpOnly: true,
+			maxAge: 600,
+			sameSite: 'lax',
+			secure: url.protocol === 'https:'
+		});
+	else if (cookies.get('oauth_give')) cookies.delete('oauth_give', { path: '/' });
 
 	const s = generateState();
 	const verifier = generateCodeVerifier();
