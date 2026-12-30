@@ -32,13 +32,35 @@ export async function shrink(file: File): Promise<{ f: Blob; t: Blob }> {
 	}
 }
 
+// twenty photos picked at once go up three at a time: a phone runs out of memory otherwise
+let going = 0;
+const waiting: (() => void)[] = [];
+async function turn<T>(fn: () => Promise<T>): Promise<T> {
+	if (going >= 3) await new Promise<void>((r) => waiting.push(r));
+	else going++;
+	try {
+		return await fn();
+	} finally {
+		const next = waiting.shift();
+		if (next) next();
+		else going--;
+	}
+}
+
 /** shrinks and uploads one photo; resolves to its id */
-export async function add_photo(file: File): Promise<string> {
+export const add_photo = (file: File): Promise<string> => turn(() => upload(file));
+
+async function upload(file: File): Promise<string> {
 	const { f, t } = await shrink(file);
 	const body = new FormData();
 	body.append('f', f);
 	body.append('t', t);
-	const r = await fetch('/api/photo', { method: 'POST', body });
+	let r = await fetch('/api/photo', { method: 'POST', body });
+	// too many in a minute is a reason to wait, not to lose the photo
+	for (let i = 0; r.status === 429 && i < 12; i++) {
+		await new Promise((ok) => setTimeout(ok, 6000));
+		r = await fetch('/api/photo', { method: 'POST', body });
+	}
 	if (!r.ok) throw new Error((await r.text().catch(() => '')) || 'upload failed');
 	return ((await r.json()) as { id: string }).id;
 }

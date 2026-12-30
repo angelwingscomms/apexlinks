@@ -9,7 +9,7 @@ import { assert_session_current } from '$lib/server/hub_client';
 export const POST: RequestHandler = async ({ request, locals, platform }) => {
 	if (!locals.user || locals.user.is_device) throw error(401, 'sign in to add photos');
 	await assert_session_current(env, locals.x2_ws, locals.user, locals.session_v ?? 0);
-	await guard(platform, 'RL_UPLOAD', locals.user.id);
+	await guard(platform, 'RL_PHOTO', locals.user.id);
 	const bucket = platform?.env?.MEDIA;
 	if (!bucket) throw error(503, 'photos are unavailable right now');
 	const form = await request.formData().catch(() => null);

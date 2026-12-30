@@ -4,4 +4,4 @@ import { listing_actions } from '$lib/server/listings';
 
 export const load = listing_page('p', env);
 const act = listing_actions(env);
-export const actions = { remove: act.remove, tell: act.tell };
+export const actions = { remove: act.remove, tell: act.tell, stock: act.stock };

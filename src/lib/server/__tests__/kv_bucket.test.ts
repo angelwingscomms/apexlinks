@@ -1,3 +1,4 @@
+import type { KVNamespace } from '@cloudflare/workers-types';
 import { describe, expect, it } from 'vitest';
 import { kv_bucket } from '../kv_bucket';
 

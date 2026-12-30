@@ -6,7 +6,7 @@ import { ensure } from '$lib/server/qdrant';
 import { is_muted } from '$lib/server/mute';
 import { uid_by_username } from '$lib/server/username';
 
-export const load: PageServerLoad = async ({ params, locals, setHeaders }) => {
+export const load: PageServerLoad = async ({ params, locals, url, setHeaders }) => {
 	if (!locals.user) throw error(401, 'auth');
 	setHeaders({ 'cache-control': 'private, no-store', 'x-robots-tag': 'noindex' });
 	await ensure(env);
@@ -21,6 +21,8 @@ export const load: PageServerLoad = async ({ params, locals, setHeaders }) => {
 		peer_name: params.username,
 		messages,
 		muted,
-		conv: conv_id(locals.user.id, peer)
+		conv: conv_id(locals.user.id, peer),
+		// a listing hands over what the buyer picked, ready to send
+		draft: (url.searchParams.get('text') ?? '').slice(0, 500)
 	};
 };

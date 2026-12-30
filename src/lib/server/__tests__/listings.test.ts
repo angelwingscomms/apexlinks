@@ -5,6 +5,7 @@ const turso = vi.hoisted(() => ({
 	retrieve_one_col: vi.fn(),
 	retrieve_many_col: vi.fn(),
 	upsert_col: vi.fn(),
+	set_payload_col: vi.fn(),
 	remove_col: vi.fn(),
 	scroll_col: vi.fn(),
 	hybrid_search: vi.fn()
@@ -122,6 +123,61 @@ describe('listings', () => {
 		turso.retrieve_one_col.mockResolvedValue({ id, payload: { ...stored, es: 0, em: 'n8' } });
 		await store.listings.save(env, owner, { ...form, i: id, a: stored.a, pa: '5', cu: 'NGN' });
 		expect(turso.upsert_col.mock.calls[0][2][0].payload).toMatchObject({ es: 0, em: 'n8' });
+	});
+
+	it('keeps sizes, colours and what is sold out when an older app edits without them', async () => {
+		const had = { ...stored, k: 'p', sz: ['S', 'M'], cl: ['red'], so: ['S|red'] };
+		turso.retrieve_one_col.mockResolvedValue({ id, payload: had });
+		await store.listings.save(env, owner, { ...form, k: 'p', i: id });
+		expect(turso.upsert_col.mock.calls[0][2][0].payload).toMatchObject({
+			sz: ['S', 'M'],
+			cl: ['red'],
+			so: ['S|red']
+		});
+		await store.listings.save(env, owner, { ...form, k: 'p', i: id, op: '{"sz":["M"]}' });
+		const { sz, cl, so } = turso.upsert_col.mock.calls[1][2][0].payload;
+		expect([sz, cl, so]).toEqual([['M'], undefined, undefined]);
+	});
+
+	it('gives a product priced only by size its lowest price', () => {
+		const op = JSON.stringify({ sz: ['30ml', '50ml'], sp: { '30ml': 5000, '50ml': 8000 } });
+		expect(store.parse(owner, { ...form, k: 'p', cu: 'NGN', op })).toMatchObject({ pa: 5000 });
+		expect(store.parse(owner, { ...form, k: 's', cu: 'NGN', op })).not.toHaveProperty('sz');
+	});
+
+	it('posts many at once in the order picked, or none when one is wrong', async () => {
+		const shared = { ...form, k: 'p', cu: 'NGN', op: '{"sz":["S","M"]}' };
+		const ids = await store.listings.save_many(env, owner, shared, [
+			{ n: 'red dress', pa: '15000', ph: '' },
+			{ n: 'blue dress', pa: '', ph: '' }
+		]);
+		expect(ids).toHaveLength(2);
+		const [a, b] = turso.upsert_col.mock.calls[0][2].map((p: { payload: object }) => p.payload);
+		expect(a).toMatchObject({ n: 'red dress', pa: 15000, sz: ['S', 'M'], u: owner });
+		expect(b).toMatchObject({ n: 'blue dress', sz: ['S', 'M'] });
+		expect(a.d).toBeGreaterThan(b.d);
+		turso.upsert_col.mockClear();
+		await expect(
+			store.listings.save_many(env, owner, shared, [{ n: 'ok' }, { n: '' }])
+		).rejects.toMatchObject({ c: 400, message: expect.stringMatching(/^number 2: /) });
+		for (const bad of [null, [], Array(21).fill({ n: 'x' })])
+			await expect(store.listings.save_many(env, owner, shared, bad)).rejects.toMatchObject({
+				c: 400
+			});
+		expect(turso.upsert_col).not.toHaveBeenCalled();
+	});
+
+	it('lets only the owner say what is sold out, and only of real choices', async () => {
+		turso.retrieve_one_col.mockResolvedValue({
+			id,
+			payload: { ...stored, k: 'p', sz: ['S', 'M'] }
+		});
+		expect(await store.listings.stock(env, owner, id, ['S|', 'XL|', 7])).toEqual(['S|']);
+		expect(turso.set_payload_col).toHaveBeenCalledWith(env, L, id, { so: ['S|'] });
+		await expect(store.listings.stock(env, 'attacker', id, ['S|'])).rejects.toMatchObject({
+			c: 403
+		});
+		expect(turso.set_payload_col).toHaveBeenCalledTimes(1);
 	});
 
 	it('rejects editing and deleting by anyone but the owner, and never writes', async () => {

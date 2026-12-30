@@ -1,3 +1,4 @@
+import { sold_out } from '$lib/options';
 import { json } from '@sveltejs/kit';
 import { norm, searched } from '$lib/server/searched';
 import { listing_path } from '$lib/links';
@@ -122,7 +123,7 @@ async function call_tool(
 	}));
 	const listing_lines = found.listings.map(
 		(l) =>
-			`- ${l.n} (${l.k === 'p' ? 'product' : 'service'}${l.pa !== undefined && l.cu ? `, ${l.pa} ${l.cu}` : ', ask price'}${l.pl ? `, ${l.pl}` : ''}) ${ORIGIN}${listing_path(l)} by @${l.h}\n  ${l.a.replace(/\s+/g, ' ').slice(0, 200)}`
+			`- ${l.n} (${l.k === 'p' ? 'product' : 'service'}${l.pa !== undefined && l.cu ? `, ${l.pa} ${l.cu}` : ', ask price'}${l.sz ? `, sizes ${l.sz.join('/')}` : ''}${l.cl ? `, colours ${l.cl.join('/')}` : ''}${sold_out(l) ? ', sold out' : ''}${l.pl ? `, ${l.pl}` : ''}) ${ORIGIN}${listing_path(l)} by @${l.h}\n  ${l.a.replace(/\s+/g, ' ').slice(0, 200)}`
 	);
 	const people_lines = found.people.map(
 		(p) =>

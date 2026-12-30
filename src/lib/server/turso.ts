@@ -159,7 +159,7 @@ export async function claim_unique(
 	return (res.rowsAffected ?? 0) > 0;
 }
 
-const SEARCH_FIELDS = ['t', 'x', 'a', 'n', 'c', 'st', 'co', 'ci', 'pl', 'i', 'tg', 'nm', 'ds', 'tgs', 'q'] as const;
+const SEARCH_FIELDS = ['t', 'x', 'a', 'n', 'c', 'st', 'co', 'ci', 'pl', 'i', 'tg', 'nm', 'ds', 'tgs', 'q', 'sz', 'cl'] as const;
 
 export function extract_search_text(payload: Record<string, unknown> | null | undefined): string {
 	if (!payload) return '';

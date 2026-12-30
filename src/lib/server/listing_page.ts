@@ -35,7 +35,8 @@ export function listing_page(k: Kind, env: QEnv) {
 			return { l, waiting: (await asked(env, l).catch(() => [])).length, more: [] };
 		}
 		// private: the page around the listing carries who is signed in
-		setHeaders({ 'cache-control': 'private, max-age=300' });
+		// short, because a size can sell out at any moment
+		setHeaders({ 'cache-control': 'private, max-age=60' });
 		// a few neighbours for a crawlable trail out of every listing: same kind first, same
 		// place preferred. a failure just hides the shelf, never the listing.
 		const all = await edge(`shelf/${k}`, locals.bg, async () =>

@@ -16,9 +16,11 @@
 	import ListingCard from '$lib/components/ListingCard.svelte';
 	import Seo from '$lib/components/Seo.svelte';
 	import ShopLink from '$lib/components/ShopLink.svelte';
+	import Stock from '$lib/components/Stock.svelte';
 	import { ORIGIN, SITE, clip } from '$lib/seo';
 	import { listing_path, noun } from '$lib/links';
-	import { money } from '$lib/money';
+	import { money, price_label } from '$lib/money';
+	import { COLOURS, price_from, price_of, sold_out } from '$lib/options';
 	import type { ListingView } from '$lib/server/listings';
 
 	let {
@@ -38,7 +40,7 @@
 	const name = $derived(noun(l.k));
 	const base = $derived(`/${name}s`);
 	const url = $derived(ORIGIN + listing_path(l));
-	const price = $derived(l.pa !== undefined && l.cu ? money(l.pa, l.cu) : '');
+	const price = $derived(price_label(l));
 	const desc = $derived(
 		l.a.replace(/\s+/g, ' ').slice(0, 155) ||
 			`${l.n}, ${l.k === 'p' ? 'sold' : 'offered'} by @${l.h}`
@@ -51,15 +53,47 @@
 		const room = 60 - tail.length - (extra ? extra.length + 3 : 0);
 		return clip(l.n, Math.max(room, 16)) + (extra ? ` · ${extra}` : '') + tail;
 	});
-	const offer = $derived(
-		l.pa !== undefined && l.cu
-			? { '@type': 'Offer', price: String(l.pa), priceCurrency: l.cu, url }
-			: null
-	);
+	const offer = $derived.by(() => {
+		const from = price_from(l);
+		if (!from || !l.cu) return null;
+		const base = { priceCurrency: l.cu, url };
+		if (!from.from) return { '@type': 'Offer', price: String(from.pa), ...base };
+		const all = (l.sz ?? []).map((s) => price_of(l, s)).filter((p) => p !== undefined);
+		return {
+			'@type': 'AggregateOffer',
+			lowPrice: String(from.pa),
+			highPrice: String(Math.max(...all)),
+			offerCount: all.length,
+			...base
+		};
+	});
+	const gone = $derived(sold_out(l));
 	const seller = $derived({ '@type': 'Person', name: `@${l.h}`, url: `${ORIGIN}/@${l.h}` });
 	const listed = $derived(new Date(l.d).toISOString().slice(0, 10));
 	const mine = $derived(user?.id === l.u);
-	const chatPath = $derived(resolve('/@chat/[username]', { username: l.h }));
+
+	// what the buyer tapped; one tap on it again lets it go
+	let size = $state('');
+	let colour = $state('');
+	const picked_out = $derived(sold_out(l, size, colour));
+	const now = $derived.by(() => {
+		const p = price_of(l, size);
+		return size && p !== undefined && l.cu ? money(p, l.cu) : price;
+	});
+	// the seller reads what is wanted without asking back
+	const words = $derived.by(() => {
+		if (gone || picked_out) {
+			const what = [l.n, size && `size ${size}`, colour].filter(Boolean).join(', ');
+			return `hi! is this coming back? ${what}\n${url}`;
+		}
+		if (!size && !colour) return `hi! I saw “${l.n}” on apexlinks: ${url}`;
+		const what = [l.n, size && `size ${size}`, colour, now].filter(Boolean).join(', ');
+		return `hi! I want this: ${what}\n${url}`;
+	});
+	const chatPath = $derived(
+		resolve('/@chat/[username]', { username: l.h }) +
+			(size || colour ? `?text=${encodeURIComponent(words)}` : '')
+	);
 	const chat = $derived(user ? chatPath : `/login?next=${encodeURIComponent(chatPath)}`);
 
 	function linkify(text: string): { text: string; href?: string }[] {
@@ -87,11 +121,7 @@
 	let broken = $state<string[]>([]);
 	const ph = $derived((l.ph ?? []).filter((id) => !broken.includes(id)));
 	const photos = $derived((l.ph ?? []).map((id) => ORIGIN + photo_src(id)));
-	const wa = $derived(
-		l.wa
-			? `https://wa.me/${l.wa}?text=${encodeURIComponent(`hi! I saw “${l.n}” on apexlinks: ${url}`)}`
-			: ''
-	);
+	const wa = $derived(l.wa ? `https://wa.me/${l.wa}?text=${encodeURIComponent(words)}` : '');
 	let at = $state(0);
 	let telling = $state(false);
 
@@ -124,7 +154,7 @@
 					dateModified: new Date(l.d).toISOString(),
 					offers: {
 						...offer,
-						availability: 'https://schema.org/InStock',
+						availability: `https://schema.org/${gone ? 'OutOfStock' : 'InStock'}`,
 						seller
 					}
 				}
@@ -151,6 +181,34 @@
 		}
 	].filter(Boolean)}
 />
+
+{#snippet choose(
+	what: 'size' | 'colour',
+	list: string[] | undefined,
+	on: string,
+	set: (v: string) => void
+)}
+	{#if list?.length}
+		<div class="space-y-2">
+			<p class="text-sm text-ink-soft">{what}</p>
+			<div class="flex flex-wrap gap-2">
+				{#each list as v (v)}
+					{@const none = what === 'size' ? sold_out(l, v, colour) : sold_out(l, size, v)}
+					<button
+						type="button"
+						class="pick"
+						class:gone={none}
+						aria-pressed={on === v}
+						aria-label={none ? `${v}, sold out` : v}
+						onclick={() => set(on === v ? '' : v)}
+						>{#if what === 'colour' && COLOURS[v]}<i style="background:{COLOURS[v]}"
+							></i>{/if}{v}</button
+					>
+				{/each}
+			</div>
+		</div>
+	{/if}
+{/snippet}
 
 {#snippet share_btn()}
 	<button class="btn min-h-11" onclick={share}>
@@ -197,7 +255,10 @@
 	<header class="space-y-3">
 		<div class="eyebrow">{name}</div>
 		<h1 class="h1 break-words">{l.n}</h1>
-		{#if price}<p class="text-2xl text-ink tabular-nums">{price}</p>
+		{#if price}<p class="text-2xl text-ink tabular-nums">
+				{now}{#if gone}<span class="ml-3 text-base text-mute">sold out</span>{/if}
+			</p>
+		{:else if gone}<p class="text-base text-mute">sold out</p>
 		{:else}<p class="text-sm text-mute">no price listed. ask in a message.</p>{/if}
 		<p class="flex flex-wrap gap-x-4 gap-y-1 text-sm text-ink-soft">
 			{#if l.pl}<span class="inline-flex items-center gap-1.5"><MapPin size={14} />{l.pl}</span
@@ -206,6 +267,12 @@
 					><Globe size={14} />{l.k === 'p' ? 'ships, or online' : 'works remotely'}</span
 				>{/if}
 		</p>
+		{#if !mine && (l.sz || l.cl)}
+			<div class="space-y-4 pt-2">
+				{@render choose('size', l.sz, size, (v) => (size = v))}
+				{@render choose('colour', l.cl, colour, (v) => (colour = v))}
+			</div>
+		{/if}
 		{#if mine}
 			<div class="space-y-3 pt-3">
 				<p class="text-sm text-ink-soft">it’s in your shop. send this link to anyone:</p>
@@ -216,11 +283,15 @@
 					{@render share_btn()}
 				</div>
 			</div>
+			{#if l.k === 'p'}<div class="pt-4">
+					{#key l.i}<Stock {l} id={l.i} />{/key}
+				</div>{/if}
 		{:else}
 			<div class="flex flex-wrap gap-2 pt-2">
 				{#if wa}
 					<a class="btn btn-amber min-h-11" href={wa} target="_blank" rel="noopener noreferrer"
-						><MessageCircle size={16} /> whatsapp</a
+						><MessageCircle size={16} />
+						{picked_out ? 'ask on whatsapp' : size || colour ? 'order on whatsapp' : 'whatsapp'}</a
 					>
 				{/if}
 				<a class="btn min-h-11 {wa ? '' : 'btn-amber'}" href={chat}

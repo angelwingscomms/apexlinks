@@ -6,6 +6,7 @@ import {
 	retrieve_many_col,
 	retrieve_one_col,
 	scroll_col,
+	set_payload_col,
 	upsert_col
 } from './turso';
 import { embed, type AiEnv } from './or';
@@ -19,10 +20,11 @@ import { MAX_PHOTOS } from '$lib/photo';
 import { valid_photo, drop_photos } from './photos';
 import { assert_session_current } from './hub_client';
 import { edge, edge_drop } from './edge';
+import { clean, type Options } from '$lib/options';
 
 // Every product and service is one point in one collection: buyers think in needs, not in
 // which shelf a thing sits on, so one search, one form and one ranking serve both.
-export type Listing = {
+export type Listing = Options & {
 	u: string; // owner uid
 	k: Kind; // p product, s service
 	n: string; // title
@@ -55,9 +57,17 @@ export class ListingError extends Error {
 }
 
 const LIMIT = 24;
+export const MAX_MANY = 20;
 const valid_id = (id: string) => /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(id);
 const embedded = (v: number[]) => v.some((x) => x !== 0);
 const str = (v: unknown) => (typeof v === 'string' ? v.trim() : '');
+const json = (v: unknown): unknown => {
+	try {
+		return JSON.parse(str(v));
+	} catch {
+		return null;
+	}
+};
 
 async function handles(env: QEnv, uids: string[]): Promise<Map<string, string>> {
 	if (!uids.length) return new Map();
@@ -102,8 +112,10 @@ export function parse(
 	const k = f.k === 'p' || f.k === 's' ? f.k : null;
 	const n = str(f.n);
 	const a = str(f.a);
+	const o = k === 'p' ? clean(json(f.op)) : {};
 	const raw = str(f.pa).replace(/[,\s]/g, '');
-	const pa = raw ? Number(raw) : undefined;
+	// prices typed only beside the sizes still give the product one: the lowest
+	const pa = raw ? Number(raw) : o.sp ? Math.min(...Object.values(o.sp)) : undefined;
 	const cu = str(f.cu).toUpperCase();
 	const lat = Number(str(f.lat) || NaN);
 	const lon = Number(str(f.lon) || NaN);
@@ -136,7 +148,8 @@ export function parse(
 		...(g && { g, ...(pl && { pl }) }),
 		...(r && { r }),
 		...(ph.length && { ph }),
-		...(wa && { wa })
+		...(wa && { wa }),
+		...o
 	};
 }
 
@@ -213,6 +226,17 @@ export const listings = {
 		return rows.filter((p) => p.wa).sort((a, b) => b.d - a.d)[0]?.wa ?? '';
 	},
 
+	/** what someone's newest listing says about them, to fill in their next one */
+	async last(env: QEnv, uid: string): Promise<Partial<Listing>> {
+		const points = await scroll_col(env, L, f(eq('u', uid)), 20, undefined, {
+			key: 'd',
+			direction: 'desc'
+		});
+		const rows = points.map((p) => p.payload as Listing);
+		const sized = rows.find((p) => p.sz) ?? {};
+		return { ...rows[0], wa: rows.find((p) => p.wa)?.wa, sz: (sized as Options).sz };
+	},
+
 	/** creates or updates; returns the listing's id */
 	async save(
 		env: AiEnv,
@@ -224,6 +248,8 @@ export const listings = {
 		const id = str(form.i);
 		const current = id ? await owned(env, uid, id) : null;
 		const point = id || new_id();
+		// an app from before sizes and colours sends none: that is not a wish to remove them
+		if (current && l.k === 'p' && form.op === undefined) Object.assign(l, clean(current));
 		const changed = !current || listing_text(current) !== listing_text(l);
 		const payload = {
 			...l,
@@ -236,6 +262,42 @@ export const listings = {
 		const gone = (current?.ph ?? []).filter((p) => !l.ph?.includes(p));
 		if (gone.length) await drop_photos(bucket, uid, gone);
 		return point;
+	},
+
+	/** posts several at once: `items` differ, `form` is what they share. All of them, or none */
+	async save_many(
+		env: AiEnv,
+		uid: string,
+		form: Record<string, unknown>,
+		items: unknown,
+		country?: string | null
+	): Promise<string[]> {
+		if (!Array.isArray(items) || !items.length) throw new ListingError(400, 'add a photo first');
+		if (items.length > MAX_MANY)
+			throw new ListingError(400, `add up to ${MAX_MANY} things at a time`);
+		const now = Date.now();
+		const points = items.map((it, i) => {
+			const { n, pa, ph } = (it ?? {}) as Record<string, unknown>;
+			try {
+				// the first one picked comes first in the shop, which shows the newest first
+				const l = parse(uid, { ...form, n, pa, ph }, country);
+				return { id: new_id(), payload: { ...l, d: now - i, ...stale() } };
+			} catch (cause) {
+				if (!(cause instanceof ListingError)) throw cause;
+				throw new ListingError(cause.c, `${str(n) || `number ${i + 1}`}: ${cause.message}`);
+			}
+		});
+		await ensure(env);
+		await upsert_col(env, L, points);
+		return points.map((p) => p.id);
+	},
+
+	/** the owner says which choices are gone; returns what is stored */
+	async stock(env: QEnv, uid: string, id: string, so: unknown): Promise<string[]> {
+		const l = await owned(env, uid, id);
+		const next = clean({ ...l, so }).so ?? [];
+		await set_payload_col(env, L, id, { so: next });
+		return next;
 	},
 
 	async remove(env: AiEnv, uid: string, id: string, bucket?: MediaBucket): Promise<void> {
@@ -308,6 +370,44 @@ export function listing_actions(env: AiEnv) {
 			await changed(cookies, id);
 			throw redirect(303, `/${noun(form.k as Kind)}s/${id}`);
 		},
+		save_many: async ({ locals, platform, request, cookies }: RequestEvent) => {
+			if (!locals.user || locals.user.is_device)
+				return fail(401, { e: 'sign in to list something' });
+			await assert_session_current(env, locals.x2_ws, locals.user, locals.session_v ?? 0);
+			await guard(platform, 'RL_POST', locals.user.id);
+			const form = Object.fromEntries(await request.formData());
+			let ids: string[];
+			try {
+				ids = await listings.save_many(
+					env,
+					locals.user.id,
+					form,
+					json(form.items),
+					locals.geo?.country
+				);
+			} catch (cause) {
+				return fail(code(cause), { e: message(cause, 'could not save them. try again.') });
+			}
+			await catch_up(env);
+			await changed(cookies, ids[0]);
+			const name = (await handles(env, [locals.user.id]).catch(() => null))?.get(locals.user.id);
+			throw redirect(303, name ? `/@${name}` : '/me');
+		},
+		/** what is sold out, saved as the owner taps */
+		stock: async ({ locals, platform, request, cookies }: RequestEvent) => {
+			if (!locals.user) return fail(401, { e: 'sign in first' });
+			await assert_session_current(env, locals.x2_ws, locals.user, locals.session_v ?? 0);
+			await guard(platform, 'RL_SEND', locals.user.id);
+			const form = Object.fromEntries(await request.formData());
+			const id = str(form.i);
+			try {
+				const so = await listings.stock(env, locals.user.id, id, json(form.so));
+				await changed(cookies, id);
+				return { so };
+			} catch (cause) {
+				return fail(code(cause), { e: message(cause, 'could not save that. try again.') });
+			}
+		},
 		/** the owner sends this listing to everyone who asked for it */
 		tell: async ({ locals, platform, request }: RequestEvent) => {
 			if (!locals.user || locals.user.is_device) return fail(401, { e: 'sign in first' });
@@ -326,12 +426,7 @@ export function listing_actions(env: AiEnv) {
 			await guard(platform, 'RL_POST', locals.user.id);
 			const id = String((await request.formData()).get('i') ?? '');
 			try {
-				await listings.remove(
-					env,
-					locals.user.id,
-					id,
-					platform?.env?.MEDIA
-				);
+				await listings.remove(env, locals.user.id, id, platform?.env?.MEDIA);
 			} catch (cause) {
 				return fail(code(cause), {
 					e: message(cause, 'could not remove your listing. try again.')

@@ -155,6 +155,28 @@
 		@apply rounded-[14px] border border-line bg-panel p-3.5 transition-all duration-300 ease-studio;
 	}
 
+	/* one tappable choice: a size, a colour. aria-pressed is the picked look */
+	.pick {
+		@apply inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-full border border-line-2 px-4 text-[14px] text-ink transition-colors duration-200;
+	}
+	.pick[aria-pressed='true'] {
+		@apply border-ink bg-ink text-ground;
+	}
+	.pick i {
+		@apply h-3 w-3 shrink-0 rounded-full border border-line-2;
+	}
+	/* a black dot on a black chip still shows */
+	.pick[aria-pressed='true'] i {
+		@apply border-ground;
+	}
+	/* sold out reads the same to the owner and the buyer */
+	.pick.gone {
+		@apply border-line bg-transparent text-mute line-through;
+	}
+	.pick.gone[aria-pressed='true'] {
+		@apply border-mute;
+	}
+
 	/* clickable person/thread cards */
 	.person {
 		@apply flex w-full cursor-pointer flex-col gap-1 text-left;

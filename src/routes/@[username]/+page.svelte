@@ -6,7 +6,8 @@
 	import Seo from '$lib/components/Seo.svelte';
 	import ShopLink from '$lib/components/ShopLink.svelte';
 	import { listing_path } from '$lib/links';
-	import { money } from '$lib/money';
+	import { price_label } from '$lib/money';
+	import { sold_out } from '$lib/options';
 	import { photo_src } from '$lib/photo';
 	import { ORIGIN, clip } from '$lib/seo';
 	import { local_time } from '$lib/tz';
@@ -52,7 +53,10 @@
 		}
 	}
 
-	const items = $derived(data.listings);
+	// what is still there comes first
+	const items = $derived(
+		[...data.listings].sort((a, b) => Number(sold_out(a)) - Number(sold_out(b)))
+	);
 	const place = $derived([u.ci, u.st, u.co].filter(Boolean).join(', '));
 	const wa = $derived(
 		data.shop_wa
@@ -112,6 +116,7 @@
 				<a class="btn min-h-11" href="/new"
 					><Plus size={16} /> add {items.length ? 'another' : 'something you sell'}</a
 				>
+				<a class="btn min-h-11" href="/new/many">add many</a>
 				<a class="btn min-h-11" href="/me">edit {items.length ? 'shop' : 'profile'}</a>
 			</div>
 		{:else}
@@ -137,7 +142,7 @@
 			{#each items as l, i (l.i)}
 				<li class="reveal" style="--i:{Math.min(i, 8)}">
 					<a href={listing_path(l)}>
-						<div class="pic">
+						<div class="pic" class:gone={sold_out(l)}>
 							{#if l.ph?.length}
 								<img
 									src={photo_src(l.ph[0], true)}
@@ -146,10 +151,11 @@
 									decoding="async"
 								/>
 							{:else}<span>{l.n}</span>{/if}
-							{#if (l.ph?.length ?? 0) > 1}<small>1/{l.ph?.length}</small>{/if}
+							{#if sold_out(l)}<small>sold out</small>
+							{:else if (l.ph?.length ?? 0) > 1}<small>1/{l.ph?.length}</small>{/if}
 						</div>
 						<h2>{l.n}</h2>
-						<p>{l.pa !== undefined && l.cu ? money(l.pa, l.cu) : 'ask price'}</p>
+						<p>{price_label(l) || 'ask price'}</p>
 					</a>
 				</li>
 			{/each}
@@ -278,6 +284,9 @@
 	}
 	a:hover .pic img {
 		scale: 1.03;
+	}
+	.pic.gone img {
+		opacity: 0.45;
 	}
 	.pic span {
 		padding: 14px;

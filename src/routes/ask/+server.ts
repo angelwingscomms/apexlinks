@@ -1,3 +1,4 @@
+import { sold_out } from '$lib/options';
 import { json } from '@sveltejs/kit';
 import { norm, searched } from '$lib/server/searched';
 import { listing_path } from '$lib/links';
@@ -90,6 +91,9 @@ async function answer(
 			kind: l.k === 'p' ? 'product' : 'service',
 			description: l.a,
 			price: l.pa !== undefined && l.cu ? `${l.pa} ${l.cu}` : 'ask price',
+			sizes: l.sz,
+			colours: l.cl,
+			sold_out: sold_out(l) || undefined,
 			place: l.pl,
 			handle: l.h,
 			score: l.sc ?? undefined

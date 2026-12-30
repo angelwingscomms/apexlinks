@@ -4,6 +4,7 @@
 	import { locate, remember } from '$lib/geo-client';
 	import { add_photo, drop_photo, photo_src, MAX_PHOTOS } from '$lib/photo';
 	import type { Kind } from '$lib/links';
+	import Choices from '$lib/components/Choices.svelte';
 	import Seo from '$lib/components/Seo.svelte';
 
 	let { data, form } = $props();
@@ -11,7 +12,7 @@
 	const l = data.l;
 	let k = $state<Kind>(l?.k ?? data.k);
 	let spot = $state(l?.g ? { ...l.g, pl: l.pl ?? '', ip: undefined } : data.here);
-	let remote = $state(!!l?.r);
+	let remote = $state(l ? !!l.r : data.remote);
 	let busy = $state(false);
 	let finding = $state(false);
 	let denied = $state(false);
@@ -84,6 +85,13 @@
 <section class="mx-auto max-w-xl space-y-7 py-4">
 	<header class="space-y-2">
 		<h1 class="h1">{l ? 'edit your listing' : 'what do you sell?'}</h1>
+		{#if !l && k === 'p'}
+			<p class="text-sm text-ink-soft">
+				got plenty? <a class="text-accent underline underline-offset-4" href="/new/many"
+					>add many at once</a
+				>
+			</p>
+		{/if}
 	</header>
 
 	{#if data.asks.length}
@@ -228,7 +236,7 @@
 				rows="3"
 				placeholder={k === 's'
 					? 'what’s included, and how it works'
-					: 'sizes, colours, what it’s made of'}
+					: 'what it’s made of, how it fits'}
 				class="text-base leading-relaxed"></textarea>
 		</div>
 
@@ -252,6 +260,8 @@
 				/>
 			</div>
 		</div>
+
+		{#if k === 'p'}<Choices value={l ?? {}} last={l ? [] : data.sizes} />{/if}
 
 		<div class="space-y-2">
 			<label for="pl" class="block text-sm text-ink-soft">where</label>

@@ -54,6 +54,7 @@ interface Env {
 	PAYSTACK_BASE_URL?: string | SecretVal;
 	RL_SEND?: RateLimit;
 	RL_UPLOAD?: RateLimit;
+	RL_PHOTO?: RateLimit;
 	RL_SEARCH?: RateLimit;
 	RL_AI?: RateLimit;
 	RL_DEVICE_CREATE?: RateLimit;

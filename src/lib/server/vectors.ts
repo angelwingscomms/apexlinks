@@ -29,7 +29,8 @@ export const group_text = (name: string, description: string, tags?: string[]): 
 		tags?.length ? ` | room_tags: ${tags.join(', ')}` : ''
 	}`;
 
-export const listing_text = (l: { n?: unknown; a?: unknown }): string => `${l.n}. ${l.a}`;
+export const listing_text = (l: { n?: unknown; a?: unknown; cl?: unknown }): string =>
+	`${l.n}. ${l.a}${Array.isArray(l.cl) ? ` (${l.cl.join(', ')})` : ''}`;
 
 /** the text a point of the main collection is embedded from; '' when it has none */
 export function doc_text(p: Record<string, unknown>): string {
