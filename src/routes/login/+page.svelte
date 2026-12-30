@@ -36,9 +36,9 @@
 				? 'message'
 				: ''
 	);
-	const HEAD = { list: 'post your\nlisting', message: 'sign in to\nmessage', '': 'sign\nin' };
+	const HEAD = { list: 'make your\nshop', message: 'sign in to\nmessage', '': 'sign\nin' };
 	const SUB = {
-		list: 'sign in or create an account to post your listing.',
+		list: 'sign in with google, then add what you sell.',
 		message: 'sign in or create an account so you can send messages.',
 		'': 'sign in to post listings and message people.'
 	};
@@ -72,7 +72,11 @@
 	}
 </script>
 
-<Seo title="sign in or join · apexlinks" description="sign in to apexlinks to list products and services and message people." noindex />
+<Seo
+	title="sign in or join · apexlinks"
+	description="sign in to apexlinks to list products and services and message people."
+	noindex
+/>
 
 <section class="reveal mx-auto mt-[8vh] max-w-[380px]">
 	<div class="eyebrow">apexlinks</div>
@@ -91,7 +95,13 @@
 
 	<form onsubmit={submit} class="flex flex-col gap-2.5">
 		<input type="email" placeholder="email" bind:value={email} required />
-		<input type="password" placeholder="password (6+ characters)" bind:value={pw} required minlength="6" />
+		<input
+			type="password"
+			placeholder="password (6+ characters)"
+			bind:value={pw}
+			required
+			minlength="6"
+		/>
 		<button
 			class="btn btn-amber mt-1.5 flex w-full items-center justify-center gap-2"
 			type="submit"

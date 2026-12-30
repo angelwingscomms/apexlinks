@@ -31,8 +31,4 @@
 	]}
 />
 
-<Listings
-	{data}
-	k="s"
-	intro="find someone who can help and message them directly — or post what you do for free."
-/>
+<Listings {data} k="s" />

@@ -34,7 +34,13 @@ Implement now: `docs/mlvc-calls.md`. Low-bitrate talking-head WebRTC in `src/lib
 - Account writes go through `set_user_fields`/`patch_user` (only the named keys). Never upsert or overwrite an existing user record.
 - Pushing `~/i/red` master deploys both `x2-ws` and red's app (Cloudflare Workers Builds). Pushing this repo deploys nothing; deploy apexlinks by hand.
 - Description cap `ABOUT_MAX` in `src/lib/limits.ts`; edited only through `DescriptionBox.svelte` (2160 ms debounce).
-- apexlinks.org is red (~/i/red, red9.me) minus random calls, on the same backend: same Qdrant, R2, secrets and red's `x2-ws` worker (ws code lives in ~/i/red/ws, not here; it still holds red's lobby). Deploy the app only: `pnpm build && env -u CLOUDFLARE_API_TOKEN pnpm dlx wrangler deploy` (worker `apexlinks-app`).
+- apexlinks.org started as red (~/i/red) but has its own backend: Turso (`src/lib/server/turso.ts`), its own `apexlinks-ws` worker (`ws/`) and its own storage. Deploy the app only: `pnpm build && env -u CLOUDFLARE_API_TOKEN pnpm exec wrangler deploy` (worker `apexlinks-app`). Never build while tests run: they share `.svelte-kit` and the two halves of the site stop matching.
+
+## Shops (2026-12-30)
+
+- What it is for: a seller puts everything in one link, `apexlinks.org/@name`, and sends it to anyone. `/@name` is the shop (photo grid first), `ShopLink.svelte` copies it, `/new` asks for the shop's name on the first listing only. Buyers need no account: the WhatsApp button uses the number the seller put on a listing, never the one on their profile.
+- The shell is the android app's: four tabs (find, list, chats, me) and a row of places, both in `src/lib/nav.ts`. No top bar on phones, no menu. Anything else goes at the foot of `/me`, and in the footer for signed-out visitors.
+- Photos and chat files live in Workers KV (`src/lib/server/kv_bucket.ts`) because R2 is off on the account. Daily database backups went to R2 and are off until it is back.
 
 ## local QA
 

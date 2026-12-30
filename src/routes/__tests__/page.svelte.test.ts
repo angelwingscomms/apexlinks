@@ -6,15 +6,20 @@ import Page from '../+page.svelte';
 const empty = { people: [], listings: [] };
 
 describe('/ (discover)', () => {
-	it('asks what you need and points to listing', () => {
+	it('tells a new visitor what it is for, and lets them search', () => {
 		render(Page, {
 			props: {
 				data: { o: 'https://x', q: '', found: empty, here: null, user: null } as never,
 				form: null
 			}
 		});
-		expect(screen.getByRole('searchbox', { name: 'what do you need?' })).toBeInTheDocument();
-		expect(screen.getByRole('link', { name: /list it free/ })).toHaveAttribute('href', '/new');
+		expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(
+			'everything you sell, in one link.'
+		);
+		expect(screen.getByRole('link', { name: 'make my shop' })).toHaveAttribute('href', '/new');
+		expect(
+			screen.getByRole('searchbox', { name: 'what are you looking for?' })
+		).toBeInTheDocument();
 	});
 
 	it('shows the shelves a search found', () => {
@@ -40,7 +45,7 @@ describe('/ (discover)', () => {
 				form: null
 			}
 		});
-		expect(screen.getByText('no one near you offers “falconry” yet.')).toBeInTheDocument();
-		expect(screen.getByRole('button', { name: /tell me when someone does/ })).toBeInTheDocument();
+		expect(screen.getByText('nobody nearby has listed “falconry” yet.')).toBeInTheDocument();
+		expect(screen.getByRole('button', { name: /tell me|let me know|message me/ })).toBeInTheDocument();
 	});
 });

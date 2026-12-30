@@ -62,9 +62,9 @@ beforeEach(() => {
 describe('/rooms page', () => {
 	it('carries the final rooms-page copy', () => {
 		render(Page, { props: { data: data({ mine: [] }) } });
-		expect(screen.getByText('your rooms')).toBeInTheDocument();
+		expect(screen.getByRole('heading', { name: 'find a room or start one' })).toBeInTheDocument();
 		expect(screen.getByText('yours')).toBeInTheDocument();
-		expect(screen.getByText('nothing yet — search above, or start your own.')).toBeInTheDocument();
+		expect(screen.getByText(/haven’t joined any rooms yet/)).toBeInTheDocument();
 	});
 
 	it('shows the location under a room name when set', () => {

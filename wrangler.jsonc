@@ -107,11 +107,10 @@
 		{ "name": "RL_POST", "namespace_id": "2007", "simple": { "limit": 10, "period": 60 } },
 		{ "name": "RL_AUTH", "namespace_id": "2008", "simple": { "limit": 10, "period": 60 } }
 	],
-	// chat image uploads & snapshots; dedicated apexlinks R2 buckets.
-	"r2_buckets": [
-		{ "binding": "MEDIA", "bucket_name": "apexlinks-media", "remote": true },
-		{ "binding": "SNAPSHOTS", "bucket_name": "apexlinks-snapshots", "remote": true }
-	],
+	// listing photos and chat files (src/lib/server/kv_bucket.ts). R2 is switched off on the account;
+	// when it is back, an "r2_buckets" entry bound as MEDIA takes over by itself, and one bound as
+	// SNAPSHOTS starts the daily backups again (buckets apexlinks-media, apexlinks-snapshots).
+	"kv_namespaces": [{ "binding": "MEDIA_KV", "id": "e0af1c76d646458ea70927644bc64170" }],
 	"routes": [
 		{ "pattern": "apexlinks.org", "custom_domain": true },
 		{ "pattern": "www.apexlinks.org", "custom_domain": true },

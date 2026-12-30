@@ -15,7 +15,7 @@ export const POST: RequestHandler = async ({ request, platform }) => {
 	const expected = await get_secret(env.SECRET);
 	if (!expected || !auth || !ct_eq(auth, `Bearer ${expected}`)) throw error(401, 'unauthorized');
 
-	const bucket = platform?.env?.SNAPSHOTS ?? platform?.env?.MEDIA;
+	const bucket = platform?.env?.SNAPSHOTS;
 	if (!bucket) throw error(500, 'no snapshot binding');
 
 	const db = await turso_client(env);

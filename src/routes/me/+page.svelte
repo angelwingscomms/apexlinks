@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { invalidateAll } from '$app/navigation';
+	import { goto, invalidateAll } from '$app/navigation';
 	import { page } from '$app/state';
 	import type { User } from '$lib/types';
 	import { profile_url } from '$lib/links';
@@ -13,7 +13,19 @@
 	import { detect_location } from '$lib/geo-client';
 	import Tags from '$lib/components/Tags.svelte';
 	import { USERNAME_MAX } from '$lib/limits';
+	import Feedback from '$lib/components/Feedback.svelte';
+	import ThemeToggle from '$lib/components/ThemeToggle.svelte';
+	import { MORE } from '$lib/nav';
+	import { ChevronRight, LogOut, Megaphone } from '@lucide/svelte';
 	let { data } = $props();
+
+	const row = 'flex min-h-12 items-center gap-3 text-[14px] text-ink-soft hover:text-ink';
+
+	async function sign_out() {
+		await fetch('/logout', { method: 'POST' });
+		goto('/login', { invalidateAll: true });
+	}
+
 	let p = $state(data.p as User);
 
 	let pushState = $state<'on' | 'off' | 'blocked' | 'unsupported'>('off');
@@ -214,7 +226,12 @@
 
 	<form onsubmit={(e) => e.preventDefault()} class="flex flex-col gap-2">
 		<label class="eyebrow mt-4" for="p-username">username</label>
-		<input id="p-username" bind:value={username} placeholder="display handle" maxlength={USERNAME_MAX} />
+		<input
+			id="p-username"
+			bind:value={username}
+			placeholder="display handle"
+			maxlength={USERNAME_MAX}
+		/>
 
 		<label class="eyebrow mt-4" for="p-tags">tags</label>
 		<Tags id="p-tags" value={p.i ?? []} />
@@ -377,4 +394,13 @@
 			</form>
 		</section>
 	{/if}
+
+	<div class="mt-8 flex flex-col">
+		<ThemeToggle class={row} size={17} />
+		<Feedback class={row}><Megaphone size={17} />feedback</Feedback>
+		{#each MORE as [href, name] (href)}
+			<a class={row} {href}><ChevronRight size={17} />{name}</a>
+		{/each}
+		<button class={row} onclick={sign_out}><LogOut size={17} />sign out</button>
+	</div>
 </section>

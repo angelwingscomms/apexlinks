@@ -21,6 +21,9 @@ const safe = <T>(p: Promise<T[]>): Promise<T[]> => p.catch(() => []);
 // the front page is a shop window: only show what reads as a real person or listing
 const real_text = (t?: string) => !!t && t.trim().length >= 12 && !/[<>]/.test(t);
 
+// a photo says enough on its own; without one, the words have to
+const worth = (l: ListingView) => !!l.ph?.length || real_text(l.n + ' ' + l.a);
+
 const MIN = 0.26;
 
 /** one embedding, two shelves: everything on apexlinks that is close to what someone typed */
@@ -49,14 +52,12 @@ export async function discover(
 		)
 		.slice(0, 6)
 		.map(({ id, u, s }) => ({ id, n: (u.u ?? u.n)!, a: u.a, g: u.ag, at: place(u), s }));
-	const listings = found.filter((l) => real_text(l.n + ' ' + l.a));
+	const listings = found.filter(worth);
 	return { people, listings };
 }
 
 /** what is close and new, for the page before anyone types: proof that people are here */
 async function latest(env: AiEnv, here: Spot | null): Promise<Discover> {
-	const all = (await safe(store.list(env, { limit: 60 }))).filter((l) =>
-		real_text(l.n + ' ' + l.a)
-	);
+	const all = (await safe(store.list(env, { limit: 60 }))).filter(worth);
 	return { people: [], listings: arrange(all, here, 'best').slice(0, 12) };
 }

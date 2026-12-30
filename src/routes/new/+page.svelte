@@ -75,12 +75,15 @@
 	}
 </script>
 
-<Seo title="post a listing · apexlinks" description="post a product or service for free on apexlinks" path="/new" />
+<Seo
+	title="post a listing · apexlinks"
+	description="post a product or service for free on apexlinks"
+	path="/new"
+/>
 
 <section class="mx-auto max-w-xl space-y-7 py-4">
 	<header class="space-y-2">
-		<div class="eyebrow">{l ? 'edit listing' : 'new listing'}</div>
-		<h1 class="h1">{l ? 'edit your listing' : 'what are you listing?'}</h1>
+		<h1 class="h1">{l ? 'edit your listing' : 'what do you sell?'}</h1>
 	</header>
 
 	{#if data.asks.length}
@@ -93,7 +96,9 @@
 					<button type="button" class="ask" onclick={() => (n = a)}>{a}</button>
 				{/each}
 			</div>
-			<p class="text-[12px] text-mute">tap one to fill your title — we’ll let them know once you post.</p>
+			<p class="text-[12px] text-mute">
+				tap one to fill your title — we’ll let them know once you post.
+			</p>
 		</div>
 	{/if}
 
@@ -160,12 +165,35 @@
 			/>
 		</div>
 
+		{#if data.name}
+			<div class="space-y-2">
+				<label for="u" class="block text-sm text-ink-soft">your shop name</label>
+				<div class="relative">
+					<span
+						class="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-base text-mute"
+						>apexlinks.org/@</span
+					>
+					<input
+						id="u"
+						name="u"
+						maxlength="30"
+						autocapitalize="none"
+						autocomplete="off"
+						spellcheck="false"
+						placeholder={data.name}
+						class="min-h-11 !pl-[137px] text-base"
+					/>
+				</div>
+				<p class="text-[12px] text-mute">this is the link you’ll send people.</p>
+			</div>
+		{/if}
+
 		<div class="seg" role="radiogroup" aria-label="type">
-			<label class:on={k === 's'}
-				><input type="radio" name="k" value="s" bind:group={k} />a service</label
-			>
 			<label class:on={k === 'p'}
 				><input type="radio" name="k" value="p" bind:group={k} />a product</label
+			>
+			<label class:on={k === 's'}
+				><input type="radio" name="k" value="s" bind:group={k} />a service</label
 			>
 		</div>
 
@@ -180,24 +208,27 @@
 				bind:value={n}
 				required
 				maxlength="80"
-				placeholder={k === 's' ? 'e.g. phone screen repair' : 'e.g. handmade leather sandals'}
+				placeholder={k === 's' ? 'e.g. phone screen repair' : 'e.g. linen wrap dress'}
 				class="min-h-11 text-base"
 			/>
 		</div>
 
 		<div class="space-y-2">
 			<div class="flex items-baseline justify-between">
-				<label for="a" class="block text-sm text-ink-soft">description</label>
+				<label for="a" class="block text-sm text-ink-soft"
+					>details <span class="text-mute">(optional)</span></label
+				>
 				<span class="text-[11px] tabular-nums text-mute">{a.length}/2000</span>
 			</div>
 			<textarea
 				id="a"
 				name="a"
 				bind:value={a}
-				required
 				maxlength="2000"
-				rows="5"
-				placeholder="tell people what it is, what’s included, and how it works"
+				rows="3"
+				placeholder={k === 's'
+					? 'what’s included, and how it works'
+					: 'sizes, colours, what it’s made of'}
 				class="text-base leading-relaxed"></textarea>
 		</div>
 
@@ -228,7 +259,8 @@
 				<span class="inline-flex items-center gap-2 text-base">
 					<MapPin size={16} class="text-accent" />
 					{place || (spot ? 'location set' : 'not set')}
-					{#if spot?.ip && place === spot.pl}<span class="text-[12px] text-mute">approximate</span>{/if}
+					{#if spot?.ip && place === spot.pl}<span class="text-[12px] text-mute">approximate</span
+						>{/if}
 				</span>
 				<button type="button" class="btn min-h-10" onclick={find} disabled={finding}>
 					{#if finding}<LoaderCircle size={14} class="spin" />{/if}
@@ -296,7 +328,13 @@
 			class="btn btn-amber min-h-12 w-full text-base"
 			type="submit"
 			disabled={busy || uploading}
-			>{busy ? 'saving…' : uploading ? 'adding photos…' : l ? 'save changes' : 'post listing'}</button
+			>{busy
+				? 'saving…'
+				: uploading
+					? 'adding photos…'
+					: l
+						? 'save changes'
+						: 'post listing'}</button
 		>
 	</form>
 </section>

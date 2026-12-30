@@ -25,7 +25,9 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 	const shared = me && me !== id ? await shared_groups(env, id, me) : [];
 	const muted = me ? await is_muted(env, locals.x2_ws, me, id) : false;
 	const tz = await resolve_tz({ tz: u.tz, co: u.co });
-	const listings = await store.list(env, { by: id }).catch(() => []);
+	const listings = await store.list(env, { by: id, limit: 200 }).catch(() => []);
+	// the number they put on their listings for buyers, not the one on their profile
+	const shop_wa = listings.length ? await store.last_wa(env, id).catch(() => '') : '';
 	const alike = me && me !== id ? await alike_of(id, me).catch(() => null) : null;
 	// named one by one rather than spread, because everything returned here is serialised into
 	// the page html. Spreading leaks whatever field User gains next — that is how the email
@@ -38,6 +40,7 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 		muted,
 		tz,
 		listings,
+		shop_wa,
 		alike
 	};
 };

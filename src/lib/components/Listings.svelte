@@ -9,12 +9,10 @@
 
 	let {
 		data,
-		k,
-		intro
+		k
 	}: {
 		data: { l: ListingView[]; q: string; e: string; here: Here | null };
 		k: Kind;
-		intro: string;
 	} = $props();
 
 	const name = noun(k);
@@ -23,15 +21,8 @@
 	let shown = $derived(arrange(data.l, here, view));
 </script>
 
-<section class="mx-auto max-w-[900px] space-y-6 py-4">
-	<header class="flex flex-wrap items-start justify-between gap-5">
-		<div class="space-y-3">
-			<h1 class="h1">{name}s</h1>
-			<p class="max-w-prose text-base leading-relaxed text-ink-soft">{intro}</p>
-		</div>
-		<a class="btn btn-amber min-h-11" href="/new?k={k}"><Plus size={16} /> post a {name}</a>
-	</header>
-
+<section class="mx-auto max-w-[900px] space-y-5">
+	<h1 class="sr-only">{name}s</h1>
 	<form method="GET" class="flex gap-2" role="search">
 		<label for="search" class="sr-only">find a {name}</label>
 		<input

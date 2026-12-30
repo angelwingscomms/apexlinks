@@ -117,7 +117,7 @@ export function parse(
 	const wa = wa_raw ? intl(wa_raw, country) : '';
 	if (!k) throw new ListingError(400, 'choose product or service');
 	if (!n || n.length > 80) throw new ListingError(400, 'add a title of 1–80 characters');
-	if (!a || a.length > 2000) throw new ListingError(400, 'add a description of 1–2000 characters');
+	if (a.length > 2000) throw new ListingError(400, 'keep the description under 2000 characters');
 	if (pa !== undefined && !(pa >= 0 && pa <= 1e12))
 		throw new ListingError(400, 'price must be a number');
 	if (pa !== undefined && !/^[A-Z]{3}$/.test(cu)) throw new ListingError(400, 'choose a currency');
@@ -165,10 +165,7 @@ export const listings = {
 	) {
 		if (q.length > 200) throw new ListingError(400, 'search must be 200 characters or less');
 		await ensure(env);
-		const must = [
-			...(k ? [eq('k', k)] : []),
-			...(by ? [eq('u', by)] : [])
-		];
+		const must = [...(k ? [eq('k', k)] : []), ...(by ? [eq('u', by)] : [])];
 		const filter = must.length ? f(...must) : undefined;
 		if (!q) {
 			const points = await scroll_col(env, L, filter, limit, undefined, {

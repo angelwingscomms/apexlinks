@@ -2,6 +2,8 @@
 	import { Moon, Sun } from '@lucide/svelte';
 	import { onMount } from 'svelte';
 
+	let { class: cls, size = 14 }: { class: string; size?: number } = $props();
+
 	// the inline script in app.html sets data-theme before paint; this only flips it
 	let light = $state(false);
 
@@ -26,12 +28,6 @@
 	}
 </script>
 
-<button
-	type="button"
-	class="flex h-11 w-11 items-center justify-center rounded-full text-ink-soft transition-colors duration-300 hover:bg-panel hover:text-ink"
-	onclick={flip}
-	aria-label={light ? 'switch to dark theme' : 'switch to light theme'}
-	title={light ? 'dark theme' : 'light theme'}
->
-	{#if light}<Moon size={16} />{:else}<Sun size={16} />{/if}
+<button type="button" class={cls} onclick={flip}>
+	{#if light}<Moon {size} />dark theme{:else}<Sun {size} />light theme{/if}
 </button>

@@ -31,8 +31,4 @@
 	]}
 />
 
-<Listings
-	{data}
-	k="p"
-	intro="browse things people make and sell, message them directly, or list your own for free."
-/>
+<Listings {data} k="p" />

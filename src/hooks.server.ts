@@ -14,6 +14,7 @@ import { HOST, MOVED, ORIGIN, is_private } from '$lib/seo';
 import { html_to_markdown } from '$lib/htmlmd';
 import { home_markdown } from '$lib/home_md';
 import { agent_view } from '$lib/agent';
+import { kv_bucket } from '$lib/server/kv_bucket';
 
 function devFetcher(): Fetcher {
 	return {
@@ -161,7 +162,9 @@ export const handle: Handle = async ({ event, resolve }) => {
 	// prerendering (e.g. building the static /offline fallback) — there's no real platform then.
 	let x2_ws: Fetcher | undefined;
 	try {
-		x2_ws = event.platform?.env?.X2_WS as Fetcher | undefined;
+		const e = event.platform?.env;
+		x2_ws = e?.X2_WS as Fetcher | undefined;
+		if (e?.MEDIA_KV) e.MEDIA ??= kv_bucket(e.MEDIA_KV);
 	} catch {
 		x2_ws = undefined;
 	}

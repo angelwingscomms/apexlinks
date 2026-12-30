@@ -4,9 +4,9 @@
 export const SITE = 'apexlinks';
 export const HOST = 'apexlinks.org';
 export const ORIGIN = `https://${HOST}`;
-export const TAGLINE = 'find what you need, near you or anywhere';
+export const TAGLINE = 'everything you sell, in one link';
 export const DESC =
-	'search for local services, handmade goods, and people who can help — then message them directly. free to list what you sell or offer.';
+	'make a free shop page with your photos and prices, then send the link to anyone. or search for products, services and people near you.';
 export const OG_IMAGE = `${ORIGIN}/og.png`;
 // the one public mailbox, also the push (VAPID) contact. Prefer the feedback button for
 // anything about a page; this is for people, press and agents that need an address.
@@ -121,5 +121,3 @@ export function clip(s: string, max: number): string {
 
 export const ld = (o: unknown) =>
 	`<script type="application/ld+json">${JSON.stringify(o).replace(/</g, '\\u003c')}</script>`;
-
-

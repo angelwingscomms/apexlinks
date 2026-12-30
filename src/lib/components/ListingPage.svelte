@@ -6,6 +6,7 @@
 		ArrowRight,
 		MapPin,
 		Globe,
+		Plus,
 		Share2,
 		Check,
 		MessageCircle,
@@ -14,6 +15,7 @@
 	import { on_broken, photo_src } from '$lib/photo';
 	import ListingCard from '$lib/components/ListingCard.svelte';
 	import Seo from '$lib/components/Seo.svelte';
+	import ShopLink from '$lib/components/ShopLink.svelte';
 	import { ORIGIN, SITE, clip } from '$lib/seo';
 	import { listing_path, noun } from '$lib/links';
 	import { money } from '$lib/money';
@@ -37,7 +39,10 @@
 	const base = $derived(`/${name}s`);
 	const url = $derived(ORIGIN + listing_path(l));
 	const price = $derived(l.pa !== undefined && l.cu ? money(l.pa, l.cu) : '');
-	const desc = $derived(l.a.replace(/\s+/g, ' ').slice(0, 155));
+	const desc = $derived(
+		l.a.replace(/\s+/g, ' ').slice(0, 155) ||
+			`${l.n}, ${l.k === 'p' ? 'sold' : 'offered'} by @${l.h}`
+	);
 	// the name is the only part that can be long: keep the price and place, and cut the
 	// name so the whole title stays inside the ~60 characters search results show.
 	const seo_title = $derived.by(() => {
@@ -112,7 +117,7 @@
 					'@context': 'https://schema.org',
 					'@type': 'Product',
 					name: l.n,
-					description: l.a,
+					description: desc,
 					url,
 					image: photos.length ? photos : `${ORIGIN}/og.png`,
 					category: `${name}s`,
@@ -127,7 +132,7 @@
 					'@context': 'https://schema.org',
 					'@type': 'Service',
 					name: l.n,
-					description: l.a,
+					description: desc,
 					url,
 					provider: seller,
 					dateModified: new Date(l.d).toISOString(),
@@ -147,15 +152,18 @@
 	].filter(Boolean)}
 />
 
-<article class="mx-auto max-w-3xl space-y-8 py-4">
-	<nav class="flex items-center justify-between gap-3" aria-label="breadcrumb">
+{#snippet share_btn()}
+	<button class="btn min-h-11" onclick={share}>
+		{#if copied}<Check size={15} /> link copied{:else}<Share2 size={15} /> share{/if}
+	</button>
+{/snippet}
+
+<article class="mx-auto max-w-3xl space-y-8 sm:py-4">
+	<nav class="max-sm:hidden" aria-label="breadcrumb">
 		<a
 			class="inline-flex min-h-11 items-center gap-1.5 text-sm text-ink-soft hover:text-ink"
 			href={base}><ArrowLeft size={15} /> all {name}s</a
 		>
-		<button class="btn min-h-11" onclick={share}>
-			{#if copied}<Check size={15} /> link copied{:else}<Share2 size={15} /> share{/if}
-		</button>
 	</nav>
 
 	{#if ph.length}
@@ -198,35 +206,45 @@
 					><Globe size={14} />{l.k === 'p' ? 'ships, or online' : 'works remotely'}</span
 				>{/if}
 		</p>
-		{#if !mine}
+		{#if mine}
+			<div class="space-y-3 pt-3">
+				<p class="text-sm text-ink-soft">it’s in your shop. send this link to anyone:</p>
+				<ShopLink name={l.h} />
+				<div class="flex flex-wrap gap-2">
+					<a class="btn min-h-11" href="/new?k={l.k}"><Plus size={16} /> add another</a>
+					<a class="btn min-h-11" href="/@{l.h}">see your shop</a>
+					{@render share_btn()}
+				</div>
+			</div>
+		{:else}
 			<div class="flex flex-wrap gap-2 pt-2">
 				{#if wa}
-					<a
-						class="btn btn-amber min-h-11"
-						href={wa}
-						target="_blank"
-						rel="noopener noreferrer"><MessageCircle size={16} /> whatsapp</a
+					<a class="btn btn-amber min-h-11" href={wa} target="_blank" rel="noopener noreferrer"
+						><MessageCircle size={16} /> whatsapp</a
 					>
 				{/if}
 				<a class="btn min-h-11 {wa ? '' : 'btn-amber'}" href={chat}
 					>message @{l.h} <ArrowRight size={16} /></a
 				>
+				{@render share_btn()}
 			</div>
 		{/if}
 	</header>
 
-	<p class="max-w-prose whitespace-pre-wrap break-words text-base leading-relaxed text-ink-soft">
-		{#each descParts as part}
-			{#if part.href}
-				<a
-					href={part.href}
-					target="_blank"
-					rel="noopener noreferrer"
-					class="text-accent underline underline-offset-2">{part.text}</a
-				>
-			{:else}{part.text}{/if}
-		{/each}
-	</p>
+	{#if l.a}<p
+			class="max-w-prose whitespace-pre-wrap break-words text-base leading-relaxed text-ink-soft"
+		>
+			{#each descParts as part}
+				{#if part.href}
+					<a
+						href={part.href}
+						target="_blank"
+						rel="noopener noreferrer"
+						class="text-accent underline underline-offset-2">{part.text}</a
+					>
+				{:else}{part.text}{/if}
+			{/each}
+		</p>{/if}
 
 	{#if mine && (!price || !photos.length)}
 		<p class="card p-4 text-sm text-ink-soft">
@@ -312,7 +330,10 @@
 		<section class="space-y-3">
 			<div class="flex items-center justify-between">
 				<h2 class="eyebrow">more {name}s to message</h2>
-				<a class="inline-flex min-h-11 items-center text-[12.5px] text-ink-soft hover:text-accent" href={base}>all {name}s</a>
+				<a
+					class="inline-flex min-h-11 items-center text-[12.5px] text-ink-soft hover:text-accent"
+					href={base}>all {name}s</a
+				>
 			</div>
 			<ul class="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
 				{#each more as m (m.i)}
@@ -338,10 +359,15 @@
 	.gallery img {
 		flex: none;
 		width: 100%;
-		aspect-ratio: 4 / 3;
+		aspect-ratio: 4 / 5;
 		max-height: 70vh;
 		object-fit: contain;
 		scroll-snap-align: center;
+	}
+	@media (min-width: 640px) {
+		.gallery img {
+			aspect-ratio: 4 / 3;
+		}
 	}
 	.dot {
 		width: 6px;

@@ -126,13 +126,14 @@
 	}
 </script>
 
-<Seo title="chat rooms · apexlinks" description="join live chat rooms by topic — text, voice, and video. no account needed to look around." {ld} />
+<Seo
+	title="chat rooms · apexlinks"
+	description="join live chat rooms by topic — text, voice, and video. no account needed to look around."
+	{ld}
+/>
 
 <section class="mb-8">
-	<div class="eyebrow">your rooms</div>
-	<h1 class="display mt-2 mb-5 text-[clamp(24px,4vw,34px)] leading-[0.98]">
-		find a <em class="not-italic text-accent">room</em><br />or start one.
-	</h1>
+	<h1 class="sr-only">find a room or start one</h1>
 
 	<div class="flex gap-2 sm:gap-3">
 		<div class="relative min-w-0 flex-1">
@@ -316,6 +317,8 @@
 			{/each}
 		</ul>
 	{:else}
-		<p class="mt-4 text-[13px] text-faint">you haven’t joined any rooms yet. search above or start one.</p>
+		<p class="mt-4 text-[13px] text-faint">
+			you haven’t joined any rooms yet. search above or start one.
+		</p>
 	{/if}
 </section>

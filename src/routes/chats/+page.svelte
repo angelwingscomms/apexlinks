@@ -63,9 +63,8 @@
 </script>
 
 <section>
-	<div class="eyebrow mb-1">recent threads</div>
-
-	<div class="mt-3">
+	<h1 class="sr-only">chats</h1>
+	<div>
 		<FolderBar
 			bind:folders
 			bind:active={activeFolder}

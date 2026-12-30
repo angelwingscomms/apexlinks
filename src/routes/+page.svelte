@@ -15,6 +15,9 @@
 
 	let { data, form } = $props();
 
+	// someone with an account; a guest who has only chatted still gets told what this is
+	let known = $derived(!!data.user && !data.user.is_device);
+
 	let q = $state(data.q);
 	let found = $state<Discover>(data.found);
 	// the words the shelves below are answering, which lag q while a search is in flight
@@ -104,12 +107,14 @@
 	// WebMCP: when the browser gives the page an agent context, offer the search as a tool so
 	// an in-browser agent can use this site the way a person does. Nothing happens without it.
 	onMount(() => {
-		const mc = (navigator as unknown as {
-			modelContext?: {
-				provideContext?: (o: unknown) => void;
-				registerTool?: (t: unknown) => void;
-			};
-		}).modelContext;
+		const mc = (
+			navigator as unknown as {
+				modelContext?: {
+					provideContext?: (o: unknown) => void;
+					registerTool?: (t: unknown) => void;
+				};
+			}
+		).modelContext;
 		if (!mc) return;
 		const tool = {
 			name: 'search_apexlinks',
@@ -182,25 +187,29 @@
 	};
 </script>
 
-<Seo
-	title="{TAGLINE} · {SITE}"
-	description={DESC}
-	path="/"
-	ld={[WEBSITE, faq_ld]}
-/>
+<Seo title="{TAGLINE} · {SITE}" description={DESC} path="/" ld={[WEBSITE, faq_ld]} />
 
 <div class="mx-auto w-full max-w-[900px] pb-16">
-	<section class="pt-8 sm:pt-14">
-		<h1 class="display text-[clamp(32px,6vw,56px)]">
-			find what you need,<br class="max-sm:hidden" /> near you or
-			<span class="text-accent">anywhere.</span>
-		</h1>
+	<section>
+		{#if known}
+			<h1 class="sr-only">find what you need, near you or anywhere</h1>
+		{:else}
+			<div class="flex flex-col items-start gap-5 pt-5 pb-9 sm:pt-12 sm:pb-14">
+				<p class="flex items-center gap-2 text-[15px] font-medium sm:hidden">
+					<img src="/logo.svg" alt="" class="h-5 w-5" />apexlinks
+				</p>
+				<h1 class="display text-[clamp(40px,11.4vw,72px)]">
+					everything you sell, in <span class="text-accent">one link.</span>
+				</h1>
+				<p class="max-w-[40ch] text-[16px] leading-[1.5] text-ink-soft">
+					add your photos and prices, then send the link to anyone. it’s free, and they don’t need
+					an app to open it.
+				</p>
+				<a class="btn btn-amber min-h-13 px-7 text-[16px]" href="/new">make my shop</a>
+			</div>
+		{/if}
 
-		<form
-			class="mt-7"
-			role="search"
-			onsubmit={(e) => (e.preventDefault(), clearTimeout(timer), run(norm(q)))}
-		>
+		<form role="search" onsubmit={(e) => (e.preventDefault(), clearTimeout(timer), run(norm(q)))}>
 			<label class="sr-only" for="into">what are you looking for?</label>
 			<div class="relative">
 				<Search
@@ -214,7 +223,7 @@
 					enterkeyhint="search"
 					autocomplete="off"
 					maxlength="120"
-					placeholder="try phone repair, logo design, leather bag…"
+					placeholder="try phone repair or leather bag"
 					bind:value={q}
 					oninput={typed}
 				/>
@@ -245,7 +254,7 @@
 			{:else if searching}
 				{total ? `${summary} for “${shown_q}”` : `nothing for “${shown_q}” yet.`}
 			{:else}
-				just type what you’re looking for — we’ll match nearby and remote listings.
+				type what you’re looking for. we’ll match what’s near you and what ships.
 			{/if}
 		</p>
 	</section>
@@ -284,7 +293,8 @@
 									class="min-w-0 font-display text-[16px] font-medium after:absolute after:inset-0"
 									href="/@{p.n}">{p.n}</a
 								>
-								{#if p.s !== undefined}<span class="shrink-0 text-[12px] text-accent">{pct(p.s)} match</span
+								{#if p.s !== undefined}<span class="shrink-0 text-[12px] text-accent"
+										>{pct(p.s)} match</span
 									>{/if}
 							</div>
 							{#if p.at || p.g}
@@ -331,30 +341,37 @@
 					>
 						<input type="hidden" name="q" value={shown_q} />
 						<button class="btn btn-amber shrink-0" disabled={asking}
-							><BellRing size={15} /> {asking ? 'saving…' : 'let me know when someone posts it'}</button
+							><BellRing size={15} />
+							{asking ? 'saving…' : 'let me know when someone posts it'}</button
 						>
 					</form>
 				{/if}
 			</section>
 		{/if}
 
-		<section class="cta card mt-4 flex flex-col gap-5 p-6 sm:flex-row sm:items-center sm:p-8">
-			<div class="flex-1">
-				<h2 class="font-display text-[22px] tracking-[-0.01em]">got something to sell or offer?</h2>
-				<p class="mt-1.5 max-w-[48ch] text-[14px] leading-[1.6] text-ink-soft">
-					post it in a minute and get your own link to share. people nearby can find you — or anyone,
-					if you ship or work online. completely free.
-				</p>
-			</div>
-			<a class="btn btn-amber shrink-0" href="/new"><Plus size={15} /> post a listing</a>
-		</section>
+		{#if known}<section
+				class="cta card mt-4 flex flex-col gap-5 p-6 sm:flex-row sm:items-center sm:p-8"
+			>
+				<div class="flex-1">
+					<h2 class="font-display text-[22px] tracking-[-0.01em]">
+						got something to sell or offer?
+					</h2>
+					<p class="mt-1.5 max-w-[48ch] text-[14px] leading-[1.6] text-ink-soft">
+						post it in a minute and get your own link to share. people nearby can find you — or
+						anyone, if you ship or work online. completely free.
+					</p>
+				</div>
+				<a class="btn btn-amber shrink-0" href="/new"><Plus size={15} /> post a listing</a>
+			</section>{/if}
 
 		<section>
 			<div class="shelf"><h2>common questions</h2></div>
 			<div class="grid grid-cols-1 gap-2">
 				{#each faq as f (f.q)}
 					<details class="card px-4 py-3">
-						<summary class="-mx-4 -my-3 cursor-pointer px-4 py-3 text-[14px] text-ink">{f.q}</summary>
+						<summary class="-mx-4 -my-3 cursor-pointer px-4 py-3 text-[14px] text-ink"
+							>{f.q}</summary
+						>
 						<p class="mt-5 text-[13.5px] leading-[1.65] text-ink-soft">{f.a}</p>
 					</details>
 				{/each}
@@ -366,9 +383,9 @@
 				class="text-accent underline underline-offset-2"
 				href={resolve('/docs')}>api docs</a
 			>
-			cover the public search API, and <a
-				class="text-accent underline underline-offset-2"
-				href="{resolve('/docs')}#mcp"><code>/mcp</code></a
+			cover the public search API, and
+			<a class="text-accent underline underline-offset-2" href="{resolve('/docs')}#mcp"
+				><code>/mcp</code></a
 			>
 			is the MCP server.
 		</p>

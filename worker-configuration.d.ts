@@ -38,6 +38,7 @@ interface MediaBucket {
 interface Env {
 	AI: Ai;
 	MEDIA: MediaBucket;
+	MEDIA_KV?: KVNamespace;
 	SNAPSHOTS?: MediaBucket;
 	TURSO_URL?: string | SecretVal;
 	TURSO_AUTH_TOKEN?: string | SecretVal;
