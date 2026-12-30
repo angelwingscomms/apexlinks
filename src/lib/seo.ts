@@ -87,7 +87,7 @@ export const breadcrumbs = (trail: [string, string][]) => ({
 // signed-in or one-person pages. they are crawlable so a stale index entry can be dropped, but
 // every response carries noindex.
 const PRIVATE =
-	/^\/[@~]|^\/(app|me|chats?|groups|lock|login|logout|offline|share|scheduled|ua|admin|d|i|user|google|give)(\/|$)/;
+	/^\/[@~]|^\/(app|me|chats?|groups|lock|login|logout|offline|share|scheduled|ua|admin|d|i|user|google)(\/|$)/;
 export const is_private = (path: string) => PRIVATE.test(path);
 
 // the old app lived under /~/ and google still holds a few of those urls

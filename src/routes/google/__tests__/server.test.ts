@@ -8,8 +8,7 @@ const {
 	uuidFromMock,
 	attributeReferralMock,
 	ensurePartnerCodeMock,
-	signInMock,
-	takeMock
+	signInMock
 } = vi.hoisted(() => ({
 	saveUserMock: vi.fn(),
 	getUserMock: vi.fn(),
@@ -18,8 +17,7 @@ const {
 	uuidFromMock: vi.fn(),
 	attributeReferralMock: vi.fn(),
 	ensurePartnerCodeMock: vi.fn(),
-	signInMock: vi.fn(),
-	takeMock: vi.fn()
+	signInMock: vi.fn()
 }));
 
 vi.mock('$env/dynamic/private', () => ({ env: { SECRET: 's' } }));
@@ -45,7 +43,6 @@ vi.mock('$lib/server/user', () => ({
 	patch_user: patchUserMock,
 	find_user_by_google_sub: findUserByGoogleSubMock
 }));
-vi.mock('$lib/server/give', () => ({ take: takeMock }));
 vi.mock('$lib/server/signin', () => ({ sign_in: signInMock }));
 vi.mock('$lib/server/partner', () => ({
 	attribute_referral: attributeReferralMock,
@@ -160,60 +157,5 @@ describe('GET /google — fresh login/signup', () => {
 			'google'
 		);
 		expect(ensurePartnerCodeMock).toHaveBeenCalled();
-	});
-});
-
-describe('GET /google — taking a shop someone made for you', () => {
-	const jar = (more: Record<string, string>) => ({
-		get: vi.fn((k: string) => more[k]),
-		set: vi.fn(),
-		delete: vi.fn()
-	});
-	const run = (url: string, cookies: ReturnType<typeof jar>, user: unknown = null) =>
-		GET({ url: new URL(url), cookies, locals: { user } } as unknown as Parameters<typeof GET>[0]);
-	const back = { oauth_state: 'st', oauth_verifier: 'vc', oauth_give: 'tok' };
-
-	it('remembers the link on the way out, even for someone signed in', async () => {
-		const c = jar({});
-		await expect(run('https://x/google?give=tok', c, { id: 'a' })).rejects.toMatchObject({
-			status: 302,
-			location: expect.stringContaining('accounts.google.com')
-		});
-		expect(c.set).toHaveBeenCalledWith(
-			'oauth_give',
-			'tok',
-			expect.objectContaining({ maxAge: 600 })
-		);
-	});
-
-	it('forgets an abandoned link when a plain sign-in starts, and still bounces who is signed in', async () => {
-		const c = jar({ oauth_give: 'tok' });
-		await expect(run('https://x/google', c)).rejects.toMatchObject({ status: 302 });
-		expect(c.delete).toHaveBeenCalledWith('oauth_give', { path: '/' });
-		await expect(run('https://x/google', c, { id: 'a' })).rejects.toMatchObject({ location: '/' });
-	});
-
-	it('signs in to the shop that was given, not to a new account', async () => {
-		takeMock.mockResolvedValue({ id: 'shop', u: 'amina' });
-		await expect(run('https://x/google?code=a&state=st', jar(back))).rejects.toMatchObject({
-			status: 302,
-			location: '/@amina'
-		});
-		expect(takeMock.mock.calls[0][2]).toBe('tok');
-		expect(takeMock.mock.calls[0][3]).toMatchObject({ sub: gu.sub, email: gu.email });
-		expect(signInMock.mock.calls[0][3]).toBe('shop');
-		expect(saveUserMock).not.toHaveBeenCalled();
-	});
-
-	it.each([
-		['gone', 410],
-		['has_account', 409]
-	])('stops when the answer is %s, signing nobody in', async (got, status) => {
-		takeMock.mockResolvedValue(got);
-		await expect(run('https://x/google?code=a&state=st', jar(back))).rejects.toMatchObject({
-			status
-		});
-		expect(signInMock).not.toHaveBeenCalled();
-		expect(saveUserMock).not.toHaveBeenCalled();
 	});
 });
