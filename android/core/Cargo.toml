@@ -19,7 +19,7 @@ p256 = { version = "0.14", default-features = false, features = ["ecdh"] } # rin
 flate2 = "1"
 # calls: the connection, its locks (locks.rs) and the voice codec, all without a C library
 str0m = { version = "0.26", default-features = false }
-dimpl = { version = "0.9", default-features = false, features = ["rust-crypto"] }
+dimpl = { version = "0.10", default-features = false, features = ["rust-crypto"] }
 aes = "0.9"
 ctr = "0.10"
 md-5 = "0.11"
